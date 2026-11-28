@@ -1,6 +1,7 @@
 import "./style.css";
 import pLogoUrl from "./assets/p-logo.jpg";
-import { DEFAULT_CUE_SHEET, loadCueSheet, getActiveCue as pickActiveCue } from "./studio/schema.js";
+import { DEFAULT_CUE_SHEET, loadCueSheet } from "./studio/schema.js";
+import { buildTimeline } from "./studio/timeline.js";
 import { formatProblem } from "./studio/validate.js";
 import { PrestigeStage } from "./studio/stage.js";
 import { StudioAudioController } from "./studio/studioAudio.js";
@@ -37,6 +38,12 @@ viewportEl.insertBefore(stage.getCanvas(), viewportEl.firstChild);
 const audioCtrl = new StudioAudioController();
 
 let cueSheet = structuredClone(DEFAULT_CUE_SHEET);
+
+// Which cue is on screen and where the camera is, as pure functions of time.
+// Rebuilt whenever a cue sheet is applied.
+const makeTimeline = (sheet) =>
+  buildTimeline(sheet.cues, { defaultTransition: sheet.transition });
+let timeline = makeTimeline(cueSheet);
 let currentTime = 0;
 let isPlaying = false;
 let lastRafMs = null;
@@ -51,7 +58,7 @@ function setStatus(message, isError = false) {
 }
 
 function getActiveCue(t) {
-  return pickActiveCue(cueSheet.cues, t);
+  return timeline.cueAt(t);
 }
 
 function syncOverlay(t) {
@@ -76,7 +83,7 @@ function renderFrameAt(t) {
   currentTime = Math.max(0, Math.min(t, cueSheet.duration));
   stage.setAccentColor(cueSheet.accent);
   const activeCue = getActiveCue(currentTime);
-  stage.renderAt(currentTime, activeCue, audioEnv);
+  stage.renderAt(currentTime, activeCue, audioEnv, timeline.cameraAt(currentTime));
   syncOverlay(currentTime);
 
   scrubberEl.max = String(cueSheet.duration);
@@ -230,6 +237,7 @@ btnApplyCuesEl.addEventListener("click", () => {
 
   pausePlayback();
   cueSheet = result.sheet;
+  timeline = makeTimeline(cueSheet);
   audioCtrl.seek(0);
   renderFrameAt(0);
   const warn = result.warnings.length
@@ -275,7 +283,6 @@ btnExportEl.addEventListener("click", async () => {
     const mp4Blob = await exportStudioMp4({
       stage,
       cueSheet,
-      getActiveCue,
       audioBuffer,
       audio: audioEnv,
       signal: exportAbort.signal,

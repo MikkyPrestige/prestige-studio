@@ -9,6 +9,7 @@ import {
   canEncodeAudio,
 } from 'mediabunny';
 import { OUTPUT_WIDTH, OUTPUT_HEIGHT, OUTPUT_FPS } from './stage.js';
+import { buildTimeline } from './timeline.js';
 import { BRAND_PALETTE } from './schema.js';
 
 // Draws the fixed 9:16 PRESTIGE Safe-Zone Wrapper onto a 1080x1920 2D context
@@ -134,7 +135,6 @@ export function fitAudioToDuration(audioBuffer, durationSec) {
 export async function exportStudioMp4({
   stage,
   cueSheet,
-  getActiveCue,
   audioBuffer: decoded = null, // decoded voiceover (AudioBuffer) or null
   audio = null, // loudness envelope from computeEnergyEnvelope, or null
   onProgress,
@@ -153,6 +153,12 @@ export async function exportStudioMp4({
   // Make sure web fonts are loaded before anything is drawn to the canvas,
   // otherwise the first frames can silently use a fallback font.
   if (document.fonts?.ready) await document.fonts.ready;
+
+  // The same pure timeline the preview uses, so the camera easing between
+  // cues is identical in the exported frames.
+  const timeline = buildTimeline(cueSheet.cues, {
+    defaultTransition: cueSheet.transition,
+  });
 
   const durationSec = cueSheet.duration;
   const totalFrames = Math.max(1, Math.round(durationSec * OUTPUT_FPS));
@@ -217,10 +223,10 @@ export async function exportStudioMp4({
       throwIfAborted();
 
       const timeSec = frame / OUTPUT_FPS;
-      const activeCue = getActiveCue(timeSec);
+      const activeCue = timeline.cueAt(timeSec);
 
       // Step the 3D scene deterministically at exact timeSec.
-      stage.renderAt(timeSec, activeCue, audio);
+      stage.renderAt(timeSec, activeCue, audio, timeline.cameraAt(timeSec));
 
       ctx.clearRect(0, 0, OUTPUT_WIDTH, OUTPUT_HEIGHT);
       ctx.drawImage(glCanvas, 0, 0, OUTPUT_WIDTH, OUTPUT_HEIGHT);

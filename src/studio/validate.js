@@ -20,7 +20,7 @@ const EPS = 1e-6;
 const FRAME_SEC = 1 / OUTPUT_FPS;
 const LONG_CLIP_SEC = 180;
 
-const TOP_LEVEL_KEYS = ["title", "accent", "duration", "cues"];
+const TOP_LEVEL_KEYS = ["title", "accent", "duration", "transition", "cues"];
 const CUE_KEYS = ["start", "end", "action", "caption", "params"];
 const SHARED_PARAM_KEYS = Object.keys(PARAM_LIMITS);
 const LABEL_KEYS = ["label", "labels"];
@@ -157,6 +157,18 @@ export function validateCueSheet(input) {
   if (data.accent !== undefined && !(typeof data.accent === "string" && HEX_COLOR.test(data.accent))) {
     add("error", null, null, "accent", '"accent" must be a hex colour such as "#FF2975".');
   }
+  let sheetTransition;
+  if (data.transition !== undefined) {
+    const L = PARAM_LIMITS.transition;
+    if (!isNumber(data.transition)) {
+      add("error", null, null, "transition", '"transition" must be a number of seconds.');
+    } else {
+      sheetTransition = data.transition;
+      if (data.transition < L.min || data.transition > L.max) {
+        add("warning", null, null, "transition", `"transition" should be between ${L.min} and ${L.max} seconds; ${data.transition} is clamped.`);
+      }
+    }
+  }
   if (!Array.isArray(data.cues) || data.cues.length === 0) {
     add("error", null, null, "cues", 'Cue sheet must contain a non-empty "cues" array.');
     return result();
@@ -272,6 +284,19 @@ export function validateCueSheet(input) {
     }
   }
 
+  // Camera transitions. Only an explicit params.transition is judged; the
+  // sheet default quietly gets shorter on a short cue.
+  const firstCue = [...cues].sort((a, b) => a.start - b.start)[0];
+  for (const c of cues) {
+    const t = c.params.transition;
+    if (!isNumber(t) || t <= 0) continue;
+    if (c === firstCue) {
+      timelineLevel(c.n, c.action, "params.transition", "Has no effect on the first cue: there is no earlier shot for the camera to ease from.");
+    } else if (t > c.end - c.start + EPS) {
+      timelineLevel(c.n, c.action, "params.transition", `The ${fmt(t)} camera transition is longer than this ${fmt(c.end - c.start)} cue, so the camera is still moving when the next cue starts.`);
+    }
+  }
+
   // Overlaps. During an overlap the cue listed first in the array is shown.
   for (let i = 0; i < cues.length; i++) {
     for (let j = i + 1; j < cues.length; j++) {
@@ -310,6 +335,7 @@ export function validateCueSheet(input) {
     title: data.title,
     accent: data.accent,
     duration,
+    transition: sheetTransition,
     cues: cues.map(({ start, end, action, caption, params }) => ({
       start, end, action, caption, params,
     })),

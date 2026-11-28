@@ -1,0 +1,166 @@
+// Camera timeline: eases the camera from one cue's shot to the next.
+//
+// Each rig has its own camera shot (see `camera()` in actions.js). Without a
+// timeline the camera would jump the instant one cue hands over to the next.
+// The timeline works out which cue is on screen when (a "shot"), remembers
+// where the camera was when the previous shot ended, and blends from that pose
+// into the new shot's pose over a short, eased window.
+//
+// Everything here is a pure function of (cues, time). Nothing depends on what
+// was rendered before, so scrubbing, preview playback and MP4 export all see
+// the same camera for the same time.
+
+import { BOUNDARY_EPS, getActiveCue } from "./cues.js";
+import { DEFAULT_CAMERA, PARAM_LIMITS, cuePose } from "./actions.js";
+
+const clamp01 = (k) => Math.max(0, Math.min(1, k));
+const lerp = (a, b, k) => a + (b - a) * k;
+const easeInOutCubic = (k) =>
+  k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+
+const clonePose = (p) => ({ pos: [...p.pos], look: [...p.look] });
+const isFiniteNumber = (v) => typeof v === "number" && Number.isFinite(v);
+
+/**
+ * Seconds the camera takes to ease into `cue`: params.transition if set, else
+ * the sheet's default, else the built-in default. 0 means a hard cut.
+ */
+export function resolveTransition(cue, sheetDefault) {
+  const L = PARAM_LIMITS.transition;
+  const pick = (v) =>
+    isFiniteNumber(v) ? Math.min(L.max, Math.max(L.min, v)) : null;
+  return pick(cue?.params?.transition) ?? pick(sheetDefault) ?? L.default;
+}
+
+/**
+ * Blends two camera poses. k is 0..1 and is used as given (ease it first).
+ *
+ * The look target is blended in a straight line. The camera position is
+ * blended around that target in cylindrical coordinates (swing angle, distance,
+ * height), taking the short way round. A straight line between two points on an
+ * orbit cuts through the middle and makes the camera dip towards the subject;
+ * this way a move from one side of the scene to the other sweeps along an arc.
+ */
+export function blendPose(a, b, k) {
+  if (!(k > 0)) return clonePose(a);
+  if (!(k < 1)) return clonePose(b);
+
+  const look = a.look.map((v, i) => lerp(v, b.look[i], k));
+  const ra = [a.pos[0] - a.look[0], a.pos[1] - a.look[1], a.pos[2] - a.look[2]];
+  const rb = [b.pos[0] - b.look[0], b.pos[1] - b.look[1], b.pos[2] - b.look[2]];
+  const da = Math.hypot(ra[0], ra[2]);
+  const db = Math.hypot(rb[0], rb[2]);
+
+  // Camera almost directly above or below its target: no meaningful swing
+  // angle, so fall back to a straight blend.
+  if (da < 1e-3 || db < 1e-3) {
+    return { pos: a.pos.map((v, i) => lerp(v, b.pos[i], k)), look };
+  }
+
+  const ta = Math.atan2(ra[0], ra[2]);
+  const tb = Math.atan2(rb[0], rb[2]);
+  const TAU = Math.PI * 2;
+  const delta = ((((tb - ta + Math.PI) % TAU) + TAU) % TAU) - Math.PI; // shortest way round
+  const theta = ta + delta * k;
+  const dist = lerp(da, db, k);
+  const height = lerp(ra[1], rb[1], k);
+
+  return {
+    pos: [
+      look[0] + dist * Math.sin(theta),
+      look[1] + height,
+      look[2] + dist * Math.cos(theta),
+    ],
+    look,
+  };
+}
+
+/**
+ * Builds the camera timeline for a list of cues.
+ *
+ * @param {object[]} cues  { start, end, action, params }
+ * @param {object}   [opts]
+ * @param {number}   [opts.defaultTransition]  sheet-level seconds, see resolveTransition
+ * @param {Function} [opts.poseOf]  (cue, timeSec) => pose; injectable for tests
+ * @returns {{
+ *   segments: { from: number, to: number, cue: object|null }[],
+ *   cueAt: (t: number) => object|null,
+ *   cameraAt: (t: number) => { pos: number[], look: number[] },
+ * }}
+ */
+export function buildTimeline(
+  cues,
+  { defaultTransition, poseOf = cuePose } = {},
+) {
+  const list = Array.isArray(cues) ? cues : [];
+
+  // 1) Split time at every cue start and end, and name the cue shown in each
+  //    piece using the same rule as playback (getActiveCue), so the camera
+  //    always agrees with what is on screen, overlaps and gaps included.
+  const points = [0];
+  for (const t of [...new Set(list.flatMap((c) => [c.start, c.end]))].sort((a, b) => a - b)) {
+    if (t - points[points.length - 1] > BOUNDARY_EPS) points.push(t);
+  }
+  const segments = [];
+  for (let i = 0; i + 1 < points.length; i++) {
+    const from = points[i];
+    const to = points[i + 1];
+    const cue = getActiveCue(list, (from + to) / 2);
+    const prev = segments[segments.length - 1];
+    if (prev && prev.cue === cue) prev.to = to;
+    else segments.push({ from, to, cue });
+  }
+
+  // 2) Walk the shots in order. `held` is the pose the camera was in when the
+  //    previous shot ended; it is what the next shot eases away from.
+  const firstShot = segments.find((s) => s.cue);
+  const leadPose = firstShot ? poseOf(firstShot.cue, firstShot.from) : DEFAULT_CAMERA;
+  let held = null;
+
+  const poseInShot = (seg, t) => {
+    const base = poseOf(seg.cue, t);
+    if (seg.enter && seg.duration > 0) {
+      const into = t - seg.from;
+      if (into < seg.duration) {
+        return blendPose(seg.enter, base, easeInOutCubic(clamp01(into / seg.duration)));
+      }
+    }
+    return base;
+  };
+
+  for (const seg of segments) {
+    if (seg.cue) {
+      seg.enter = held; // null for the first shot: nothing to ease from
+      seg.duration = resolveTransition(seg.cue, defaultTransition);
+      held = poseInShot(seg, seg.to);
+    } else {
+      seg.enter = null;
+      seg.duration = 0;
+    }
+    seg.rest = held; // what a gap shows: the camera stays where it was left
+  }
+
+  // 3) Evaluate at any time.
+  const segmentAt = (t) => {
+    let lo = 0;
+    let hi = segments.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (segments[mid].from <= t + BOUNDARY_EPS) lo = mid;
+      else hi = mid - 1;
+    }
+    return segments[lo];
+  };
+
+  return {
+    segments,
+    cueAt: (t) => getActiveCue(list, t),
+    cameraAt(t) {
+      if (!segments.length) return clonePose(DEFAULT_CAMERA);
+      const time = Number.isFinite(t) ? Math.max(0, t) : 0;
+      const seg = segmentAt(time);
+      if (!seg.cue) return clonePose(seg.rest || leadPose);
+      return poseInShot(seg, Math.min(time, seg.to));
+    },
+  };
+}

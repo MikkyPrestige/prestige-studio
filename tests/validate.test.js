@@ -231,6 +231,58 @@ describe("param checks", () => {
   });
 });
 
+describe("camera transition checks", () => {
+  const two = (params, extra) =>
+    check([cue({ start: 0, end: 3 }), cue({ start: 3, end: 6, params })], extra);
+
+  it("accepts a sheet-level and a per-cue transition and carries the sheet one through", () => {
+    const r = two({ transition: 0.8 }, { transition: 0.3 });
+    expect(r.errors).toEqual([]);
+    expect(r.warnings).toEqual([]);
+    expect(r.sheet.transition).toBe(0.3);
+  });
+
+  it("transition at sheet level must be a number, and is clamped with a warning", () => {
+    expect(has(two({}, { transition: "slow" }).errors, /"transition" must be a number of seconds/)).toBe(true);
+    expect(has(two({}, { transition: 9 }).warnings, /between 0 and 3 seconds; 9 is clamped/)).toBe(true);
+    expect(has(two({}, { transition: -1 }).warnings, /between 0 and 3 seconds/)).toBe(true);
+    expect(two({}).sheet.transition).toBeUndefined();
+  });
+
+  it("params.transition uses the shared param rules", () => {
+    expect(has(two({ transition: "slow" }).errors, /"transition" must be a number/)).toBe(true);
+    expect(has(two({ transition: 7 }).warnings, /above the maximum 3/)).toBe(true);
+    expect(has(two({ transition: -1 }).warnings, /below the minimum 0/)).toBe(true);
+    expect(two({ transition: 0 }).warnings).toEqual([]); // 0 = hard cut, valid
+  });
+
+  it("warns when an explicit transition is longer than its cue", () => {
+    const r = two({ transition: 3.5 }); // cue is 3s long
+    expect(has(r.warnings, /3s camera transition is longer than this 3s cue/)).toBe(false); // 3.0 is clamped separately
+    const short = check([cue({ start: 0, end: 5 }), cue({ start: 5, end: 6, params: { transition: 2 } })]);
+    expect(has(short.warnings, /2s camera transition is longer than this 1s cue/)).toBe(true);
+  });
+
+  it("does not nag about the sheet default on a short cue", () => {
+    const r = check([cue({ start: 0, end: 5 }), cue({ start: 5, end: 5.2 })], { transition: 2 });
+    expect(has(r.warnings, /camera transition/)).toBe(false);
+  });
+
+  it("warns that a transition on the first cue does nothing", () => {
+    const r = check([cue({ start: 0, end: 3, params: { transition: 1 } }), cue({ start: 3, end: 6 })]);
+    expect(has(r.warnings, /no effect on the first cue/)).toBe(true);
+    expect(r.warnings.find((w) => /first cue/.test(w.message)).cue).toBe(1);
+    // transition 0 on the first cue is harmless and stays quiet
+    const zero = check([cue({ start: 0, end: 3, params: { transition: 0 } }), cue({ start: 3, end: 6 })]);
+    expect(has(zero.warnings, /first cue/)).toBe(false);
+  });
+
+  it("the first cue is the one that starts first, not the first listed", () => {
+    const r = check([cue({ start: 3, end: 6, params: { transition: 1 } }), cue({ start: 0, end: 3 })]);
+    expect(has(r.warnings, /first cue/)).toBe(false);
+  });
+});
+
 describe("timeline warnings", () => {
   it("reports an overlap and says which cue is hidden", () => {
     const r = check([cue({ start: 0, end: 3 }), cue({ start: 2.5, end: 6, action: "HOLD_RESOLVE" })]);
@@ -428,7 +480,7 @@ describe("validator stays in sync with the renderer", () => {
   });
 
   it("every param key read in the source is a key the validator knows", () => {
-    const sources = ["../src/studio/actions.js", "../src/studio/stage.js"].map((f) =>
+    const sources = ["../src/studio/actions.js", "../src/studio/stage.js", "../src/studio/timeline.js"].map((f) =>
       readFileSync(new URL(f, import.meta.url), "utf8"),
     );
     const used = new Set();
