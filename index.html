@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <title>PRESTIGE 3D Motion Studio</title>
+  </head>
+  <body>
+    <div id="app" class="studio-shell">
+      <!-- Left: 9:16 Vertical Stage Preview -->
+      <section class="stage-column">
+        <div class="stage-frame-wrapper">
+          <div id="stage-viewport" class="stage-viewport">
+            <!-- Three.js canvas mounts here -->
+            <div id="safe-zone-overlay" class="safe-zone-overlay">
+              <div class="top-header">
+                <span id="p-badge" class="p-badge">
+                  <img id="p-logo-img" alt="PRESTIGE" />
+                </span>
+                <span id="series-tag" class="series-tag"
+                  >ZERO PRESTIGE STUDIO</span
+                >
+              </div>
+              <div id="caption-box" class="caption-box"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Playback & Audio Controls -->
+        <div class="transport-bar">
+          <button id="btn-play" type="button" class="btn primary">Play</button>
+          <span id="time-readout" class="time-readout">0.00s / 8.00s</span>
+          <label class="btn secondary file-label">
+            Audio
+            <input id="audio-input" type="file" accept="audio/*" hidden />
+          </label>
+          <span id="audio-name" class="audio-name">No audio</span>
+        </div>
+        <input
+          id="scrubber"
+          type="range"
+          min="0"
+          max="8"
+          step="0.01"
+          value="0"
+          class="scrubber"
+        />
+      </section>
+
+      <!-- Right: Cue Sheet & Export -->
+      <section class="editor-column">
+        <div class="panel-header">
+          <div>
+            <h1>PRESTIGE STUDIO</h1>
+            <p class="subtitle">
+              Browser-Based 3D Motion Studio — 1080×1920 @ 30fps
+            </p>
+          </div>
+          <button id="btn-export" type="button" class="btn accent">
+            Export MP4
+          </button>
+        </div>
+
+        <div id="status-bar" class="status-bar">
+          Ready — 31 rigs & voiceover sync active
+        </div>
+        <progress
+          id="export-progress"
+          max="1"
+          value="0"
+          class="progress-bar"
+          hidden
+        ></progress>
+
+        <div class="editor-toolbar">
+          <label for="cue-editor" class="editor-label">JSON Cue Sheet</label>
+          <button id="btn-apply-cues" type="button" class="btn secondary">
+            Apply Cue Sheet
+          </button>
+        </div>
+        <textarea
+          id="cue-editor"
+          class="cue-editor"
+          spellcheck="false"
+        ></textarea>
+      </section>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
