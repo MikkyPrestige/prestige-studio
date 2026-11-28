@@ -37,9 +37,10 @@ An unknown `action` makes the cue sheet fail validation and the error lists ever
 
 | Key | Type | Range | Effect |
 | :--- | :--- | :--- | :--- |
-| `speed` | number | 0.1 to 5 (default 1) | Multiplies continuous motion: spin, pulse, orbit, wave. Does not change cue timing or the 0 to 1 progress of rise, split, travel and similar one-shot moves. |
+| `speed` | number | 0.1 to 5 (default 1) | Multiplies continuous motion: spin, pulse, orbit, wave. Does not change cue timing, the 0 to 1 progress of rise, split and travel moves, or audio-driven motion. |
 | `scale` | number | 0.2 to 3 (default 1) | Uniform scale of the rig. The camera is not scaled. |
 | `intensity` | number | 0.2 to 3 (default 1) | Multiplies the bloom glow for the duration of the cue. `NODE_IGNITE` also scales node emission. |
+| `react` | number | 0 to 3 (default 1) | How strongly the cue follows a loaded voiceover or track: the glow swells and the rig pulses slightly with the loudness. `0` turns audio reactivity off for the cue. Has no effect when no audio is loaded. |
 
 ## Badge overrides (LUKSO rigs only)
 
@@ -68,7 +69,7 @@ Text is uppercased automatically.
 | `GRAVITY_CONVERGE` | Fourteen tetrahedron shards are pulled inward to a tight core. | none |
 | `CAMERA_ORBIT_PUSH` | Node network seen through a camera that orbits and pushes in. | none |
 | `HOLD_RESOLVE` | Vault settles to a near-still hold while the camera eases back. | none |
-| `WAVEFORM_PULSE` | Thirteen audio-style bars pulsing in a travelling wave. | none |
+| `WAVEFORM_PULSE` | Thirteen bars. With a voiceover or track loaded they show its real loudness, rippling outward from the center; without audio (or with react 0) they run a synthetic wave. | none |
 | `HELIX_SPIRAL` | Double-helix of octahedra spiralling upward. | none |
 | `ORBITAL_ATOM` | Pulsing core with three tilted electron orbits. | none |
 | `PORTAL_TUNNEL` | Eight wireframe frames rush toward the camera like a tunnel. | none |
@@ -97,6 +98,10 @@ Text is uppercased automatically.
 
 ---
 
+## Audio reactivity
+
+When a voiceover or track is loaded, its loudness envelope is computed once from the decoded audio (windowed RMS, normalised so quiet and loud files behave alike, fast attack and slow release). The preview and the MP4 export read the same envelope at the same time, so what you see is what exports. The bloom glow and a small scale pulse follow it on every rig, and `WAVEFORM_PULSE` draws it directly as bars. Set `react` to 0 on a cue to switch this off.
+
 ## Determinism
 
-Every rig is a pure function of `(cue, progress, time)`. Nothing carries over from the previous frame, so scrubbing, preview and the 1080x1920 @ 30fps MP4 export render identical frames for the same time.
+Every rig is a pure function of `(cue, progress, time, audio loudness)`. Nothing carries over from the previous frame, so scrubbing, preview and export render identical frames for the same time. Only the encoded MP4 bytes can differ slightly between runs, because H.264 encoders are not bit-exact.

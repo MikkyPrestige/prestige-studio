@@ -4,7 +4,7 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { BRAND_PALETTE } from "./schema.js";
-import { ActionRig, clampParam } from "./actions.js";
+import { ActionRig, clampParam, clampRange } from "./actions.js";
 
 export const OUTPUT_WIDTH = 1080;
 export const OUTPUT_HEIGHT = 1920;
@@ -95,10 +95,14 @@ export class PrestigeStage {
   }
 
   // Deterministic render at exact timeSec given the active cue
-  renderAt(timeSec, cue = null, audioEnergy = 0) {
-    // params.intensity scales the overall glow of the cue (default 1).
+  // `audio` is an optional { energyAt(timeSec) -> 0..1 } loudness envelope.
+  renderAt(timeSec, cue = null, audio = null) {
+    // params.intensity scales the overall glow of the cue (default 1);
+    // params.react scales how strongly the glow follows the audio (0 = off).
     const intensity = clampParam(cue?.params?.intensity, 1, 0.2, 3);
-    this.bloomPass.strength = (0.55 + audioEnergy * 0.4) * intensity;
+    const react = clampRange(cue?.params?.react, 1, 0, 3);
+    const energy = audio && react > 0 ? audio.energyAt(timeSec) : 0;
+    this.bloomPass.strength = (0.55 + energy * 0.4 * react) * intensity;
 
     let u = 0;
     if (cue && cue.end > cue.start) {
@@ -106,7 +110,7 @@ export class PrestigeStage {
       u = Math.max(0, Math.min(1, u));
     }
 
-    this.actionRig.applyCue(cue, u, timeSec, this.camera);
+    this.actionRig.applyCue(cue, u, timeSec, this.camera, audio);
     this.composer.render();
   }
 

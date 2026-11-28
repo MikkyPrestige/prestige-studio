@@ -1312,7 +1312,8 @@ export class ActionRig {
   // Pure function of (cue, u, timeSec). Nothing is carried over from the
   // previous frame, so scrubbing, preview playback and MP4 export all produce
   // identical frames for the same time.
-  applyCue(cue, u, timeSec, camera) {
+  // `audio` is an optional { energyAt(timeSec) -> 0..1 } loudness envelope.
+  applyCue(cue, u, timeSec, camera, audio = null) {
     this._hideAll();
     this.root.scale.setScalar(1);
 
@@ -1326,11 +1327,18 @@ export class ActionRig {
       const params = cue.params || {};
       const speed = clampParam(params.speed, 1, 0.1, 5);
       const scale = clampParam(params.scale, 1, 0.2, 3);
-      this.root.scale.setScalar(scale);
+      // react = 0 turns audio reactivity off for this cue.
+      const react = clampRange(params.react, 1, 0, 3);
+      const reactive = audio && react > 0 ? audio : null;
+      const energy = reactive ? reactive.energyAt(timeSec) : 0;
+      this.root.scale.setScalar(scale * (1 + 0.04 * energy * react));
       entry.update(this, {
         u,
         t: timeSec * speed,
         local: Math.max(0, timeSec - cue.start) * speed,
+        time: timeSec,
+        energy,
+        energyAt: reactive ? (x) => reactive.energyAt(x) : null,
         params,
         cam,
       });
@@ -1345,6 +1353,13 @@ export class ActionRig {
 export function clampParam(value, fallback, min, max) {
   const n = Number(value);
   if (!Number.isFinite(n) || n <= 0) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+// Finite number clamped to [min, max] (zero allowed); anything else -> fallback.
+export function clampRange(value, fallback, min, max) {
+  const n = Number(value);
+  if (value === null || value === "" || !Number.isFinite(n)) return fallback;
   return Math.min(max, Math.max(min, n));
 }
 
@@ -1364,6 +1379,9 @@ const BADGE_NOTE = "label, labels";
  *              u     0..1 progress through the cue
  *              t     global time in seconds, already multiplied by params.speed
  *              local seconds since the cue started, also multiplied by speed
+ *              time  real time in seconds (not affected by speed)
+ *              energy   current audio loudness 0..1 (0 when no audio or react=0)
+ *              energyAt (seconds) => 0..1, or null when there is no audio
  *              cam   { pos, look } Vector3s pre-filled with the default shot
  */
 export const ACTION_REGISTRY = {
@@ -1567,12 +1585,17 @@ export const ACTION_REGISTRY = {
 
   WAVEFORM_PULSE: {
     category: "motion",
-    summary: "Thirteen audio-style bars pulsing in a travelling wave.",
+    summary:
+      "Thirteen bars. With a voiceover or track loaded they show its real loudness, rippling outward from the center; without audio (or with react 0) they run a synthetic wave.",
     params: [],
-    update(rig, { t }) {
+    update(rig, { t, time, energyAt }) {
       rig.waveformGroup.visible = true;
+      const mid = (rig.waveBars.length - 1) / 2;
       rig.waveBars.forEach(({ barGroup, tip, index }) => {
-        const wave = Math.abs(Math.sin(t * 5.2 + index * 0.55));
+        const wave = energyAt
+          ? // Outer bars show slightly older audio, so hits ripple outward.
+            energyAt(time - Math.abs(index - mid) * 0.045)
+          : Math.abs(Math.sin(t * 5.2 + index * 0.55));
         barGroup.scale.y = 0.25 + wave * 1.45;
         tip.position.y = 0.84;
       });

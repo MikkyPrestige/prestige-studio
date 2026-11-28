@@ -24,12 +24,17 @@ function visibleState({ scene, camera }) {
   return out.join("|");
 }
 
-function render(ctx, action, t, params = {}) {
+function render(ctx, action, t, params = {}, audio = null) {
   const u = Math.max(0, Math.min(1, (t - START) / (END - START)));
   const cue = { action, start: START, end: END, params };
-  ctx.rig.applyCue(cue, u, t, ctx.camera);
+  ctx.rig.applyCue(cue, u, t, ctx.camera, audio);
   return visibleState(ctx);
 }
+
+// A deterministic stand-in for a loudness envelope (pure function of time).
+const FAKE_AUDIO = {
+  energyAt: (t) => (Number.isFinite(t) && t >= 0 ? (Math.sin(t * 7) + 1) / 2 : 0),
+};
 
 describe("rig determinism", () => {
   it("registers all 31 rigs", () => {
@@ -81,5 +86,54 @@ describe("shared params", () => {
         base,
       );
     }
+  });
+});
+
+describe("audio reactivity", () => {
+  it.each(IDS)("%s is deterministic with audio on a fresh and a dirty rig", (id) => {
+    const dirty = makeRig();
+    for (const t of TIMES) {
+      const clean = render(makeRig(), id, t, {}, FAKE_AUDIO);
+      for (const other of [...IDS].reverse()) {
+        render(dirty, other, 9.7 - t, {}, FAKE_AUDIO);
+      }
+      expect(render(dirty, id, t, {}, FAKE_AUDIO), `${id} at t=${t}`).toBe(clean);
+    }
+  });
+
+  it.each(IDS)("%s with react: 0 matches the no-audio frame exactly", (id) => {
+    const ctx = makeRig();
+    for (const t of TIMES) {
+      expect(render(ctx, id, t, { react: 0 }, FAKE_AUDIO), `${id} at t=${t}`).toBe(
+        render(ctx, id, t, {}, null),
+      );
+    }
+  });
+
+  it("audio changes the frame when react is on", () => {
+    const ctx = makeRig();
+    expect(render(ctx, "GRID_RIPPLE", 3.3, {}, FAKE_AUDIO)).not.toBe(
+      render(ctx, "GRID_RIPPLE", 3.3, {}, null),
+    );
+  });
+
+  it("WAVEFORM_PULSE bars follow the audio loudness", () => {
+    const ctx = makeRig();
+    const quiet = { energyAt: () => 0 };
+    const loud = { energyAt: () => 1 };
+    expect(render(ctx, "WAVEFORM_PULSE", 3.0, {}, loud)).not.toBe(
+      render(ctx, "WAVEFORM_PULSE", 3.0, {}, quiet),
+    );
+    // Without audio it still animates (synthetic wave), and differs from silence.
+    expect(render(ctx, "WAVEFORM_PULSE", 3.0, {}, null)).not.toBe(
+      render(ctx, "WAVEFORM_PULSE", 3.0, {}, quiet),
+    );
+  });
+
+  it("a higher react value pulses harder", () => {
+    const ctx = makeRig();
+    const a = render(ctx, "VAULT_LOCK", 3.3, { react: 1 }, FAKE_AUDIO);
+    const b = render(ctx, "VAULT_LOCK", 3.3, { react: 3 }, FAKE_AUDIO);
+    expect(a).not.toBe(b);
   });
 });

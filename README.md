@@ -4,11 +4,12 @@ A browser-based, deterministic 3D motion graphics and cue engine built with Vite
 
 ## Features
 
-- **Deterministic 1080×1920 @ 30fps MP4 Export:** Frame-by-frame offscreen rendering via Three.js and Mediabunny with optional AAC audio muxing—no cloud render server required. High-profile H.264 (with automatic fallback), cancelable, and the voiceover is trimmed or silence-padded to the clip length.
+- **Deterministic Frames, 1080×1920 @ 30fps MP4 Export:** Frame-by-frame offscreen rendering via Three.js and Mediabunny with optional AAC audio muxing—no cloud render server required. Rendered frames are identical run to run (the encoded bytes can differ slightly, as H.264 encoders aren't bit-exact). High-profile H.264 (with automatic fallback), cancelable, and the voiceover is trimmed or silence-padded to the clip length.
 - **31 Modular 3D Action Rigs:** Includes 20 geometric/abstract motion rigs and 11 LUKSO / Universal Profile architecture rigs (`UP_PROFILE_HUB`, `KEY_MANAGER_GATE`, `LSP9_VAULT_SPLIT`, and more).
 - **JSON Cue Sheet Engine:** Define clip duration, accent color, camera/rig choreography, and timed on-screen captions in a single structured JSON payload.
 - **Dynamic Label & Badge Overrides:** On the 11 LUKSO rigs, customize concept card labels and node tags from `params.label` and `params.labels` in the cue sheet without touching code.
-- **Per-Cue Tuning:** `params.speed`, `params.scale` and `params.intensity` work on every rig.
+- **Per-Cue Tuning:** `params.speed`, `params.scale`, `params.intensity` and `params.react` work on every rig.
+- **Audio-Reactive Visuals:** Load a voiceover or track and the glow and rig motion follow its loudness; `WAVEFORM_PULSE` draws it as real bars. The same loudness envelope drives the preview and the export, so they match. Set `params.react` to `0` to turn it off for a cue.
 - **Voiceover Preview Sync:** Load local audio tracks (`.mp3`, `.wav`, `.m4a`, `.ogg`) to lock timeline playback and captions directly to `audio.currentTime` while keeping MP4 frame export strictly deterministic.
 
 ## Project Structure
@@ -22,6 +23,7 @@ prestige-studio/
 │   ├── assets/             # Brand mark (p-logo.jpg)
 │   ├── studio/
 │   │   ├── actions.js      # ACTION_REGISTRY: 31 rigs as pure (cue, progress, time) functions
+│   │   ├── audioEnergy.js  # Audio decode + deterministic loudness envelope
 │   │   ├── audioSync.js    # HTML5 Audio wrapper and clock synchronization
 │   │   ├── exporter.js     # Deterministic 1080x1920 @ 30fps MP4 encoder
 │   │   ├── schema.js       # Cue sheet validation (actions derived from the registry), defaults, palette

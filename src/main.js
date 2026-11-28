@@ -3,6 +3,7 @@ import pLogoUrl from "./assets/p-logo.jpg";
 import { DEFAULT_CUE_SHEET, parseCueSheet } from "./studio/schema.js";
 import { PrestigeStage } from "./studio/stage.js";
 import { StudioAudioController } from "./studio/studioAudio.js";
+import { decodeAudioFile, computeEnergyEnvelope } from "./studio/audioEnergy.js";
 
 const viewportEl = document.getElementById("stage-viewport");
 const pBadgeEl = document.getElementById("p-badge");
@@ -37,7 +38,9 @@ let cueSheet = structuredClone(DEFAULT_CUE_SHEET);
 let currentTime = 0;
 let isPlaying = false;
 let lastRafMs = null;
-let audioFile = null;
+let audioBuffer = null; // decoded voiceover, used for export
+let audioEnv = null; // loudness envelope, shared by preview and export
+let audioLoadId = 0;
 let exportAbort = null;
 
 function setStatus(message, isError = false) {
@@ -71,7 +74,7 @@ function renderFrameAt(t) {
   currentTime = Math.max(0, Math.min(t, cueSheet.duration));
   stage.setAccentColor(cueSheet.accent);
   const activeCue = getActiveCue(currentTime);
-  stage.renderAt(currentTime, activeCue, 0);
+  stage.renderAt(currentTime, activeCue, audioEnv);
   syncOverlay(currentTime);
 
   scrubberEl.max = String(cueSheet.duration);
@@ -140,16 +143,33 @@ scrubberEl.addEventListener("input", (e) => {
   renderFrameAt(nextT);
 });
 
-audioInputEl.addEventListener("change", (e) => {
+audioInputEl.addEventListener("change", async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
   pausePlayback();
-  audioFile = file;
   audioNameEl.textContent = file.name;
   audioCtrl.loadFile(file);
   audioCtrl.seek(0);
+
+  // Drop the previous track's data until the new one is analysed.
+  const loadId = ++audioLoadId;
+  audioBuffer = null;
+  audioEnv = null;
   renderFrameAt(0);
-  setStatus(`Voiceover synced: ${file.name}`);
+  setStatus(`Analysing ${file.name}...`);
+
+  try {
+    const decoded = await decodeAudioFile(file);
+    if (loadId !== audioLoadId) return; // a newer file was chosen meanwhile
+    audioBuffer = decoded;
+    audioEnv = computeEnergyEnvelope(decoded);
+    renderFrameAt(currentTime);
+    setStatus(`Voiceover synced: ${file.name} (visuals react to its loudness)`);
+  } catch (err) {
+    if (loadId !== audioLoadId) return;
+    // Playback still works; only reactivity and export audio are unavailable.
+    setStatus(`Could not analyse ${file.name}: ${err.message}`, true);
+  }
 });
 
 btnApplyCuesEl.addEventListener("click", () => {
@@ -175,6 +195,15 @@ btnCancelEl.addEventListener("click", () => {
 });
 
 btnExportEl.addEventListener("click", async () => {
+  // A voiceover is loaded but not analysed yet (or failed to decode): exporting
+  // now would silently drop the audio, so refuse instead.
+  if (audioCtrl.hasAudio() && !audioBuffer) {
+    setStatus(
+      "The voiceover is not ready yet. Wait for analysis to finish, or reload the file.",
+      true,
+    );
+    return;
+  }
   pausePlayback();
   audioCtrl.beforeExport();
   exportAbort = new AbortController();
@@ -193,7 +222,8 @@ btnExportEl.addEventListener("click", async () => {
       stage,
       cueSheet,
       getActiveCue,
-      audioFile,
+      audioBuffer,
+      audio: audioEnv,
       signal: exportAbort.signal,
       onProgress: (p) => {
         progressBarEl.value = p;

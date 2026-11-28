@@ -113,18 +113,6 @@ async function pickVideoCodecString() {
   );
 }
 
-// Decodes an uploaded File/Blob into an AudioBuffer, or null if none was given.
-async function decodeAudioFile(audioFile) {
-  if (!audioFile) return null;
-  const arrayBuffer = await audioFile.arrayBuffer();
-  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  try {
-    return await audioCtx.decodeAudioData(arrayBuffer);
-  } finally {
-    await audioCtx.close();
-  }
-}
-
 // Returns a buffer whose length is exactly durationSec: longer audio is
 // trimmed, shorter audio is padded with silence. Keeps the audio track and the
 // video track the same length so players don't show a mismatched duration.
@@ -147,7 +135,8 @@ export async function exportStudioMp4({
   stage,
   cueSheet,
   getActiveCue,
-  audioFile,
+  audioBuffer: decoded = null, // decoded voiceover (AudioBuffer) or null
+  audio = null, // loudness envelope from computeEnergyEnvelope, or null
   onProgress,
   signal,
 }) {
@@ -169,7 +158,6 @@ export async function exportStudioMp4({
   const totalFrames = Math.max(1, Math.round(durationSec * OUTPUT_FPS));
 
   const fullCodecString = await pickVideoCodecString();
-  const decoded = await decodeAudioFile(audioFile);
   throwIfAborted();
 
   const audioBuffer = decoded ? fitAudioToDuration(decoded, durationSec) : null;
@@ -232,7 +220,7 @@ export async function exportStudioMp4({
       const activeCue = getActiveCue(timeSec);
 
       // Step the 3D scene deterministically at exact timeSec.
-      stage.renderAt(timeSec, activeCue, 0);
+      stage.renderAt(timeSec, activeCue, audio);
 
       ctx.clearRect(0, 0, OUTPUT_WIDTH, OUTPUT_HEIGHT);
       ctx.drawImage(glCanvas, 0, 0, OUTPUT_WIDTH, OUTPUT_HEIGHT);
