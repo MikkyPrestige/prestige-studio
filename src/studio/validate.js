@@ -30,8 +30,8 @@ const CUE_KEYS = ["start", "end", "action", "caption", "params"];
 const SHARED_PARAM_KEYS = Object.keys(PARAM_LIMITS);
 const LABEL_KEYS = ["label", "labels"];
 const OTHER_RIG_KEYS = ["shape", "count"];
-// Every param key the renderer reads. A test scans actions.js and stage.js so
-// this list can't fall behind the code.
+// Every param key the renderer reads. A test scans src/studio/rigs/, stage.js and
+// timeline.js so this list can't fall behind the code.
 export const ALL_KNOWN_PARAM_KEYS = [
   ...new Set([...SHARED_PARAM_KEYS, ...LABEL_KEYS, ...OTHER_RIG_KEYS]),
 ];

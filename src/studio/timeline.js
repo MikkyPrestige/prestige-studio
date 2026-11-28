@@ -1,6 +1,6 @@
 // Camera and crossfade timeline: eases from one cue to the next.
 //
-// Each rig has its own camera shot (see `camera()` in actions.js). Without a
+// Each rig has its own camera shot (see `camera()` in the rig entries, src/studio/rigs/). Without a
 // timeline the camera and the rig would both jump the instant one cue hands
 // over to the next. The timeline works out which cue is on screen when (a
 // "shot"), remembers where the camera was when the previous shot ended, and
@@ -14,13 +14,16 @@
 
 import { BOUNDARY_EPS, getActiveCue } from "./cues.js";
 import { CAPTION_FADE_SEC, captionText } from "./captions.js";
-import { DEFAULT_CAMERA, PARAM_LIMITS, cuePose } from "./actions.js";
+import {
+  DEFAULT_CAMERA,
+  PARAM_LIMITS,
+  cuePose,
+  easeInOutCubic,
+  easeOutCubic,
+} from "./actions.js";
 
 const clamp01 = (k) => Math.max(0, Math.min(1, k));
 const lerp = (a, b, k) => a + (b - a) * k;
-const easeOutCubic = (k) => 1 - Math.pow(1 - k, 3);
-const easeInOutCubic = (k) =>
-  k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 
 const clonePose = (p) => ({ pos: [...p.pos], look: [...p.look] });
 const isFiniteNumber = (v) => typeof v === "number" && Number.isFinite(v);

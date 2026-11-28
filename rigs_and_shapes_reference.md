@@ -1,6 +1,6 @@
 # ZERO PRESTIGE STUDIO: Rigs & Shapes Reference
 
-> Generated from `ACTION_REGISTRY` in `src/studio/actions.js` by `npm run docs:rigs`. Do not edit by hand.
+> Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
 All **31 action rigs** (20 motion, 11 LUKSO / Universal Profile) accepted in a cue sheet.
 

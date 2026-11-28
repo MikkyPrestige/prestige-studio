@@ -38,7 +38,7 @@ function table(rows) {
 
 const doc = `# ZERO PRESTIGE STUDIO: Rigs & Shapes Reference
 
-> Generated from \`ACTION_REGISTRY\` in \`src/studio/actions.js\` by \`npm run docs:rigs\`. Do not edit by hand.
+> Generated from \`ACTION_REGISTRY\` in \`src/studio/rigs/registry.js\` by \`npm run docs:rigs\`. Do not edit by hand.
 
 All **${entries.length} action rigs** (${motion.length} motion, ${lukso.length} LUKSO / Universal Profile) accepted in a cue sheet.
 

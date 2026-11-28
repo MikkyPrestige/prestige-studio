@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import {
@@ -511,9 +511,16 @@ describe("validator stays in sync with the renderer", () => {
   });
 
   it("every param key read in the source is a key the validator knows", () => {
-    const sources = ["../src/studio/actions.js", "../src/studio/stage.js", "../src/studio/timeline.js"].map((f) =>
-      readFileSync(new URL(f, import.meta.url), "utf8"),
-    );
+    // Every file that can read a cue's params: the whole rigs/ folder (so a new
+    // rig file is covered automatically), plus the stage and the timeline.
+    const rigsDir = new URL("../src/studio/rigs/", import.meta.url);
+    const rigFiles = readdirSync(rigsDir).filter((f) => f.endsWith(".js")).map((f) => new URL(f, rigsDir));
+    expect(rigFiles.length).toBeGreaterThan(8);
+    const sources = [
+      ...rigFiles,
+      new URL("../src/studio/stage.js", import.meta.url),
+      new URL("../src/studio/timeline.js", import.meta.url),
+    ].map((f) => readFileSync(f, "utf8"));
     const used = new Set();
     for (const src of sources) {
       for (const m of src.matchAll(/params\??\.(\w+)/g)) used.add(m[1]);
