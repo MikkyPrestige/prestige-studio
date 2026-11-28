@@ -259,3 +259,12 @@ h1 {
     grid-template-columns: 1fr;
   }
 }
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn[hidden] {
+  display: none;
+}

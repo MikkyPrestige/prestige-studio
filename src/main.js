@@ -2,7 +2,6 @@ import "./style.css";
 import pLogoUrl from "./assets/p-logo.jpg";
 import { DEFAULT_CUE_SHEET, parseCueSheet } from "./studio/schema.js";
 import { PrestigeStage } from "./studio/stage.js";
-import { exportStudioMp4 } from "./studio/exporter.js";
 import { StudioAudioController } from "./studio/studioAudio.js";
 
 const viewportEl = document.getElementById("stage-viewport");
@@ -22,6 +21,7 @@ const audioInputEl = document.getElementById("audio-input");
 const audioNameEl = document.getElementById("audio-name");
 
 const btnExportEl = document.getElementById("btn-export");
+const btnCancelEl = document.getElementById("btn-cancel");
 const statusBarEl = document.getElementById("status-bar");
 const progressBarEl = document.getElementById("export-progress");
 const cueEditorEl = document.getElementById("cue-editor");
@@ -38,6 +38,7 @@ let currentTime = 0;
 let isPlaying = false;
 let lastRafMs = null;
 let audioFile = null;
+let exportAbort = null;
 
 function setStatus(message, isError = false) {
   statusBarEl.textContent = message;
@@ -165,21 +166,35 @@ btnApplyCuesEl.addEventListener("click", () => {
   }
 });
 
+btnCancelEl.addEventListener("click", () => {
+  if (exportAbort) {
+    exportAbort.abort();
+    btnCancelEl.disabled = true;
+    setStatus("Canceling export...");
+  }
+});
+
 btnExportEl.addEventListener("click", async () => {
   pausePlayback();
   audioCtrl.beforeExport();
+  exportAbort = new AbortController();
   btnExportEl.disabled = true;
   btnApplyCuesEl.disabled = true;
+  btnCancelEl.hidden = false;
+  btnCancelEl.disabled = false;
   progressBarEl.hidden = false;
   progressBarEl.value = 0;
   setStatus("Rendering deterministic 1080×1920 @ 30fps MP4...");
 
   try {
+    // Loaded on demand: the encoder code is only needed when exporting.
+    const { exportStudioMp4 } = await import("./studio/exporter.js");
     const mp4Blob = await exportStudioMp4({
       stage,
       cueSheet,
       getActiveCue,
       audioFile,
+      signal: exportAbort.signal,
       onProgress: (p) => {
         progressBarEl.value = p;
         setStatus(`Encoding video... ${Math.round(p * 100)}%`);
@@ -198,9 +213,17 @@ btnExportEl.addEventListener("click", async () => {
 
     setStatus("Export complete! MP4 downloaded locally.");
   } catch (err) {
-    setStatus(`Export failed: ${err.message}`, true);
+    if (err?.name === "AbortError") {
+      setStatus("Export canceled.");
+    } else {
+      setStatus(`Export failed: ${err.message}`, true);
+    }
   } finally {
+    exportAbort = null;
+    btnCancelEl.hidden = true;
     audioCtrl.afterExport();
+    // Put the preview back on the frame the scrubber shows.
+    renderFrameAt(currentTime);
     btnExportEl.disabled = false;
     btnApplyCuesEl.disabled = false;
     setTimeout(() => {

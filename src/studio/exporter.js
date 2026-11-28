@@ -1,4 +1,13 @@
-import { Muxer, ArrayBufferTarget } from 'mp4-muxer';
+import {
+  Output,
+  Mp4OutputFormat,
+  BufferTarget,
+  CanvasSource,
+  AudioBufferSource,
+  Quality,
+  canEncodeVideo,
+  canEncodeAudio,
+} from 'mediabunny';
 import { OUTPUT_WIDTH, OUTPUT_HEIGHT, OUTPUT_FPS } from './stage.js';
 import { BRAND_PALETTE } from './schema.js';
 
@@ -69,14 +78,69 @@ export function drawSafeZoneOverlay(ctx, { title, accent, caption }) {
   ctx.restore();
 }
 
-// Decodes an uploaded File/Blob into AudioBuffer if provided
+const VIDEO_BITRATE = 8_000_000; // 8 Mbps
+const AUDIO_BITRATE = 128_000; // 128 kbps AAC
+
+// H.264 profiles to try, best first. All are Level 4.0, which fits
+// 1080x1920 @ 30fps (8160 macroblocks/frame, 244,800 macroblocks/sec).
+const AVC_CODEC_STRINGS = [
+  'avc1.640028', // High
+  'avc1.4d0028', // Main
+  'avc1.420028', // Baseline
+];
+
+export function createAbortError() {
+  return new DOMException('Export canceled', 'AbortError');
+}
+
+export function isAbortError(err) {
+  return err?.name === 'AbortError';
+}
+
+async function pickVideoCodecString() {
+  for (const fullCodecString of AVC_CODEC_STRINGS) {
+    const ok = await canEncodeVideo('avc', {
+      width: OUTPUT_WIDTH,
+      height: OUTPUT_HEIGHT,
+      frameRate: OUTPUT_FPS,
+      quality: new Quality({ bitrate: VIDEO_BITRATE }),
+      fullCodecString,
+    });
+    if (ok) return fullCodecString;
+  }
+  throw new Error(
+    'This browser cannot encode H.264 at 1080x1920. Use a recent desktop Chrome or Edge.'
+  );
+}
+
+// Decodes an uploaded File/Blob into an AudioBuffer, or null if none was given.
 async function decodeAudioFile(audioFile) {
   if (!audioFile) return null;
   const arrayBuffer = await audioFile.arrayBuffer();
   const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
-  await audioCtx.close();
-  return audioBuffer;
+  try {
+    return await audioCtx.decodeAudioData(arrayBuffer);
+  } finally {
+    await audioCtx.close();
+  }
+}
+
+// Returns a buffer whose length is exactly durationSec: longer audio is
+// trimmed, shorter audio is padded with silence. Keeps the audio track and the
+// video track the same length so players don't show a mismatched duration.
+export function fitAudioToDuration(audioBuffer, durationSec) {
+  const sampleRate = audioBuffer.sampleRate;
+  const channels = Math.min(2, audioBuffer.numberOfChannels);
+  const length = Math.max(1, Math.round(durationSec * sampleRate));
+  const fitted = new AudioBuffer({ length, numberOfChannels: channels, sampleRate });
+  const copyLength = Math.min(length, audioBuffer.length);
+  for (let ch = 0; ch < channels; ch++) {
+    fitted.copyToChannel(
+      audioBuffer.getChannelData(ch).subarray(0, copyLength),
+      ch
+    );
+  }
+  return fitted;
 }
 
 export async function exportStudioMp4({
@@ -85,6 +149,7 @@ export async function exportStudioMp4({
   getActiveCue,
   audioFile,
   onProgress,
+  signal,
 }) {
   if (typeof VideoEncoder === 'undefined') {
     throw new Error(
@@ -92,142 +157,114 @@ export async function exportStudioMp4({
     );
   }
 
+  const throwIfAborted = () => {
+    if (signal?.aborted) throw createAbortError();
+  };
+
+  // Make sure web fonts are loaded before anything is drawn to the canvas,
+  // otherwise the first frames can silently use a fallback font.
+  if (document.fonts?.ready) await document.fonts.ready;
+
   const durationSec = cueSheet.duration;
   const totalFrames = Math.max(1, Math.round(durationSec * OUTPUT_FPS));
-  const audioBuffer = await decodeAudioFile(audioFile);
 
-  const hasAudio = Boolean(audioBuffer);
-  const sampleRate = audioBuffer ? audioBuffer.sampleRate : 48000;
-  const numberOfChannels = audioBuffer ? Math.min(2, audioBuffer.numberOfChannels) : 2;
+  const fullCodecString = await pickVideoCodecString();
+  const decoded = await decodeAudioFile(audioFile);
+  throwIfAborted();
 
-  const muxer = new Muxer({
-    target: new ArrayBufferTarget(),
-    video: {
-      codec: 'avc',
-      width: OUTPUT_WIDTH,
-      height: OUTPUT_HEIGHT,
-    },
-    audio: hasAudio
-      ? {
-          codec: 'aac',
-          sampleRate,
-          numberOfChannels,
-        }
-      : undefined,
-    fastStart: 'in-memory',
-  });
+  const audioBuffer = decoded ? fitAudioToDuration(decoded, durationSec) : null;
+  if (audioBuffer) {
+    const ok = await canEncodeAudio('aac', {
+      numberOfChannels: audioBuffer.numberOfChannels,
+      sampleRate: audioBuffer.sampleRate,
+      quality: new Quality({ bitrate: AUDIO_BITRATE }),
+    });
+    if (!ok) {
+      throw new Error(
+        'This browser cannot encode AAC audio. Export without a voiceover, or use desktop Chrome or Edge.'
+      );
+    }
+  }
 
-  // Offscreen composite canvas (1080x1920)
+  // Offscreen composite canvas (1080x1920): WebGL frame + safe-zone overlay.
   const compositeCanvas = document.createElement('canvas');
   compositeCanvas.width = OUTPUT_WIDTH;
   compositeCanvas.height = OUTPUT_HEIGHT;
   const ctx = compositeCanvas.getContext('2d');
   const glCanvas = stage.getCanvas();
 
-  let encoderError = null;
-  const videoEncoder = new VideoEncoder({
-    output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
-    error: (err) => {
-      encoderError = err;
-    },
+  const output = new Output({
+    format: new Mp4OutputFormat({ fastStart: 'in-memory' }),
+    target: new BufferTarget(),
   });
 
-  videoEncoder.configure({
-    codec: 'avc1.420028', // H.264 High/Main compatible profile for Level 4.0 (supports 1080x1920@30)
-    width: OUTPUT_WIDTH,
-    height: OUTPUT_HEIGHT,
-    bitrate: 8_000_000, // 8 Mbps crisp studio bitrate
-    framerate: OUTPUT_FPS,
+  const videoSource = new CanvasSource(compositeCanvas, {
+    codec: 'avc',
+    fullCodecString,
+    quality: new Quality({ bitrate: VIDEO_BITRATE }),
+    keyFrameInterval: 2,
   });
+  output.addVideoTrack(videoSource, { frameRate: OUTPUT_FPS });
 
-  const frameDurationUs = Math.round(1_000_000 / OUTPUT_FPS);
-
-  for (let frame = 0; frame < totalFrames; frame++) {
-    if (encoderError) throw encoderError;
-
-    const timeSec = frame / OUTPUT_FPS;
-    const activeCue = getActiveCue(timeSec);
-
-    // Step 3D scene deterministically at exact timeSec with active cue
-    stage.renderAt(timeSec, activeCue, 0);
-
-    // Composite WebGL frame + PRESTIGE safe-zone overlay
-    ctx.clearRect(0, 0, OUTPUT_WIDTH, OUTPUT_HEIGHT);
-    ctx.drawImage(glCanvas, 0, 0, OUTPUT_WIDTH, OUTPUT_HEIGHT);
-    drawSafeZoneOverlay(ctx, {
-      title: cueSheet.title,
-      accent: cueSheet.accent,
-      caption: activeCue ? activeCue.caption : "",
+  let audioSource = null;
+  if (audioBuffer) {
+    audioSource = new AudioBufferSource({
+      codec: 'aac',
+      quality: new Quality({ bitrate: AUDIO_BITRATE }),
     });
-
-    const videoFrame = new VideoFrame(compositeCanvas, {
-      timestamp: frame * frameDurationUs,
-      duration: frameDurationUs,
-    });
-
-    videoEncoder.encode(videoFrame, { keyFrame: frame % 60 === 0 });
-    videoFrame.close();
-
-    // Yield briefly to keep UI responsive
-    if (frame % 5 === 0) {
-      if (onProgress) onProgress(frame / totalFrames);
-      await new Promise((r) => setTimeout(r, 0));
-    }
+    output.addAudioTrack(audioSource);
   }
 
-  await videoEncoder.flush();
-  videoEncoder.close();
+  try {
+    await output.start();
 
-  // Encode & mux audio if present
-  if (hasAudio && typeof AudioEncoder !== 'undefined') {
-    const audioEncoder = new AudioEncoder({
-      output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
-      error: (err) => {
-        encoderError = err;
-      },
-    });
+    // Audio is added concurrently with video and not awaited here: awaiting it
+    // before the video loop could stall on interleaving backpressure.
+    const audioDone = audioSource ? audioSource.add(audioBuffer) : Promise.resolve();
+    audioDone.catch(() => {}); // surfaced below; avoids an unhandled rejection
 
-    audioEncoder.configure({
-      codec: 'mp4a.40.2',
-      sampleRate,
-      numberOfChannels,
-      bitrate: 128_000,
-    });
+    const frameDurationSec = 1 / OUTPUT_FPS;
 
-    const maxSamples = Math.min(
-      audioBuffer.length,
-      Math.ceil(durationSec * sampleRate)
-    );
-    const chunkSize = sampleRate; // 1-second chunks
+    for (let frame = 0; frame < totalFrames; frame++) {
+      throwIfAborted();
 
-    for (let offset = 0; offset < maxSamples; offset += chunkSize) {
-      if (encoderError) throw encoderError;
-      const length = Math.min(chunkSize, maxSamples - offset);
-      const planar = new Float32Array(length * numberOfChannels);
+      const timeSec = frame / OUTPUT_FPS;
+      const activeCue = getActiveCue(timeSec);
 
-      for (let ch = 0; ch < numberOfChannels; ch++) {
-        const channelData = audioBuffer.getChannelData(ch);
-        planar.set(channelData.subarray(offset, offset + length), ch * length);
-      }
+      // Step the 3D scene deterministically at exact timeSec.
+      stage.renderAt(timeSec, activeCue, 0);
 
-      const audioData = new AudioData({
-        format: 'f32-planar',
-        sampleRate,
-        numberOfFrames: length,
-        timestamp: Math.round((offset / sampleRate) * 1_000_000),
-        data: planar,
+      ctx.clearRect(0, 0, OUTPUT_WIDTH, OUTPUT_HEIGHT);
+      ctx.drawImage(glCanvas, 0, 0, OUTPUT_WIDTH, OUTPUT_HEIGHT);
+      drawSafeZoneOverlay(ctx, {
+        title: cueSheet.title,
+        accent: cueSheet.accent,
+        caption: activeCue ? activeCue.caption : '',
       });
 
-      audioEncoder.encode(audioData);
-      audioData.close();
+      // Awaiting add() respects encoder and writer backpressure.
+      await videoSource.add(timeSec, frameDurationSec);
+
+      // Yield briefly so the UI can repaint progress and handle Cancel.
+      if (frame % 5 === 0) {
+        if (onProgress) onProgress(frame / totalFrames);
+        await new Promise((r) => setTimeout(r, 0));
+      }
     }
 
-    await audioEncoder.flush();
-    audioEncoder.close();
+    await audioDone;
+    throwIfAborted();
+    await output.finalize();
+  } catch (err) {
+    // Frees encoders and the writer; harmless if already finalized or canceled.
+    try {
+      await output.cancel();
+    } catch {
+      /* ignore */
+    }
+    throw err;
   }
 
-  muxer.finalize();
   if (onProgress) onProgress(1);
-
-  return new Blob([muxer.target.buffer], { type: 'video/mp4' });
+  return new Blob([output.target.buffer], { type: 'video/mp4' });
 }
