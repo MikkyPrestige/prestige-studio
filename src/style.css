@@ -268,3 +268,55 @@ h1 {
 .btn[hidden] {
   display: none;
 }
+
+.cue-problems {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.cue-problems[hidden] {
+  display: none;
+}
+
+.cue-problems li {
+  font-size: 12.5px;
+  line-height: 1.45;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-left-width: 3px;
+  color: var(--ivory);
+}
+
+.cue-problems li.error {
+  border-left-color: #ef4444;
+}
+
+.cue-problems li.warning {
+  border-left-color: #f59e0b;
+}
+
+.cue-problems .tag {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  margin-right: 6px;
+}
+
+.cue-problems li.error .tag {
+  color: #fca5a5;
+}
+
+.cue-problems li.warning .tag {
+  color: #fcd34d;
+}
+
+.cue-editor.invalid {
+  border-color: #ef4444;
+}

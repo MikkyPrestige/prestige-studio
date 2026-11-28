@@ -31,7 +31,7 @@ All **31 action rigs** (20 motion, 11 LUKSO / Universal Profile) accepted in a c
 }
 ```
 
-An unknown `action` makes the cue sheet fail validation and the error lists every valid ID.
+The editor checks the sheet as you type and lists problems under it. **Errors** (bad JSON, unknown action, `start` not before `end`, wrong types) stop the sheet from being applied. **Warnings** (overlapping cues, gaps where the stage is empty, cues cut off by `duration`, params that are clamped, ignored or do nothing on that rig, unknown `shape` names) still apply, but are probably not what you meant. Cue times are half-open: a cue runs from `start` up to but not including `end`, so a cue that starts at 3.0 takes over from one that ends at 3.0 on exactly that frame. If cues overlap, the one listed first is shown.
 
 ## Params that work on every rig
 
@@ -62,7 +62,7 @@ Text is uppercased automatically.
 | `MONOLITH_RISE` | Obsidian monoliths rise from below the frame with a staggered ease. | shape: slab \| pillar \| hexagon \| blade (default slab)<br>count: 1-5 (default 3) |
 | `CARTOGRAPHY_TRACE` | Grid floor with a glowing route that traces forward while the camera drifts. | none |
 | `NODE_IGNITE` | Five nodes ignite one emissive burst at a time. | shape: octahedron \| cube \| sphere \| icosahedron \| pyramid (default octahedron)<br>intensity: also scales node emission (default 1) |
-| `SIGNAL_ARC` | Pulses travel along curved arcs between the five nodes. | shape: octahedron \| cube \| sphere \| icosahedron \| pyramid |
+| `SIGNAL_ARC` | Pulses travel along curved arcs between the five nodes. | shape: octahedron \| cube \| sphere \| icosahedron \| pyramid (default octahedron) |
 | `VAULT_LOCK` | Icosahedron core while two rings rotate into a locked alignment. | none |
 | `PRISM_SPLIT` | Six prism blocks fan out from the center into a rotating ring. | none |
 | `CHAMBER_SCAN` | Wireframe chamber around an octahedron with a scan plane sweeping up. | none |

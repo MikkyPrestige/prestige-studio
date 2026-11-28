@@ -10,7 +10,14 @@ export function easeOutCubic(x) {
   return 1 - Math.pow(1 - t, 3);
 }
 
-function createNodeGeometry(shape = "octahedron", radius = 0.48) {
+// Shapes accepted by params.shape. The first entry is the default; anything
+// else falls back to it, which is why the cue-sheet validator checks against
+// these lists instead of letting a typo silently render the default.
+export const NODE_SHAPES = ["octahedron", "cube", "sphere", "icosahedron", "pyramid"];
+export const MONOLITH_SHAPES = ["slab", "pillar", "hexagon", "blade"];
+export const MONOLITH_MAX_COUNT = 5;
+
+export function createNodeGeometry(shape = "octahedron", radius = 0.48) {
   switch (shape) {
     case "cube":
       return new THREE.BoxGeometry(radius * 1.45, radius * 1.45, radius * 1.45);
@@ -26,7 +33,7 @@ function createNodeGeometry(shape = "octahedron", radius = 0.48) {
   }
 }
 
-function createMonolithGeometry(shape = "slab", w = 0.8, h = 3.2, d = 0.5) {
+export function createMonolithGeometry(shape = "slab", w = 0.8, h = 3.2, d = 0.5) {
   switch (shape) {
     case "pillar":
       return new THREE.CylinderGeometry(w * 0.52, w * 0.58, h, 8);
@@ -1325,10 +1332,11 @@ export class ActionRig {
     const entry = cue ? ACTION_REGISTRY[cue.action] : null;
     if (entry) {
       const params = cue.params || {};
-      const speed = clampParam(params.speed, 1, 0.1, 5);
-      const scale = clampParam(params.scale, 1, 0.2, 3);
+      const L = PARAM_LIMITS;
+      const speed = clampParam(params.speed, L.speed.default, L.speed.min, L.speed.max);
+      const scale = clampParam(params.scale, L.scale.default, L.scale.min, L.scale.max);
       // react = 0 turns audio reactivity off for this cue.
-      const react = clampRange(params.react, 1, 0, 3);
+      const react = clampRange(params.react, L.react.default, L.react.min, L.react.max);
       const reactive = audio && react > 0 ? audio : null;
       const energy = reactive ? reactive.energyAt(timeSec) : 0;
       this.root.scale.setScalar(scale * (1 + 0.04 * energy * react));
@@ -1348,6 +1356,15 @@ export class ActionRig {
     camera.lookAt(cam.look);
   }
 }
+
+// Limits for the params every rig accepts. Used by the renderer, the cue-sheet
+// validator and the generated docs, so they can't disagree.
+export const PARAM_LIMITS = {
+  speed: { min: 0.1, max: 5, default: 1, zeroIgnored: true },
+  scale: { min: 0.2, max: 3, default: 1, zeroIgnored: true },
+  intensity: { min: 0.2, max: 3, default: 1, zeroIgnored: true },
+  react: { min: 0, max: 3, default: 1, zeroIgnored: false },
+};
 
 // Positive finite number clamped to [min, max]; anything else -> fallback.
 export function clampParam(value, fallback, min, max) {
@@ -1374,7 +1391,10 @@ const BADGE_NOTE = "label, labels";
  * Each entry:
  *   category - "motion" | "lukso"
  *   summary  - one line describing what the viewer sees
- *   params   - rig-specific params (shared params are documented separately)
+ *   params   - rig-specific params, as text for the generated docs
+ *   keys     - optional: the rig-specific param keys it reads (besides the
+ *              shared ones, and label/labels on "lukso" rigs). The cue-sheet
+ *              validator uses this to flag params that would do nothing.
  *   update   - (rig, { u, t, local, params, cam }) => void
  *              u     0..1 progress through the cue
  *              t     global time in seconds, already multiplied by params.speed
@@ -1389,9 +1409,10 @@ export const ACTION_REGISTRY = {
   MONOLITH_RISE: {
     category: "motion",
     summary: "Obsidian monoliths rise from below the frame with a staggered ease.",
+    keys: ["shape", "count"],
     params: [
-      "shape: slab | pillar | hexagon | blade (default slab)",
-      "count: 1-5 (default 3)",
+      `shape: ${MONOLITH_SHAPES.join(" | ")} (default ${MONOLITH_SHAPES[0]})`,
+      `count: 1-${MONOLITH_MAX_COUNT} (default 3)`,
     ],
     update(rig, { u, t, params }) {
       rig._syncMonolithShape(params.shape || "slab");
@@ -1432,8 +1453,9 @@ export const ACTION_REGISTRY = {
   NODE_IGNITE: {
     category: "motion",
     summary: "Five nodes ignite one emissive burst at a time.",
+    keys: ["shape"],
     params: [
-      "shape: octahedron | cube | sphere | icosahedron | pyramid (default octahedron)",
+      `shape: ${NODE_SHAPES.join(" | ")} (default ${NODE_SHAPES[0]})`,
       "intensity: also scales node emission (default 1)",
     ],
     update(rig, { u, t, params }) {
@@ -1453,7 +1475,8 @@ export const ACTION_REGISTRY = {
   SIGNAL_ARC: {
     category: "motion",
     summary: "Pulses travel along curved arcs between the five nodes.",
-    params: ["shape: octahedron | cube | sphere | icosahedron | pyramid"],
+    keys: ["shape"],
+    params: [`shape: ${NODE_SHAPES.join(" | ")} (default ${NODE_SHAPES[0]})`],
     update(rig, { u, t, params }) {
       rig._syncNodeShape(params.shape || "octahedron");
       rig.nodesGroup.visible = true;

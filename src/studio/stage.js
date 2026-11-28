@@ -4,11 +4,12 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { BRAND_PALETTE } from "./schema.js";
-import { ActionRig, clampParam, clampRange } from "./actions.js";
+import { ActionRig, PARAM_LIMITS, clampParam, clampRange } from "./actions.js";
 
-export const OUTPUT_WIDTH = 1080;
-export const OUTPUT_HEIGHT = 1920;
-export const OUTPUT_FPS = 30;
+import { OUTPUT_WIDTH, OUTPUT_HEIGHT, OUTPUT_FPS } from "./stage-constants.js";
+
+// Re-exported so existing imports from stage.js keep working.
+export { OUTPUT_WIDTH, OUTPUT_HEIGHT, OUTPUT_FPS };
 
 export class PrestigeStage {
   constructor(containerEl) {
@@ -99,8 +100,9 @@ export class PrestigeStage {
   renderAt(timeSec, cue = null, audio = null) {
     // params.intensity scales the overall glow of the cue (default 1);
     // params.react scales how strongly the glow follows the audio (0 = off).
-    const intensity = clampParam(cue?.params?.intensity, 1, 0.2, 3);
-    const react = clampRange(cue?.params?.react, 1, 0, 3);
+    const { intensity: I, react: R } = PARAM_LIMITS;
+    const intensity = clampParam(cue?.params?.intensity, I.default, I.min, I.max);
+    const react = clampRange(cue?.params?.react, R.default, R.min, R.max);
     const energy = audio && react > 0 ? audio.energyAt(timeSec) : 0;
     this.bloomPass.strength = (0.55 + energy * 0.4 * react) * intensity;
 

@@ -1,6 +1,7 @@
 import "./style.css";
 import pLogoUrl from "./assets/p-logo.jpg";
-import { DEFAULT_CUE_SHEET, parseCueSheet } from "./studio/schema.js";
+import { DEFAULT_CUE_SHEET, loadCueSheet, getActiveCue as pickActiveCue } from "./studio/schema.js";
+import { formatProblem } from "./studio/validate.js";
 import { PrestigeStage } from "./studio/stage.js";
 import { StudioAudioController } from "./studio/studioAudio.js";
 import { decodeAudioFile, computeEnergyEnvelope } from "./studio/audioEnergy.js";
@@ -27,6 +28,7 @@ const statusBarEl = document.getElementById("status-bar");
 const progressBarEl = document.getElementById("export-progress");
 const cueEditorEl = document.getElementById("cue-editor");
 const btnApplyCuesEl = document.getElementById("btn-apply-cues");
+const cueProblemsEl = document.getElementById("cue-problems");
 
 // Initialize 3D Stage & Audio Sync Controller
 const stage = new PrestigeStage(viewportEl);
@@ -49,7 +51,7 @@ function setStatus(message, isError = false) {
 }
 
 function getActiveCue(t) {
-  return cueSheet.cues.find((c) => t >= c.start && t <= c.end) || null;
+  return pickActiveCue(cueSheet.cues, t);
 }
 
 function syncOverlay(t) {
@@ -164,7 +166,7 @@ audioInputEl.addEventListener("change", async (e) => {
     audioBuffer = decoded;
     audioEnv = computeEnergyEnvelope(decoded);
     renderFrameAt(currentTime);
-    setStatus(`Voiceover synced: ${file.name} (visuals react to its loudness)`);
+    setStatus(`Voiceover synced: ${file.name} (visuals react to its loudness).${audioFitNote()}`);
   } catch (err) {
     if (loadId !== audioLoadId) return;
     // Playback still works; only reactivity and export audio are unavailable.
@@ -172,18 +174,70 @@ audioInputEl.addEventListener("change", async (e) => {
   }
 });
 
-btnApplyCuesEl.addEventListener("click", () => {
-  try {
-    pausePlayback();
-    cueSheet = parseCueSheet(cueEditorEl.value);
-    audioCtrl.seek(0);
-    renderFrameAt(0);
-    setStatus(
-      `Applied cue sheet "${cueSheet.title}" (${cueSheet.duration}s, ${cueSheet.cues.length} cues).`,
-    );
-  } catch (err) {
-    setStatus(`Cue sheet error: ${err.message}`, true);
+// Lists errors and warnings under the editor. Built with textContent, never
+// innerHTML: the messages contain text the user typed.
+function renderProblems({ errors, warnings }) {
+  cueProblemsEl.replaceChildren();
+  const rows = [
+    ...errors.map((p) => ["error", "ERROR", p]),
+    ...warnings.map((p) => ["warning", "WARNING", p]),
+  ];
+  for (const [level, tag, problem] of rows) {
+    const li = document.createElement("li");
+    li.className = level;
+    const tagEl = document.createElement("span");
+    tagEl.className = "tag";
+    tagEl.textContent = tag;
+    li.append(tagEl, formatProblem(problem));
+    cueProblemsEl.append(li);
   }
+  cueProblemsEl.hidden = rows.length === 0;
+  cueEditorEl.classList.toggle("invalid", errors.length > 0);
+}
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+// The voiceover is trimmed or padded to the clip length on export; say so.
+function audioFitNote() {
+  if (!audioBuffer) return "";
+  const diff = audioBuffer.duration - cueSheet.duration;
+  if (Math.abs(diff) < 0.25) return "";
+  return diff > 0
+    ? ` Note: the voiceover is ${audioBuffer.duration.toFixed(1)}s and will be cut at ${cueSheet.duration.toFixed(1)}s.`
+    : ` Note: the voiceover is ${audioBuffer.duration.toFixed(1)}s, shorter than the ${cueSheet.duration.toFixed(1)}s clip; the rest will be silent.`;
+}
+
+let validateTimer = null;
+cueEditorEl.addEventListener("input", () => {
+  clearTimeout(validateTimer);
+  validateTimer = setTimeout(() => {
+    renderProblems(loadCueSheet(cueEditorEl.value));
+  }, 250);
+});
+
+btnApplyCuesEl.addEventListener("click", () => {
+  clearTimeout(validateTimer);
+  const result = loadCueSheet(cueEditorEl.value);
+  renderProblems(result);
+
+  if (!result.sheet) {
+    setStatus(
+      `Cue sheet not applied: ${plural(result.errors.length, "error")}. Details are listed under the editor.`,
+      true,
+    );
+    return;
+  }
+
+  pausePlayback();
+  cueSheet = result.sheet;
+  audioCtrl.seek(0);
+  renderFrameAt(0);
+  const warn = result.warnings.length
+    ? ` ${plural(result.warnings.length, "warning")} listed under the editor.`
+    : "";
+  setStatus(
+    `Applied cue sheet "${cueSheet.title}" (${cueSheet.duration}s, ${plural(cueSheet.cues.length, "cue")}).${warn}${audioFitNote()}`,
+  );
 });
 
 btnCancelEl.addEventListener("click", () => {

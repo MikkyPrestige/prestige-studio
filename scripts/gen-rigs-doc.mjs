@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
-import { ACTION_REGISTRY } from "../src/studio/actions.js";
+import { ACTION_REGISTRY, PARAM_LIMITS } from "../src/studio/actions.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const outPath = resolve(root, "rigs_and_shapes_reference.md");
@@ -13,6 +13,11 @@ const outPath = resolve(root, "rigs_and_shapes_reference.md");
 const entries = Object.entries(ACTION_REGISTRY);
 const motion = entries.filter(([, e]) => e.category === "motion");
 const lukso = entries.filter(([, e]) => e.category === "lukso");
+
+const range = (key) => {
+  const l = PARAM_LIMITS[key];
+  return `${l.min} to ${l.max} (default ${l.default})`;
+};
 
 const esc = (s) => String(s).replace(/\|/g, "\\|");
 
@@ -63,16 +68,16 @@ All **${entries.length} action rigs** (${motion.length} motion, ${lukso.length} 
 }
 \`\`\`
 
-An unknown \`action\` makes the cue sheet fail validation and the error lists every valid ID.
+The editor checks the sheet as you type and lists problems under it. **Errors** (bad JSON, unknown action, \`start\` not before \`end\`, wrong types) stop the sheet from being applied. **Warnings** (overlapping cues, gaps where the stage is empty, cues cut off by \`duration\`, params that are clamped, ignored or do nothing on that rig, unknown \`shape\` names) still apply, but are probably not what you meant. Cue times are half-open: a cue runs from \`start\` up to but not including \`end\`, so a cue that starts at 3.0 takes over from one that ends at 3.0 on exactly that frame. If cues overlap, the one listed first is shown.
 
 ## Params that work on every rig
 
 | Key | Type | Range | Effect |
 | :--- | :--- | :--- | :--- |
-| \`speed\` | number | 0.1 to 5 (default 1) | Multiplies continuous motion: spin, pulse, orbit, wave. Does not change cue timing, the 0 to 1 progress of rise, split and travel moves, or audio-driven motion. |
-| \`scale\` | number | 0.2 to 3 (default 1) | Uniform scale of the rig. The camera is not scaled. |
-| \`intensity\` | number | 0.2 to 3 (default 1) | Multiplies the bloom glow for the duration of the cue. \`NODE_IGNITE\` also scales node emission. |
-| \`react\` | number | 0 to 3 (default 1) | How strongly the cue follows a loaded voiceover or track: the glow swells and the rig pulses slightly with the loudness. \`0\` turns audio reactivity off for the cue. Has no effect when no audio is loaded. |
+| \`speed\` | number | ${range("speed")} | Multiplies continuous motion: spin, pulse, orbit, wave. Does not change cue timing, the 0 to 1 progress of rise, split and travel moves, or audio-driven motion. |
+| \`scale\` | number | ${range("scale")} | Uniform scale of the rig. The camera is not scaled. |
+| \`intensity\` | number | ${range("intensity")} | Multiplies the bloom glow for the duration of the cue. \`NODE_IGNITE\` also scales node emission. |
+| \`react\` | number | ${range("react")} | How strongly the cue follows a loaded voiceover or track: the glow swells and the rig pulses slightly with the loudness. \`0\` turns audio reactivity off for the cue. Has no effect when no audio is loaded. |
 
 ## Badge overrides (LUKSO rigs only)
 

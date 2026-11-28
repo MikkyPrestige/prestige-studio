@@ -1,0 +1,387 @@
+// Cue-sheet validation. Pure: no DOM, no Three.js, safe to run on every
+// keystroke and in tests.
+//
+// Two severities:
+//   error   - the sheet can't be applied (bad JSON, wrong types, unknown
+//             action, start >= end, ...).
+//   warning - it applies, but something probably isn't what the author meant
+//             (overlaps, gaps, ignored or out-of-range params, ...).
+
+import {
+  ACTION_REGISTRY,
+  MONOLITH_MAX_COUNT,
+  MONOLITH_SHAPES,
+  NODE_SHAPES,
+  PARAM_LIMITS,
+} from "./actions.js";
+import { OUTPUT_FPS } from "./stage-constants.js";
+
+const EPS = 1e-6;
+const FRAME_SEC = 1 / OUTPUT_FPS;
+const LONG_CLIP_SEC = 180;
+
+const TOP_LEVEL_KEYS = ["title", "accent", "duration", "cues"];
+const CUE_KEYS = ["start", "end", "action", "caption", "params"];
+const SHARED_PARAM_KEYS = Object.keys(PARAM_LIMITS);
+const LABEL_KEYS = ["label", "labels"];
+const OTHER_RIG_KEYS = ["shape", "count"];
+// Every param key the renderer reads. A test scans actions.js and stage.js so
+// this list can't fall behind the code.
+export const ALL_KNOWN_PARAM_KEYS = [
+  ...new Set([...SHARED_PARAM_KEYS, ...LABEL_KEYS, ...OTHER_RIG_KEYS]),
+];
+
+const HEX_COLOR = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+const isNumber = (v) => typeof v === "number" && Number.isFinite(v);
+const isPlainObject = (v) =>
+  v !== null && typeof v === "object" && !Array.isArray(v);
+const fmt = (n) => `${Math.round(n * 1000) / 1000}s`;
+
+function levenshtein(a, b) {
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = row[0];
+    row[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = row[j];
+      row[j] = Math.min(
+        row[j] + 1,
+        row[j - 1] + 1,
+        prev + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
+      prev = tmp;
+    }
+  }
+  return row[b.length];
+}
+
+// Up to `max` candidates that look like what the author meant: a small edit
+// distance (typos, wrong case) or at least two shared words
+// (LSP6_KEY_MANAGER -> KEY_MANAGER_GATE).
+export function suggest(input, candidates, max = 3) {
+  const needle = String(input).toUpperCase();
+  const words = new Set(needle.split(/[_\s-]+/).filter(Boolean));
+  const limit = Math.max(2, Math.ceil(needle.length * 0.3));
+  return candidates
+    .map((c) => {
+      const up = c.toUpperCase();
+      const shared = up.split(/[_\s-]+/).filter((w) => words.has(w)).length;
+      return { c, dist: levenshtein(needle, up), shared };
+    })
+    .filter((x) => x.dist <= limit || x.shared >= 2)
+    .sort((a, b) => a.dist - b.dist || b.shared - a.shared)
+    .slice(0, max)
+    .map((x) => x.c);
+}
+
+const didYouMean = (input, candidates) => {
+  const hits = suggest(input, candidates);
+  return hits.length ? ` Did you mean ${hits.map((h) => `"${h}"`).join(" or ")}?` : "";
+};
+
+// JSON.parse messages differ between engines; show a line and column whenever
+// we can work one out.
+export function describeJsonError(err, text) {
+  const raw = String(err?.message || err);
+  if (/line \d+ column \d+/.test(raw)) {
+    return raw.replace(/ in JSON at position \d+/, "");
+  }
+  const m = raw.match(/position (\d+)/);
+  if (m) {
+    const pos = Math.min(Number(m[1]), text.length);
+    const before = text.slice(0, pos).split("\n");
+    const line = before.length;
+    const col = before[before.length - 1].length + 1;
+    return `${raw.replace(/ in JSON at position \d+/, "")} (line ${line}, column ${col})`;
+  }
+  return raw;
+}
+
+/**
+ * Validates a cue sheet given as a JSON string or an already-parsed object.
+ *
+ * @returns {{
+ *   errors: Problem[], warnings: Problem[], ok: boolean,
+ *   sheet: null | { title?: string, accent?: string, duration: number,
+ *                   cues: { start, end, action, caption, params }[] }
+ * }}  `sheet` is null whenever there are errors.
+ *
+ * Problem = { level, cue (1-based index or null), action, field, message }
+ */
+export function validateCueSheet(input) {
+  const errors = [];
+  const warnings = [];
+  const add = (level, cue, action, field, message) =>
+    (level === "error" ? errors : warnings).push({
+      level,
+      cue,
+      action: action ?? null,
+      field,
+      message,
+    });
+  const result = () => ({
+    errors,
+    warnings,
+    ok: errors.length === 0,
+    sheet: errors.length ? null : sheet,
+  });
+  let sheet = null;
+
+  // ---- parse -------------------------------------------------------------
+  let data = input;
+  if (typeof input === "string") {
+    try {
+      data = JSON.parse(input);
+    } catch (err) {
+      add("error", null, null, null, `Invalid JSON: ${describeJsonError(err, input)}`);
+      return result();
+    }
+  }
+
+  if (!isPlainObject(data)) {
+    add("error", null, null, null, 'The cue sheet must be a JSON object like { "cues": [ ... ] }.');
+    return result();
+  }
+
+  // ---- top level ---------------------------------------------------------
+  for (const key of Object.keys(data)) {
+    if (!TOP_LEVEL_KEYS.includes(key)) {
+      add("warning", null, null, key, `Unknown top-level key "${key}" is ignored.${didYouMean(key, TOP_LEVEL_KEYS)}`);
+    }
+  }
+
+  if (data.title !== undefined && typeof data.title !== "string") {
+    add("error", null, null, "title", '"title" must be a string.');
+  }
+  if (data.accent !== undefined && !(typeof data.accent === "string" && HEX_COLOR.test(data.accent))) {
+    add("error", null, null, "accent", '"accent" must be a hex colour such as "#FF2975".');
+  }
+  if (!Array.isArray(data.cues) || data.cues.length === 0) {
+    add("error", null, null, "cues", 'Cue sheet must contain a non-empty "cues" array.');
+    return result();
+  }
+
+  let declaredDuration = null;
+  if (data.duration !== undefined) {
+    if (isNumber(data.duration) && data.duration > 0) {
+      declaredDuration = data.duration;
+    } else {
+      add("error", null, null, "duration", '"duration" must be a number greater than 0 (seconds).');
+    }
+  }
+
+  // ---- cues --------------------------------------------------------------
+  const cues = []; // normalised cues that are valid enough to analyse
+  data.cues.forEach((raw, idx) => {
+    const n = idx + 1;
+    if (!isPlainObject(raw)) {
+      add("error", n, null, null, "Each cue must be an object with start, end and action.");
+      return;
+    }
+    const action = typeof raw.action === "string" ? raw.action : null;
+    const E = (field, msg) => add("error", n, action, field, msg);
+    const W = (field, msg) => add("warning", n, action, field, msg);
+
+    for (const key of Object.keys(raw)) {
+      if (!CUE_KEYS.includes(key)) {
+        W(key, `Unknown key "${key}" is ignored.${didYouMean(key, CUE_KEYS)}`);
+      }
+    }
+
+    // action
+    let entry = null;
+    if (action === null) {
+      E("action", 'Missing or non-text "action".');
+    } else if (!Object.hasOwn(ACTION_REGISTRY, action)) {
+      E(
+        "action",
+        `Unknown action: "${action}".${didYouMean(action, Object.keys(ACTION_REGISTRY)) || ` Valid actions: ${Object.keys(ACTION_REGISTRY).join(", ")}`}`,
+      );
+    } else {
+      entry = ACTION_REGISTRY[action];
+    }
+
+    // timing
+    let timingOk = true;
+    for (const f of ["start", "end"]) {
+      if (!isNumber(raw[f])) {
+        E(f, `"${f}" must be a number of seconds.`);
+        timingOk = false;
+      } else if (raw[f] < 0) {
+        E(f, `"${f}" can't be negative.`);
+        timingOk = false;
+      }
+    }
+    if (timingOk && raw.start >= raw.end) {
+      E("end", `"end" (${fmt(raw.end)}) must be greater than "start" (${fmt(raw.start)}).`);
+      timingOk = false;
+    }
+
+    // caption
+    if (raw.caption !== undefined && typeof raw.caption !== "string") {
+      E("caption", '"caption" must be a string.');
+    }
+
+    // params
+    let params = {};
+    if (raw.params !== undefined) {
+      if (isPlainObject(raw.params)) {
+        params = raw.params;
+        if (entry) validateParams(params, action, entry, E, W);
+      } else {
+        E("params", '"params" must be an object, for example { "speed": 1.5 }.');
+      }
+    }
+
+    if (timingOk && entry) {
+      cues.push({
+        n,
+        start: raw.start,
+        end: raw.end,
+        action,
+        caption: typeof raw.caption === "string" ? raw.caption : "",
+        params,
+      });
+    }
+  });
+
+  // ---- duration ----------------------------------------------------------
+  const maxEnd = cues.reduce((m, c) => Math.max(m, c.end), 0);
+  const duration = declaredDuration ?? maxEnd;
+
+  if (duration > LONG_CLIP_SEC) {
+    add(
+      "warning", null, null, "duration",
+      `A ${fmt(duration)} clip is long: the whole MP4 is built in memory, so the export may be slow or run out of memory.`,
+    );
+  }
+
+  // ---- timeline: bounds, overlaps, gaps ---------------------------------
+  const label = (c) => `#${c.n} (${c.action})`;
+  const timelineLevel = (n, action, field, msg) => add("warning", n, action, field, msg);
+
+  for (const c of cues) {
+    if (c.end - c.start < FRAME_SEC - EPS) {
+      timelineLevel(c.n, c.action, "end", `This cue is ${fmt(c.end - c.start)} long, shorter than one frame at ${OUTPUT_FPS} fps, so it may not appear in the export.`);
+    }
+    if (c.start >= duration - EPS) {
+      timelineLevel(c.n, c.action, "start", `Starts at ${fmt(c.start)}, at or after the end of the ${fmt(duration)} clip, so it is never shown.`);
+    } else if (c.end > duration + EPS) {
+      timelineLevel(c.n, c.action, "end", `Ends at ${fmt(c.end)} but the clip is ${fmt(duration)} long, so the last ${fmt(c.end - duration)} is cut off.`);
+    }
+  }
+
+  // Overlaps. During an overlap the cue listed first in the array is shown.
+  for (let i = 0; i < cues.length; i++) {
+    for (let j = i + 1; j < cues.length; j++) {
+      const a = cues[i];
+      const b = cues[j];
+      const from = Math.max(a.start, b.start);
+      const to = Math.min(a.end, b.end);
+      if (to - from > EPS) {
+        const [shown, hidden] = a.n < b.n ? [a, b] : [b, a];
+        add(
+          "warning", hidden.n, hidden.action, "start",
+          `Overlaps cue ${label(shown)} from ${fmt(from)} to ${fmt(to)}. Where cues overlap only the one listed first (#${shown.n}) is shown, so #${hidden.n} is hidden for that part.`,
+        );
+      }
+    }
+  }
+
+  // Gaps (including before the first cue and after the last one).
+  const byStart = [...cues].sort((a, b) => a.start - b.start);
+  let cursor = 0;
+  const gap = (from, to) => {
+    if (to - from > FRAME_SEC - EPS) {
+      add("warning", null, null, null, `Nothing is scheduled from ${fmt(from)} to ${fmt(to)}, so the stage is empty there.`);
+    }
+  };
+  for (const c of byStart) {
+    if (c.start >= duration) break;
+    gap(cursor, c.start);
+    cursor = Math.max(cursor, c.end);
+  }
+  if (cursor < duration) gap(cursor, duration);
+
+  if (errors.length) return result();
+
+  sheet = {
+    title: data.title,
+    accent: data.accent,
+    duration,
+    cues: cues.map(({ start, end, action, caption, params }) => ({
+      start, end, action, caption, params,
+    })),
+  };
+  return result();
+}
+
+function validateParams(params, action, entry, E, W) {
+  const rigKeys = [
+    ...(entry.keys || []),
+    ...(entry.category === "lukso" ? LABEL_KEYS : []),
+  ];
+
+  for (const [key, value] of Object.entries(params)) {
+    const f = `params.${key}`;
+    const shared = PARAM_LIMITS[key];
+
+    if (shared) {
+      // speed / scale / intensity / react
+      if (!isNumber(value)) {
+        E(f, `"${key}" must be a number.`);
+      } else if (shared.zeroIgnored && value <= 0) {
+        W(f, `"${key}" must be greater than 0; ${value} is ignored and the default ${shared.default} is used.`);
+      } else if (value < shared.min) {
+        W(f, `"${key}" is below the minimum ${shared.min}; it is clamped to ${shared.min}.`);
+      } else if (value > shared.max) {
+        W(f, `"${key}" is above the maximum ${shared.max}; it is clamped to ${shared.max}.`);
+      }
+      continue;
+    }
+
+    if (!ALL_KNOWN_PARAM_KEYS.includes(key)) {
+      W(f, `Unknown param "${key}" is ignored.${didYouMean(key, ALL_KNOWN_PARAM_KEYS)}`);
+      continue;
+    }
+    if (!rigKeys.includes(key)) {
+      const why = LABEL_KEYS.includes(key)
+        ? `only the LUKSO / Universal Profile rigs draw text badges`
+        : `${action} doesn't use it`;
+      W(f, `"${key}" has no effect here: ${why}.`);
+      continue;
+    }
+
+    if (key === "shape") {
+      const allowed = action === "MONOLITH_RISE" ? MONOLITH_SHAPES : NODE_SHAPES;
+      if (typeof value !== "string" || !allowed.includes(value)) {
+        W(f, `Unknown shape ${JSON.stringify(value)}; the default "${allowed[0]}" is used.${typeof value === "string" ? didYouMean(value, allowed) : ""} Valid: ${allowed.join(", ")}.`);
+      }
+    } else if (key === "count") {
+      if (!isNumber(value)) {
+        E(f, '"count" must be a number.');
+      } else if (!Number.isInteger(value)) {
+        W(f, `"count" should be a whole number; ${value} is not.`);
+      } else if (value < 1 || value > MONOLITH_MAX_COUNT) {
+        W(f, `"count" must be between 1 and ${MONOLITH_MAX_COUNT}; ${value} is clamped.`);
+      }
+    } else if (key === "label") {
+      if (typeof value !== "string") E(f, '"label" must be a string.');
+    } else if (key === "labels") {
+      if (!Array.isArray(value) || value.some((v) => typeof v !== "string")) {
+        E(f, '"labels" must be an array of strings.');
+      }
+    }
+  }
+}
+
+// "Cue #2 (VAULT_LOCK) · params.speed: ..." for lists and error messages.
+export function formatProblem(p) {
+  const where = p.cue
+    ? `Cue #${p.cue}${p.action ? ` (${p.action})` : ""}${p.field ? ` · ${p.field}` : ""}`
+    : p.field
+      ? `Sheet · ${p.field}`
+      : "";
+  return where ? `${where}: ${p.message}` : p.message;
+}

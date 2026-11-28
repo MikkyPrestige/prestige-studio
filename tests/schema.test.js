@@ -31,7 +31,7 @@ describe("schema", () => {
   it("rejects unknown actions and lists the valid ones", () => {
     const run = () =>
       parseCueSheet(sheet([{ start: 0, end: 1, action: "LSP6_KEY_MANAGER" }]));
-    expect(run).toThrow(/unknown action: "LSP6_KEY_MANAGER"/);
+    expect(run).toThrow(/Unknown action: "LSP6_KEY_MANAGER"/);
     expect(run).toThrow(/KEY_MANAGER_GATE/);
   });
 

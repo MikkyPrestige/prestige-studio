@@ -9,6 +9,7 @@ A browser-based, deterministic 3D motion graphics and cue engine built with Vite
 - **JSON Cue Sheet Engine:** Define clip duration, accent color, camera/rig choreography, and timed on-screen captions in a single structured JSON payload.
 - **Dynamic Label & Badge Overrides:** On the 11 LUKSO rigs, customize concept card labels and node tags from `params.label` and `params.labels` in the cue sheet without touching code.
 - **Per-Cue Tuning:** `params.speed`, `params.scale`, `params.intensity` and `params.react` work on every rig.
+- **Live Cue-Sheet Checks:** The editor validates as you type and lists problems under it. Errors (bad JSON with a line number, unknown action with a "did you mean", `start` not before `end`, wrong types) block Apply. Warnings (overlaps, gaps where the stage is empty, cues cut off by `duration`, clamped or useless params, misspelled `shape`) still apply. Cue times are half-open (`start` up to, not including, `end`), so back-to-back cues switch on exactly the right frame.
 - **Audio-Reactive Visuals:** Load a voiceover or track and the glow and rig motion follow its loudness; `WAVEFORM_PULSE` draws it as real bars. The same loudness envelope drives the preview and the export, so they match. Set `params.react` to `0` to turn it off for a cue.
 - **Voiceover Preview Sync:** Load local audio tracks (`.mp3`, `.wav`, `.m4a`, `.ogg`) to lock timeline playback and captions directly to `audio.currentTime` while keeping MP4 frame export strictly deterministic.
 
@@ -26,8 +27,10 @@ prestige-studio/
 │   │   ├── audioEnergy.js  # Audio decode + deterministic loudness envelope
 │   │   ├── audioSync.js    # HTML5 Audio wrapper and clock synchronization
 │   │   ├── exporter.js     # Deterministic 1080x1920 @ 30fps MP4 encoder
-│   │   ├── schema.js       # Cue sheet validation (actions derived from the registry), defaults, palette
+│   │   ├── schema.js       # Cue sheet loading + defaults, palette, getActiveCue (half-open cues)
+│   │   ├── validate.js     # Pure cue-sheet validator: errors, warnings, suggestions
 │   │   ├── stage.js        # Three.js scene, lighting, camera, and post-processing
+│   │   ├── stage-constants.js  # Output size and fps, importable without Three.js
 │   │   └── studioAudio.js  # Transport & export state controller for audio sync
 │   ├── main.js             # Studio entry point, transport controls, and cue editor
 │   └── style.css           # Studio layout and 9:16 safe-zone overlay styling
@@ -49,7 +52,7 @@ npm run docs:rigs:check   # fail if out of date (for CI)
 ## Adding a rig
 
 1. Add a `_buildYourRig()` method and group to `ActionRig` in `src/studio/actions.js`.
-2. Add an entry to `ACTION_REGISTRY` (`category`, `summary`, `params`, `update`). Valid actions and the docs follow automatically.
+2. Add an entry to `ACTION_REGISTRY` (`category`, `summary`, `params`, `update`). If the rig reads `params.shape` or `params.count`, list them in `keys`. Valid actions, the editor's validation and the docs follow automatically, and a test fails if `keys` or a new param key falls out of step with what `update()` reads.
 3. Run `npm run docs:rigs`.
 
 Keep `update` a pure function of `(u, t, local, params)`. Never accumulate state across frames (`rotation += x`), or exports will no longer match the preview.
