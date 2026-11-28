@@ -308,6 +308,117 @@ describe("cameraAt", () => {
   });
 });
 
+// ---- crossfade ------------------------------------------------------------
+
+describe("blendAt", () => {
+  const a = cue(0, 3, A);
+  const b = cue(3, 6, B, { transition: 1 });
+  const c = cue(8, 10, C);
+
+  it("is null while a cue is on its own, including the whole first cue", () => {
+    const tl = timeline([a, b]);
+    for (const t of [0, 1.5, 2.99, 4.01, 5, 6, 100]) expect(tl.blendAt(t), `t=${t}`).toBeNull();
+  });
+
+  it("starts fully on the outgoing cue at the boundary frame, so nothing pops", () => {
+    const f = timeline([a, b]).blendAt(3);
+    expect(f.from).toBe(a);
+    expect(f.k).toBe(0);
+  });
+
+  it("runs 0..1 over `transition` seconds with the same easing as the camera", () => {
+    const tl = timeline([a, b]);
+    expect(tl.blendAt(3.5).k).toBeCloseTo(0.5, 9);
+    expect(tl.blendAt(3.25).k).toBeCloseTo(4 * 0.25 ** 3, 9); // ease-in cubic
+    let last = -1;
+    for (let i = 0; i < 100; i++) {
+      const f = tl.blendAt(3 + i / 100);
+      expect(f.k).toBeGreaterThanOrEqual(last);
+      last = f.k;
+    }
+    expect(tl.blendAt(3.999)).not.toBeNull();
+    expect(tl.blendAt(4)).toBeNull(); // done: the new rig is alone
+  });
+
+  it("agrees with cameraAt: the fade and the camera finish together", () => {
+    const tl = timeline([a, b]);
+    for (let i = 0; i <= 120; i++) {
+      const t = 2.5 + i / 60;
+      const f = tl.blendAt(t);
+      const cameraDone = near(tl.cameraAt(t), B);
+      expect(f === null, `t=${t}`).toBe(cameraDone || t < 3 || t >= 4);
+    }
+  });
+
+  it("transition 0 is a hard cut for the rigs too", () => {
+    const tl = timeline([a, cue(3, 6, B, { transition: 0 })]);
+    expect(tl.blendAt(3)).toBeNull();
+    expect(tl.blendAt(3.1)).toBeNull();
+    expect(timeline([a, cue(3, 6, B)], 0).blendAt(3)).toBeNull(); // sheet default 0
+  });
+
+  it("uses the sheet default and the per-cue override", () => {
+    expect(timeline([a, cue(3, 6, B)], 2).blendAt(4.5).k).toBeCloseTo(1 - 0.5 ** 3 / 2, 9); // 75% in
+    expect(timeline([a, cue(3, 6, B)], 2).blendAt(4.9)).not.toBeNull();
+    expect(timeline([a, cue(3, 6, B)], 2).blendAt(5.1)).toBeNull();
+    expect(timeline([a, cue(3, 6, B, { transition: 0.2 })], 2).blendAt(3.3)).toBeNull();
+  });
+
+  it("a cue after a gap fades in from an empty stage", () => {
+    const tl = timeline([a, c]); // gap 3..8
+    expect(tl.blendAt(5)).toBeNull(); // inside the gap: nothing to fade
+    const f = tl.blendAt(8.25);
+    expect(f.from).toBeNull();
+    expect(f.k).toBeGreaterThan(0);
+    expect(f.k).toBeLessThan(1);
+    expect(tl.blendAt(8.5)).toBeNull();
+  });
+
+  it("a cue that follows a leading gap fades in from empty; one at t=0 does not", () => {
+    expect(timeline([cue(2, 5, A)]).blendAt(2.25).from).toBeNull();
+    expect(timeline([cue(0, 5, A)]).blendAt(0.1)).toBeNull();
+  });
+
+  it("a cue followed by a gap cuts to the empty stage", () => {
+    const tl = timeline([a, c]);
+    expect(tl.blendAt(3)).toBeNull();
+    expect(tl.blendAt(3.1)).toBeNull();
+  });
+
+  it("with overlaps, fades between the cues actually displayed", () => {
+    const tl = timeline([cue(0, 4, A), cue(2, 6, B)]);
+    expect(tl.blendAt(2.5)).toBeNull(); // B has started, A is still displayed
+    expect(tl.blendAt(4.25).from.pose).toBe(A);
+  });
+
+  it("past the end, a last cue shorter than its fade holds its final state, like the camera", () => {
+    const tl = timeline([a, cue(3, 3.4, B, { transition: 1 })]);
+    const end = tl.blendAt(3.4);
+    expect(end).not.toBeNull();
+    expect(tl.blendAt(100)).toEqual(end);
+    expect(near(tl.cameraAt(100), tl.cameraAt(3.4))).toBe(true);
+  });
+
+  it("is safe past the end, before the start, for bad input and empty sheets", () => {
+    const tl = timeline([a, b]);
+    expect(tl.blendAt(100)).toBeNull();
+    expect(tl.blendAt(-3)).toBeNull();
+    for (const t of [NaN, undefined, "x", null, Infinity]) expect(() => tl.blendAt(t)).not.toThrow();
+    expect(buildTimeline([]).blendAt(1)).toBeNull();
+  });
+
+  it("is a pure function of time", () => {
+    const cues = [a, b, c];
+    const one = timeline(cues);
+    const two = timeline(cues);
+    const times = Array.from({ length: 330 }, (_, i) => i / 30);
+    const want = times.map((t) => JSON.stringify(one.blendAt(t), (k, v) => (k === "from" ? v?.start : v)));
+    for (const i of [...times.keys()].reverse()) {
+      expect(JSON.stringify(two.blendAt(times[i]), (k, v) => (k === "from" ? v?.start : v))).toBe(want[i]);
+    }
+  });
+});
+
 // ---- real rigs ------------------------------------------------------------
 
 describe("rig camera shots", () => {

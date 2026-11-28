@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { BRAND_PALETTE } from "./schema.js";
 import { ActionRig, PARAM_LIMITS, clampParam, clampRange } from "./actions.js";
@@ -48,6 +49,40 @@ export class PrestigeStage {
     this.composer = new EffectComposer(this.renderer);
     const renderPass = new RenderPass(this.scene, this.camera);
     this.composer.addPass(renderPass);
+
+    // Crossfade: while one cue hands over to the next, the outgoing rig is
+    // drawn into its own buffer and mixed with the incoming one here, before
+    // bloom. The pass is disabled the rest of the time, so ordinary frames go
+    // through exactly as they did before crossfades existed.
+    this.outgoingTarget = new THREE.WebGLRenderTarget(this.width, this.height, {
+      type: THREE.HalfFloatType,
+    });
+    this.mixPass = new ShaderPass({
+      uniforms: {
+        tDiffuse: { value: null },
+        tOutgoing: { value: this.outgoingTarget.texture },
+        uMix: { value: 1 },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: `
+        uniform sampler2D tDiffuse;
+        uniform sampler2D tOutgoing;
+        uniform float uMix;
+        varying vec2 vUv;
+        void main() {
+          gl_FragColor = mix(texture2D(tOutgoing, vUv), texture2D(tDiffuse, vUv), uMix);
+        }`,
+    });
+    // ShaderPass clones the uniforms it is given, and a clone of a render
+    // target's texture is null, so the buffer has to be bound afterwards.
+    this.mixPass.uniforms.tOutgoing.value = this.outgoingTarget.texture;
+    this.mixPass.enabled = false;
+    this.composer.addPass(this.mixPass);
 
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(this.width, this.height),
@@ -100,18 +135,38 @@ export class PrestigeStage {
   // `audio` is an optional { energyAt(timeSec) -> 0..1 } loudness envelope.
   // `pose` is the camera { pos, look } from the camera timeline; without it the
   // cue's own camera is used and there is no transition between cues.
-  renderAt(timeSec, cue = null, audio = null, pose = null) {
+  // `blend` is { from, k } from the timeline while a crossfade is running:
+  // `from` is the outgoing cue (null = empty stage). Both rigs are drawn from
+  // the same camera pose, so the move and the fade stay together.
+  renderAt(timeSec, cue = null, audio = null, pose = null, blend = null) {
     // params.intensity scales the overall glow of the cue (default 1);
     // params.react scales how strongly the glow follows the audio (0 = off).
     const { intensity: I, react: R } = PARAM_LIMITS;
-    const intensity = clampParam(cue?.params?.intensity, I.default, I.min, I.max);
-    const react = clampRange(cue?.params?.react, R.default, R.min, R.max);
-    const energy = audio && react > 0 ? audio.energyAt(timeSec) : 0;
-    this.bloomPass.strength = (0.55 + energy * 0.4 * react) * intensity;
+    const glow = (c) => {
+      const intensity = clampParam(c?.params?.intensity, I.default, I.min, I.max);
+      const react = clampRange(c?.params?.react, R.default, R.min, R.max);
+      const energy = audio && react > 0 ? audio.energyAt(timeSec) : 0;
+      return (0.55 + energy * 0.4 * react) * intensity;
+    };
+    const layer = (c) =>
+      this.actionRig.applyCue(c, cueProgress(c, timeSec), timeSec, this.camera, audio, pose);
 
-    const u = cueProgress(cue, timeSec);
+    let strength = glow(cue);
+    if (blend) {
+      // Outgoing rig at the end of its cue (progress clamps at 1; its
+      // time-based motion keeps running so it does not freeze).
+      layer(blend.from);
+      this.renderer.setRenderTarget(this.outgoingTarget);
+      this.renderer.render(this.scene, this.camera);
+      this.renderer.setRenderTarget(null);
 
-    this.actionRig.applyCue(cue, u, timeSec, this.camera, audio, pose);
+      this.mixPass.uniforms.uMix.value = blend.k;
+      strength = glow(blend.from) * (1 - blend.k) + strength * blend.k;
+    }
+    this.mixPass.enabled = !!blend;
+    this.bloomPass.strength = strength;
+
+    layer(cue);
     this.composer.render();
   }
 

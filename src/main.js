@@ -83,7 +83,13 @@ function renderFrameAt(t) {
   currentTime = Math.max(0, Math.min(t, cueSheet.duration));
   stage.setAccentColor(cueSheet.accent);
   const activeCue = getActiveCue(currentTime);
-  stage.renderAt(currentTime, activeCue, audioEnv, timeline.cameraAt(currentTime));
+  stage.renderAt(
+    currentTime,
+    activeCue,
+    audioEnv,
+    timeline.cameraAt(currentTime),
+    timeline.blendAt(currentTime),
+  );
   syncOverlay(currentTime);
 
   scrubberEl.max = String(cueSheet.duration);

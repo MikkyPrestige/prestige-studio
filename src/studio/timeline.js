@@ -1,10 +1,12 @@
-// Camera timeline: eases the camera from one cue's shot to the next.
+// Camera and crossfade timeline: eases from one cue to the next.
 //
 // Each rig has its own camera shot (see `camera()` in actions.js). Without a
-// timeline the camera would jump the instant one cue hands over to the next.
-// The timeline works out which cue is on screen when (a "shot"), remembers
-// where the camera was when the previous shot ended, and blends from that pose
-// into the new shot's pose over a short, eased window.
+// timeline the camera and the rig would both jump the instant one cue hands
+// over to the next. The timeline works out which cue is on screen when (a
+// "shot"), remembers where the camera was when the previous shot ended, and
+// blends from that pose into the new shot's pose over a short, eased window.
+// During the same window `blendAt` reports how far the previous rig has faded
+// into the new one, so the renderer can crossfade them.
 //
 // Everything here is a pure function of (cues, time). Nothing depends on what
 // was rendered before, so scrubbing, preview playback and MP4 export all see
@@ -85,6 +87,7 @@ export function blendPose(a, b, k) {
  * @returns {{
  *   segments: { from: number, to: number, cue: object|null }[],
  *   cueAt: (t: number) => object|null,
+ *   blendAt: (t: number) => { from: object|null, k: number }|null,
  *   cameraAt: (t: number) => { pos: number[], look: number[] },
  * }}
  */
@@ -128,7 +131,11 @@ export function buildTimeline(
     return base;
   };
 
-  for (const seg of segments) {
+  segments.forEach((seg, i) => {
+    // What was on screen just before this shot: a cue, or null for a gap
+    // (an empty stage). Undefined for the very first shot: nothing to fade from.
+    seg.hasPrev = i > 0;
+    seg.prevCue = i > 0 ? segments[i - 1].cue : null;
     if (seg.cue) {
       seg.enter = held; // null for the first shot: nothing to ease from
       seg.duration = resolveTransition(seg.cue, defaultTransition);
@@ -138,7 +145,7 @@ export function buildTimeline(
       seg.duration = 0;
     }
     seg.rest = held; // what a gap shows: the camera stays where it was left
-  }
+  });
 
   // 3) Evaluate at any time.
   const segmentAt = (t) => {
@@ -155,6 +162,21 @@ export function buildTimeline(
   return {
     segments,
     cueAt: (t) => getActiveCue(list, t),
+    /**
+     * The crossfade in progress at time t, or null when one cue is showing on
+     * its own. `from` is the cue fading out (null = empty stage, for the
+     * first cue after a gap) and `k` runs 0..1 with the same easing as the
+     * camera: at k=0 the old rig is fully visible, at k=1 the new one is.
+     */
+    blendAt(t) {
+      if (!segments.length) return null;
+      const time = Number.isFinite(t) ? Math.max(0, t) : 0;
+      const seg = segmentAt(time);
+      if (!seg.cue || !seg.hasPrev || !(seg.duration > 0)) return null;
+      const into = Math.min(time, seg.to) - seg.from;
+      if (into >= seg.duration) return null;
+      return { from: seg.prevCue, k: easeInOutCubic(clamp01(into / seg.duration)) };
+    },
     cameraAt(t) {
       if (!segments.length) return clonePose(DEFAULT_CAMERA);
       const time = Number.isFinite(t) ? Math.max(0, t) : 0;

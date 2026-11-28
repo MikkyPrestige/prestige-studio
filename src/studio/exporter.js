@@ -226,7 +226,7 @@ export async function exportStudioMp4({
       const activeCue = timeline.cueAt(timeSec);
 
       // Step the 3D scene deterministically at exact timeSec.
-      stage.renderAt(timeSec, activeCue, audio, timeline.cameraAt(timeSec));
+      stage.renderAt(timeSec, activeCue, audio, timeline.cameraAt(timeSec), timeline.blendAt(timeSec));
 
       ctx.clearRect(0, 0, OUTPUT_WIDTH, OUTPUT_HEIGHT);
       ctx.drawImage(glCanvas, 0, 0, OUTPUT_WIDTH, OUTPUT_HEIGHT);

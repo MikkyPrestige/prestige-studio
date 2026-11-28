@@ -291,9 +291,9 @@ export function validateCueSheet(input) {
     const t = c.params.transition;
     if (!isNumber(t) || t <= 0) continue;
     if (c === firstCue) {
-      timelineLevel(c.n, c.action, "params.transition", "Has no effect on the first cue: there is no earlier shot for the camera to ease from.");
+      timelineLevel(c.n, c.action, "params.transition", "Has no effect on the first cue: there is no earlier shot to ease or fade from.");
     } else if (t > c.end - c.start + EPS) {
-      timelineLevel(c.n, c.action, "params.transition", `The ${fmt(t)} camera transition is longer than this ${fmt(c.end - c.start)} cue, so the camera is still moving when the next cue starts.`);
+      timelineLevel(c.n, c.action, "params.transition", `The ${fmt(t)} camera transition is longer than this ${fmt(c.end - c.start)} cue, so the move and fade are still running when the next cue starts.`);
     }
   }
 

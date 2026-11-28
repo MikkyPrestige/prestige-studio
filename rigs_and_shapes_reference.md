@@ -43,7 +43,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 | `scale` | number | 0.2 to 3 (default 1) | Uniform scale of the rig. The camera is not scaled. |
 | `intensity` | number | 0.2 to 3 (default 1) | Multiplies the bloom glow for the duration of the cue. `NODE_IGNITE` also scales node emission. |
 | `react` | number | 0 to 3 (default 1) | How strongly the cue follows a loaded voiceover or track: the glow swells and the rig pulses slightly with the loudness. `0` turns audio reactivity off for the cue. Has no effect when no audio is loaded. |
-| `transition` | number | 0 to 3 (default 0.5) | Seconds the camera takes to ease into this cue from the previous cue's shot. `0` is a hard cut. Overrides the sheet-level `transition`. See Camera transitions below. |
+| `transition` | number | 0 to 3 (default 0.5) | Seconds the camera takes to ease into this cue, and the previous rig takes to crossfade into it. `0` is a hard cut. Overrides the sheet-level `transition`. See Cue transitions below. |
 
 ## Badge overrides (LUKSO rigs only)
 
@@ -101,9 +101,9 @@ Text is uppercased automatically.
 
 ---
 
-## Camera transitions
+## Cue transitions
 
-Each rig has its own camera shot: most use the default front view, while `CARTOGRAPHY_TRACE`, `CAMERA_ORBIT_PUSH` and `HOLD_RESOLVE` move it. When one cue hands over to the next, the camera does not jump. It eases (slow in, slow out) from where the previous shot ended to the new cue's shot over `transition` seconds, default 0.5.
+Each rig has its own camera shot: most use the default front view, while `CARTOGRAPHY_TRACE`, `CAMERA_ORBIT_PUSH` and `HOLD_RESOLVE` move it. When one cue hands over to the next, nothing jumps. The camera eases (slow in, slow out) from where the previous shot ended to the new cue's shot, and the previous rig crossfades into the new one, both over `transition` seconds, default 0.5. The old rig is drawn at the end of its cue and keeps its time-based motion going while it fades. A cue that follows a gap fades in from an empty stage; the first cue of the clip starts fully on screen; a cue followed by a gap still cuts to the empty stage.
 
 - Set `"transition"` at the top of the sheet for every cue, or in a cue's `params` to override it. `0` gives a hard cut.
 - The camera sweeps around the subject on an arc instead of cutting a straight line through the middle of the scene, so a swing from one side to the other keeps its distance.
