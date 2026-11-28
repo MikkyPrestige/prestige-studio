@@ -1,3 +1,5 @@
+import { ACTION_IDS } from "./actions.js";
+
 export const BRAND_PALETTE = {
   void: "#050507",
   pink: "#FF2975",
@@ -5,42 +7,9 @@ export const BRAND_PALETTE = {
   ivory: "#F4F1EA",
 };
 
-export const VALID_ACTIONS = [
-  // Original 10
-  "MONOLITH_RISE",
-  "CARTOGRAPHY_TRACE",
-  "NODE_IGNITE",
-  "SIGNAL_ARC",
-  "VAULT_LOCK",
-  "PRISM_SPLIT",
-  "CHAMBER_SCAN",
-  "GRAVITY_CONVERGE",
-  "CAMERA_ORBIT_PUSH",
-  "HOLD_RESOLVE",
-  // Motion & Geometry 10
-  "WAVEFORM_PULSE",
-  "HELIX_SPIRAL",
-  "ORBITAL_ATOM",
-  "PORTAL_TUNNEL",
-  "DATA_MATRIX",
-  "CROWN_HALO",
-  "SHATTER_SCATTER",
-  "RINGS_ASCEND",
-  "PENDULUM_SWING",
-  "GRID_RIPPLE",
-  // LUKSO & Universal Profile Concept Rigs (11)
-  "LUKSO_NETWORK",
-  "UP_PROFILE_HUB",
-  "KEY_MANAGER_GATE",
-  "PERMISSION_MATRIX",
-  "LSP9_VAULT_SPLIT",
-  "MULTICALL_BATCH",
-  "RELAY_GASLESS",
-  "ASSET_RECEIVE_FLOW",
-  "SOCIAL_GRAPH_LINK",
-  "SEED_VS_UP_COMPARE",
-  "ONCHAIN_REGISTRY",
-];
+// Derived from the rig registry so the schema, the rigs and the generated
+// docs can never drift apart. To add an action, add it to ACTION_REGISTRY.
+export const VALID_ACTIONS = ACTION_IDS;
 
 export const DEFAULT_CUE_SHEET = {
   title: "01 LUKSO ARCHITECTURE",
@@ -90,7 +59,9 @@ export function parseCueSheet(jsonString) {
     duration: Number(data.duration) || maxCueEnd || 5.0,
     cues: data.cues.map((cue, idx) => {
       if (!VALID_ACTIONS.includes(cue.action)) {
-        throw new Error(`Cue #${idx + 1} has unknown action: "${cue.action}"`);
+        throw new Error(
+          `Cue #${idx + 1} has unknown action: "${cue.action}". Valid actions: ${VALID_ACTIONS.join(", ")}`,
+        );
       }
       return {
         start: Number(cue.start),

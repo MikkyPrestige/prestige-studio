@@ -1303,350 +1303,616 @@ export class ActionRig {
   }
 
   _hideAll() {
-    this.monoliths.forEach((m) => (m.group.visible = false));
-    this.cartographyGroup.visible = false;
-    this.nodesGroup.visible = false;
-    this.signalGroup.visible = false;
-    this.vaultGroup.visible = false;
-    this.prismGroup.visible = false;
-    this.scanGroup.visible = false;
-    this.convergeGroup.visible = false;
-    this.waveformGroup.visible = false;
-    this.helixGroup.visible = false;
-    this.atomGroup.visible = false;
-    this.tunnelGroup.visible = false;
-    this.matrixGroup.visible = false;
-    this.crownGroup.visible = false;
-    this.scatterGroup.visible = false;
-    this.ringsAscendGroup.visible = false;
-    this.pendulumGroup.visible = false;
-    this.rippleGroup.visible = false;
-
-    this.luksoGroup.visible = false;
-    this.upHubGroup.visible = false;
-    this.keyManagerGroup.visible = false;
-    this.permMatrixGroup.visible = false;
-    this.lsp9Group.visible = false;
-    this.multicallGroup.visible = false;
-    this.relayerGroup.visible = false;
-    this.assetFlowGroup.visible = false;
-    this.socialGraphGroup.visible = false;
-    this.seedCompareGroup.visible = false;
-    this.registryGroup.visible = false;
+    // Every rig group (including each monolith group) lives directly under root.
+    this.root.children.forEach((child) => {
+      child.visible = false;
+    });
   }
 
+  // Pure function of (cue, u, timeSec). Nothing is carried over from the
+  // previous frame, so scrubbing, preview playback and MP4 export all produce
+  // identical frames for the same time.
   applyCue(cue, u, timeSec, camera) {
     this._hideAll();
+    this.root.scale.setScalar(1);
 
-    const defaultCamPos = new THREE.Vector3(0, 1.0, 8.8);
-    camera.position.lerp(defaultCamPos, 0.25);
-    camera.lookAt(0, 0, 0);
+    const cam = {
+      pos: new THREE.Vector3(0, 1.0, 8.8),
+      look: new THREE.Vector3(0, 0, 0),
+    };
 
-    if (!cue) return;
+    const entry = cue ? ACTION_REGISTRY[cue.action] : null;
+    if (entry) {
+      const params = cue.params || {};
+      const speed = clampParam(params.speed, 1, 0.1, 5);
+      const scale = clampParam(params.scale, 1, 0.2, 3);
+      this.root.scale.setScalar(scale);
+      entry.update(this, {
+        u,
+        t: timeSec * speed,
+        local: Math.max(0, timeSec - cue.start) * speed,
+        params,
+        cam,
+      });
+    }
 
-    const action = cue.action;
-    const params = cue.params || {};
+    camera.position.copy(cam.pos);
+    camera.lookAt(cam.look);
+  }
+}
 
-    // --- 1..20 GEOMETRIC & MOTION ACTIONS ---
-    if (action === "MONOLITH_RISE") {
-      this._syncMonolithShape(params.shape || "slab");
+// Positive finite number clamped to [min, max]; anything else -> fallback.
+export function clampParam(value, fallback, min, max) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+const BADGE_NOTE = "label, labels";
+
+/**
+ * ACTION_REGISTRY is the single source of truth for cue actions.
+ *
+ * - schema.js derives VALID_ACTIONS from its keys.
+ * - scripts/gen-rigs-doc.mjs generates rigs_and_shapes_reference.md from it.
+ *
+ * Each entry:
+ *   category - "motion" | "lukso"
+ *   summary  - one line describing what the viewer sees
+ *   params   - rig-specific params (shared params are documented separately)
+ *   update   - (rig, { u, t, local, params, cam }) => void
+ *              u     0..1 progress through the cue
+ *              t     global time in seconds, already multiplied by params.speed
+ *              local seconds since the cue started, also multiplied by speed
+ *              cam   { pos, look } Vector3s pre-filled with the default shot
+ */
+export const ACTION_REGISTRY = {
+  // --- Motion & geometry ---------------------------------------------------
+  MONOLITH_RISE: {
+    category: "motion",
+    summary: "Obsidian monoliths rise from below the frame with a staggered ease.",
+    params: [
+      "shape: slab | pillar | hexagon | blade (default slab)",
+      "count: 1-5 (default 3)",
+    ],
+    update(rig, { u, t, params }) {
+      rig._syncMonolithShape(params.shape || "slab");
       const count = Math.min(
-        this.monoliths.length,
+        rig.monoliths.length,
         Math.max(1, Number(params.count) || 3),
       );
       for (let i = 0; i < count; i++) {
-        const m = this.monoliths[i];
+        const m = rig.monoliths[i];
         const stagger = i * 0.12;
         const localU = easeOutCubic(
           (u - stagger) / Math.max(0.25, 1 - stagger),
         );
         m.group.visible = true;
         m.group.position.y = THREE.MathUtils.lerp(-7.5, m.targetY, localU);
-        m.group.rotation.y = Math.sin(timeSec * 0.7 + i) * 0.12;
+        m.group.rotation.y = Math.sin(t * 0.7 + i) * 0.12;
       }
-    } else if (action === "CARTOGRAPHY_TRACE") {
-      this.cartographyGroup.visible = true;
+    },
+  },
+
+  CARTOGRAPHY_TRACE: {
+    category: "motion",
+    summary: "Grid floor with a glowing route that traces forward while the camera drifts.",
+    params: [],
+    update(rig, { u, cam }) {
+      rig.cartographyGroup.visible = true;
       const eased = easeInOutCubic(u);
-      this.routeMesh.scale.set(1, 1, 0.2 + eased * 0.8);
-      camera.position.set(
+      rig.routeMesh.scale.set(1, 1, 0.2 + eased * 0.8);
+      cam.pos.set(
         THREE.MathUtils.lerp(-1.4, 1.4, eased),
         1.9,
         THREE.MathUtils.lerp(9.0, 7.2, eased),
       );
-      camera.lookAt(0, -0.7, -0.4);
-    } else if (action === "NODE_IGNITE") {
-      this._syncNodeShape(params.shape || "octahedron");
-      this.nodesGroup.visible = true;
+      cam.look.set(0, -0.7, -0.4);
+    },
+  },
+
+  NODE_IGNITE: {
+    category: "motion",
+    summary: "Five nodes ignite one emissive burst at a time.",
+    params: [
+      "shape: octahedron | cube | sphere | icosahedron | pyramid (default octahedron)",
+      "intensity: also scales node emission (default 1)",
+    ],
+    update(rig, { u, t, params }) {
+      rig._syncNodeShape(params.shape || "octahedron");
+      rig.nodesGroup.visible = true;
       const intensityBoost = Number(params.intensity) || 1.0;
       const ign = easeOutCubic(u);
-      this.nodeItems.forEach((item, idx) => {
-        item.mesh.rotation.y = timeSec * 1.1 + idx;
-        item.mesh.rotation.x = timeSec * 0.6;
+      rig.nodeItems.forEach((item, idx) => {
+        item.mesh.rotation.y = t * 1.1 + idx;
+        item.mesh.rotation.x = t * 0.6;
         item.mesh.scale.setScalar(0.4 + ign * 0.65);
         item.mat.emissiveIntensity = (0.2 + ign * 2.2) * intensityBoost;
       });
-    } else if (action === "SIGNAL_ARC") {
-      this._syncNodeShape(params.shape || "octahedron");
-      this.nodesGroup.visible = true;
-      this.signalGroup.visible = true;
-      this.nodeItems.forEach((item, idx) => {
-        item.mesh.rotation.y = timeSec * 0.9 + idx;
+    },
+  },
+
+  SIGNAL_ARC: {
+    category: "motion",
+    summary: "Pulses travel along curved arcs between the five nodes.",
+    params: ["shape: octahedron | cube | sphere | icosahedron | pyramid"],
+    update(rig, { u, t, params }) {
+      rig._syncNodeShape(params.shape || "octahedron");
+      rig.nodesGroup.visible = true;
+      rig.signalGroup.visible = true;
+      rig.nodeItems.forEach((item, idx) => {
+        item.mesh.rotation.x = 0;
+        item.mesh.rotation.y = t * 0.9 + idx;
+        item.mesh.scale.setScalar(1);
         item.mat.emissiveIntensity = 1.4;
       });
-      this.arcs.forEach((arc, idx) => {
+      rig.arcs.forEach((arc, idx) => {
         const tArc = (u * 1.3 + idx * 0.22) % 1;
         arc.pulse.position.copy(arc.curve.getPointAt(tArc));
       });
-    } else if (action === "VAULT_LOCK") {
-      this.vaultGroup.visible = true;
+    },
+  },
+
+  VAULT_LOCK: {
+    category: "motion",
+    summary: "Icosahedron core while two rings rotate into a locked alignment.",
+    params: [],
+    update(rig, { u, t }) {
+      rig.vaultGroup.visible = true;
       const lockU = easeInOutCubic(u);
-      this.vaultCore.rotation.y = timeSec * 0.8;
-      this.vaultRingOuter.rotation.x = THREE.MathUtils.lerp(1.4, 0.35, lockU);
-      this.vaultRingOuter.rotation.y = timeSec * (1.2 - lockU * 0.8);
-      this.vaultRingInner.rotation.y = THREE.MathUtils.lerp(-1.5, 0.4, lockU);
-      this.vaultRingInner.rotation.z = timeSec * 0.6;
-    } else if (action === "PRISM_SPLIT") {
-      this.prismGroup.visible = true;
+      rig.vaultCore.rotation.y = t * 0.8;
+      rig.vaultRingOuter.rotation.x = THREE.MathUtils.lerp(1.4, 0.35, lockU);
+      rig.vaultRingOuter.rotation.y = t * (1.2 - lockU * 0.8);
+      rig.vaultRingInner.rotation.y = THREE.MathUtils.lerp(-1.5, 0.4, lockU);
+      rig.vaultRingInner.rotation.z = t * 0.6;
+    },
+  },
+
+  PRISM_SPLIT: {
+    category: "motion",
+    summary: "Six prism blocks fan out from the center into a rotating ring.",
+    params: [],
+    update(rig, { u, t }) {
+      rig.prismGroup.visible = true;
       const splitU = easeOutCubic(u);
       const radius = THREE.MathUtils.lerp(0.15, 1.45, splitU);
-      this.prismPieces.forEach((p, idx) => {
-        const a = p.angle + timeSec * 0.55;
+      rig.prismPieces.forEach((p, idx) => {
+        const a = p.angle + t * 0.55;
         p.mesh.position.set(
           Math.cos(a) * radius,
           Math.sin(a) * radius,
-          Math.sin(timeSec + idx) * 0.25,
+          Math.sin(t + idx) * 0.25,
         );
         p.mesh.rotation.z = a + Math.PI / 2;
-        p.mesh.rotation.y = timeSec * 0.8 + idx;
+        p.mesh.rotation.y = t * 0.8 + idx;
       });
-    } else if (action === "CHAMBER_SCAN") {
-      this.scanGroup.visible = true;
+    },
+  },
+
+  CHAMBER_SCAN: {
+    category: "motion",
+    summary: "Wireframe chamber around an octahedron with a scan plane sweeping up.",
+    params: [],
+    update(rig, { u, t }) {
+      rig.scanGroup.visible = true;
       const scanU = easeInOutCubic(u);
-      this.scanPlane.position.y = THREE.MathUtils.lerp(-1.4, 1.4, scanU);
-      this.scanCore.rotation.y = timeSec * 0.7;
-      this.scanCore.rotation.x = timeSec * 0.4;
-    } else if (action === "GRAVITY_CONVERGE") {
-      this.convergeGroup.visible = true;
+      rig.scanPlane.position.y = THREE.MathUtils.lerp(-1.4, 1.4, scanU);
+      rig.scanCore.rotation.y = t * 0.7;
+      rig.scanCore.rotation.x = t * 0.4;
+    },
+  },
+
+  GRAVITY_CONVERGE: {
+    category: "motion",
+    summary: "Fourteen tetrahedron shards are pulled inward to a tight core.",
+    params: [],
+    update(rig, { u, t }) {
+      rig.convergeGroup.visible = true;
       const convU = easeInOutCubic(u);
       const dist = THREE.MathUtils.lerp(4.2, 0.65, convU);
-      this.shards.forEach((s) => {
+      rig.shards.forEach((s) => {
         s.mesh.position.copy(s.dir).multiplyScalar(dist);
-        s.mesh.rotation.x = timeSec * 1.4 + s.phase;
-        s.mesh.rotation.y = timeSec * 1.1 + s.phase;
+        s.mesh.rotation.x = t * 1.4 + s.phase;
+        s.mesh.rotation.y = t * 1.1 + s.phase;
       });
-    } else if (action === "CAMERA_ORBIT_PUSH") {
-      this.nodesGroup.visible = true;
-      this.signalGroup.visible = true;
+    },
+  },
+
+  CAMERA_ORBIT_PUSH: {
+    category: "motion",
+    summary: "Node network seen through a camera that orbits and pushes in.",
+    params: [],
+    update(rig, { u, t, cam }) {
+      rig.nodesGroup.visible = true;
+      rig.signalGroup.visible = true;
       const pushU = easeInOutCubic(u);
       const angle = THREE.MathUtils.lerp(-0.65, 0.65, pushU);
       const radius = THREE.MathUtils.lerp(9.2, 6.4, pushU);
-      camera.position.set(
+      cam.pos.set(
         Math.sin(angle) * radius,
         THREE.MathUtils.lerp(1.4, 0.6, pushU),
         Math.cos(angle) * radius,
       );
-      camera.lookAt(0, 0.1, 0);
-      this.nodeItems.forEach((item, idx) => {
-        item.mesh.rotation.y = timeSec * 0.8 + idx;
+      cam.look.set(0, 0.1, 0);
+      rig.nodeItems.forEach((item, idx) => {
+        item.mesh.rotation.x = 0;
+        item.mesh.rotation.y = t * 0.8 + idx;
+        item.mesh.scale.setScalar(1);
         item.mat.emissiveIntensity = 1.5;
       });
-      this.arcs.forEach((arc, idx) => {
+      rig.arcs.forEach((arc, idx) => {
         const tArc = (u * 1.2 + idx * 0.25) % 1;
         arc.pulse.position.copy(arc.curve.getPointAt(tArc));
       });
-    } else if (action === "HOLD_RESOLVE") {
-      this.vaultGroup.visible = true;
+    },
+  },
+
+  HOLD_RESOLVE: {
+    category: "motion",
+    summary: "Vault settles to a near-still hold while the camera eases back.",
+    params: [],
+    update(rig, { u, t, local, cam }) {
+      rig.vaultGroup.visible = true;
       const settle = easeInOutCubic(u);
-      this.vaultCore.rotation.y += 0.003 * (1 - settle * 0.7);
-      this.vaultRingOuter.rotation.x = THREE.MathUtils.lerp(0.6, 0.25, settle);
-      this.vaultRingOuter.rotation.y = timeSec * (0.4 * (1 - settle * 0.6));
-      camera.position.z = THREE.MathUtils.lerp(7.5, 8.6, settle);
-      camera.lookAt(0, 0, 0);
-    } else if (action === "WAVEFORM_PULSE") {
-      this.waveformGroup.visible = true;
-      this.waveBars.forEach(({ barGroup, tip, index }) => {
-        const wave = Math.abs(Math.sin(timeSec * 5.2 + index * 0.55));
-        const scaleY = 0.25 + wave * 1.45;
-        barGroup.scale.y = scaleY;
+      rig.vaultCore.rotation.y = local * 0.09 * (1 - settle * 0.35);
+      rig.vaultRingOuter.rotation.x = THREE.MathUtils.lerp(0.6, 0.25, settle);
+      rig.vaultRingOuter.rotation.y = t * (0.4 * (1 - settle * 0.6));
+      // Same locked pose VAULT_LOCK ends on, set explicitly so this rig does
+      // not depend on which cue was rendered before it.
+      rig.vaultRingInner.rotation.y = 0.4;
+      rig.vaultRingInner.rotation.z = local * 0.6 * (1 - settle * 0.6);
+      cam.pos.z = THREE.MathUtils.lerp(7.5, 8.6, settle);
+    },
+  },
+
+  WAVEFORM_PULSE: {
+    category: "motion",
+    summary: "Thirteen audio-style bars pulsing in a travelling wave.",
+    params: [],
+    update(rig, { t }) {
+      rig.waveformGroup.visible = true;
+      rig.waveBars.forEach(({ barGroup, tip, index }) => {
+        const wave = Math.abs(Math.sin(t * 5.2 + index * 0.55));
+        barGroup.scale.y = 0.25 + wave * 1.45;
         tip.position.y = 0.84;
       });
-    } else if (action === "HELIX_SPIRAL") {
-      this.helixGroup.visible = true;
+    },
+  },
+
+  HELIX_SPIRAL: {
+    category: "motion",
+    summary: "Double-helix of octahedra spiralling upward.",
+    params: [],
+    update(rig, { u, t }) {
+      rig.helixGroup.visible = true;
       const rise = easeInOutCubic(u);
-      this.helixNodes.forEach(({ mesh, i, strand }) => {
-        const angle = i * 0.55 + timeSec * 1.4;
+      rig.helixNodes.forEach(({ mesh, i, strand }) => {
+        const angle = i * 0.55 + t * 1.4;
         const r = 0.95;
         mesh.position.set(
           Math.cos(angle) * r * strand,
           THREE.MathUtils.lerp(-2.2, 2.2, (i / 17 + rise * 0.35) % 1),
           Math.sin(angle) * r * strand,
         );
-        mesh.rotation.y = timeSec * 1.5 + i;
+        mesh.rotation.y = t * 1.5 + i;
       });
-    } else if (action === "ORBITAL_ATOM") {
-      this.atomGroup.visible = true;
-      this.atomCore.scale.setScalar(0.85 + Math.sin(timeSec * 4) * 0.15);
-      this.atomOrbits.forEach(({ orbitPivot, speed, phase }) => {
-        orbitPivot.rotation.z = timeSec * speed + phase;
+    },
+  },
+
+  ORBITAL_ATOM: {
+    category: "motion",
+    summary: "Pulsing core with three tilted electron orbits.",
+    params: [],
+    update(rig, { t }) {
+      rig.atomGroup.visible = true;
+      rig.atomCore.scale.setScalar(0.85 + Math.sin(t * 4) * 0.15);
+      rig.atomOrbits.forEach(({ orbitPivot, speed, phase }) => {
+        orbitPivot.rotation.z = t * speed + phase;
       });
-    } else if (action === "PORTAL_TUNNEL") {
-      this.tunnelGroup.visible = true;
-      this.tunnelFrames.forEach(({ frame, index }) => {
-        const depth = (index / 8 + u * 1.4 + timeSec * 0.25) % 1;
+    },
+  },
+
+  PORTAL_TUNNEL: {
+    category: "motion",
+    summary: "Eight wireframe frames rush toward the camera like a tunnel.",
+    params: [],
+    update(rig, { u, t }) {
+      rig.tunnelGroup.visible = true;
+      rig.tunnelFrames.forEach(({ frame, index }) => {
+        const depth = (index / 8 + u * 1.4 + t * 0.25) % 1;
         frame.position.z = THREE.MathUtils.lerp(-12, 6.5, depth);
         frame.rotation.z = depth * 0.6;
         const s = 0.4 + depth * 1.1;
         frame.scale.set(s, s, 1);
       });
-    } else if (action === "DATA_MATRIX") {
-      this.matrixGroup.visible = true;
-      this.matrixGroup.rotation.y = timeSec * 0.7 + easeInOutCubic(u) * 1.2;
-      this.matrixGroup.rotation.x = Math.sin(timeSec * 0.5) * 0.35;
+    },
+  },
+
+  DATA_MATRIX: {
+    category: "motion",
+    summary: "3x3x3 cube of cells with a pulse wave running through it.",
+    params: [],
+    update(rig, { u, t }) {
+      rig.matrixGroup.visible = true;
+      rig.matrixGroup.rotation.y = t * 0.7 + easeInOutCubic(u) * 1.2;
+      rig.matrixGroup.rotation.x = Math.sin(t * 0.5) * 0.35;
       let activePulse = 0.35;
-      this.matrixCells.forEach(({ cellGroup, idx }) => {
-        const wave = Math.max(0, Math.sin(timeSec * 4.2 - idx * 0.35));
+      rig.matrixCells.forEach(({ cellGroup, idx }) => {
+        const wave = Math.max(0, Math.sin(t * 4.2 - idx * 0.35));
         cellGroup.scale.setScalar(0.8 + wave * 0.4);
         if (wave > activePulse) activePulse = wave;
       });
-      this.matrixCellMat.emissiveIntensity = 0.25 + activePulse * 1.3;
-    } else if (action === "CROWN_HALO") {
-      this.crownGroup.visible = true;
+      rig.matrixCellMat.emissiveIntensity = 0.25 + activePulse * 1.3;
+    },
+  },
+
+  CROWN_HALO: {
+    category: "motion",
+    summary: "Spiked crown and halo lift into frame while rotating.",
+    params: [],
+    update(rig, { u, t }) {
+      rig.crownGroup.visible = true;
       const lift = easeOutCubic(u);
-      this.crownGroup.position.y = THREE.MathUtils.lerp(-1.2, 0.25, lift);
-      this.crownGroup.rotation.y = timeSec * 0.6;
-      this.crownHalo.scale.setScalar(0.6 + lift * 0.45);
-    } else if (action === "SHATTER_SCATTER") {
-      this.scatterGroup.visible = true;
+      rig.crownGroup.position.y = THREE.MathUtils.lerp(-1.2, 0.25, lift);
+      rig.crownGroup.rotation.y = t * 0.6;
+      rig.crownHalo.scale.setScalar(0.6 + lift * 0.45);
+    },
+  },
+
+  SHATTER_SCATTER: {
+    category: "motion",
+    summary: "Sixteen shards burst outward from the center and tumble.",
+    params: [],
+    update(rig, { u, local }) {
+      rig.scatterGroup.visible = true;
       const burst = easeOutCubic(u);
       const dist = THREE.MathUtils.lerp(0.2, 3.4, burst);
-      this.scatterShards.forEach(({ mesh, dir, rotSpeed }) => {
+      rig.scatterShards.forEach(({ mesh, dir, rotSpeed }) => {
         mesh.position.copy(dir).multiplyScalar(dist);
-        mesh.rotation.x += 0.04 * rotSpeed;
-        mesh.rotation.y += 0.04 * rotSpeed;
+        // 30fps-equivalent of the old per-frame increment, now time-based.
+        mesh.rotation.x = local * 1.2 * rotSpeed;
+        mesh.rotation.y = local * 1.2 * rotSpeed;
       });
-    } else if (action === "RINGS_ASCEND") {
-      this.ringsAscendGroup.visible = true;
+    },
+  },
+
+  RINGS_ASCEND: {
+    category: "motion",
+    summary: "Six concentric rings rise into a stacked formation.",
+    params: [],
+    update(rig, { u, t }) {
+      rig.ringsAscendGroup.visible = true;
       const lift = easeInOutCubic(u);
-      this.ascendRings.forEach(({ ring, index }) => {
+      rig.ascendRings.forEach(({ ring, index }) => {
         ring.position.y = THREE.MathUtils.lerp(-2.0, -0.9 + index * 0.45, lift);
-        ring.rotation.z = timeSec * (0.4 + index * 0.1);
+        ring.rotation.z = t * (0.4 + index * 0.1);
       });
-    } else if (action === "PENDULUM_SWING") {
-      this.pendulumGroup.visible = true;
-      this.pendulums.forEach(({ pivot, phase }) => {
-        pivot.rotation.z = Math.sin(timeSec * 2.6 + phase) * 0.55;
+    },
+  },
+
+  PENDULUM_SWING: {
+    category: "motion",
+    summary: "Three pendulums swinging out of phase.",
+    params: [],
+    update(rig, { t }) {
+      rig.pendulumGroup.visible = true;
+      rig.pendulums.forEach(({ pivot, phase }) => {
+        pivot.rotation.z = Math.sin(t * 2.6 + phase) * 0.55;
       });
-    } else if (action === "GRID_RIPPLE") {
-      this.rippleGroup.visible = true;
-      this.rippleGroup.rotation.y = Math.sin(timeSec * 0.4) * 0.25;
-      this.rippleColumns.forEach(({ mesh, dist }) => {
-        const wave = Math.sin(timeSec * 4.2 - dist * 2.1);
+    },
+  },
+
+  GRID_RIPPLE: {
+    category: "motion",
+    summary: "7x7 column grid with a radial ripple.",
+    params: [],
+    update(rig, { t }) {
+      rig.rippleGroup.visible = true;
+      rig.rippleGroup.rotation.y = Math.sin(t * 0.4) * 0.25;
+      rig.rippleColumns.forEach(({ mesh, dist }) => {
+        const wave = Math.sin(t * 4.2 - dist * 2.1);
         mesh.position.y = -0.5 + wave * 0.65;
         mesh.scale.y = 0.6 + Math.abs(wave) * 1.1;
       });
-    }
+    },
+  },
 
-    // --- 21..31 LUKSO & UNIVERSAL PROFILE CONCEPT ACTIONS ---
-    else if (action === "LUKSO_NETWORK") {
-      this.luksoGroup.visible = true;
-      this._applyBadgeOverrides(this.luksoBadges, params);
+  // --- LUKSO & Universal Profile concept rigs ---------------------------------
+  // Every rig below shows badges. `label` replaces the primary badge and
+  // `labels[i]` replaces the i-th secondary badge, in the order listed.
+  LUKSO_NETWORK: {
+    category: "lukso",
+    summary: "Network core with a ring and three satellite concept badges.",
+    params: [
+      `${BADGE_NOTE}. label: "LUKSO NETWORK"; labels: "LYX NATIVE", "LSP STANDARDS", "CREATIVE ECONOMY"`,
+    ],
+    update(rig, { u, t, params }) {
+      rig.luksoGroup.visible = true;
+      rig._applyBadgeOverrides(rig.luksoBadges, params);
       const enter = easeOutCubic(u);
-      this.luksoCore.rotation.y = timeSec * 0.9;
-      this.luksoCore.scale.setScalar(0.5 + enter * 0.55);
-      this.luksoRing.rotation.z = timeSec * 0.7;
-    } else if (action === "UP_PROFILE_HUB") {
-      this.upHubGroup.visible = true;
-      this._applyBadgeOverrides(this.upHubBadges, params);
-      this.upHubCore.rotation.y = timeSec * 0.8;
-      this.upHubHalo.rotation.x = 0.45 + Math.sin(timeSec) * 0.15;
-      this.upOrbitNodes.forEach((item, idx) => {
-        const a = item.angle + timeSec * 0.65;
+      rig.luksoCore.rotation.y = t * 0.9;
+      rig.luksoCore.scale.setScalar(0.5 + enter * 0.55);
+      rig.luksoRing.rotation.z = t * 0.7;
+    },
+  },
+
+  UP_PROFILE_HUB: {
+    category: "lukso",
+    summary: "Universal Profile hub with three orbiting data nodes.",
+    params: [
+      `${BADGE_NOTE}. label: "UNIVERSAL PROFILE"; labels: "LSP3 METADATA", "LSP7 / LSP8 ASSETS", "SOCIAL GRAPH"`,
+    ],
+    update(rig, { t, params }) {
+      rig.upHubGroup.visible = true;
+      rig._applyBadgeOverrides(rig.upHubBadges, params);
+      rig.upHubCore.rotation.y = t * 0.8;
+      rig.upHubHalo.rotation.x = 0.45 + Math.sin(t) * 0.15;
+      rig.upOrbitNodes.forEach((item, idx) => {
+        const a = item.angle + t * 0.65;
         item.node.position.set(
           Math.cos(a) * 1.45,
           Math.sin(a) * 0.85,
           Math.sin(a) * 0.4,
         );
-        item.node.rotation.y = timeSec * 1.2 + idx;
+        item.node.rotation.y = t * 1.2 + idx;
         item.badge.sprite.position.set(
           item.node.position.x,
           item.node.position.y - 0.36,
           item.node.position.z + 0.3,
         );
       });
-    } else if (action === "KEY_MANAGER_GATE") {
-      this.keyManagerGroup.visible = true;
-      this._applyBadgeOverrides(this.keyManagerBadges, params);
-      this.kmController.rotation.y = timeSec * 0.9;
-      this.kmShield.rotation.z = timeSec * 0.5;
-      this.kmTarget.rotation.y = -timeSec * 0.8;
+    },
+  },
+
+  KEY_MANAGER_GATE: {
+    category: "lukso",
+    summary: "Controller key passes a pulse through the LSP6 Key Manager to the profile.",
+    params: [
+      `${BADGE_NOTE}. label: "LSP6 KEY MANAGER"; labels: "CONTROLLER KEY", "UNIVERSAL PROFILE"`,
+    ],
+    update(rig, { u, t, params }) {
+      rig.keyManagerGroup.visible = true;
+      rig._applyBadgeOverrides(rig.keyManagerBadges, params);
+      rig.kmController.rotation.y = t * 0.9;
+      rig.kmShield.rotation.z = t * 0.5;
+      rig.kmTarget.rotation.y = -t * 0.8;
       const beamY = THREE.MathUtils.lerp(1.4, -1.4, easeInOutCubic(u));
-      this.kmPulse.position.set(0, beamY, 0.25);
-    } else if (action === "PERMISSION_MATRIX") {
-      this.permMatrixGroup.visible = true;
-      this._applyBadgeOverrides(this.permMatrixBadges, params);
-      const activePulse = 0.9 + Math.sin(timeSec * 4) * 0.45;
-      this.permActiveMat.emissiveIntensity = activePulse;
-      this.permRows.forEach(({ indicator, allowed }, idx) => {
-        if (allowed) indicator.rotation.y = timeSec * 1.1 + idx;
+      rig.kmPulse.position.set(0, beamY, 0.25);
+    },
+  },
+
+  PERMISSION_MATRIX: {
+    category: "lukso",
+    summary: "LSP6 permission list: three rows enabled, one locked.",
+    params: [
+      `${BADGE_NOTE}. label: "LSP6 PERMISSIONS"; labels: "SIGN MESSAGES", "SET DATA KEYS", "CALL CONTRACTS", "TRANSFER VALUE" (": ON" / ": LOCKED" is appended automatically)`,
+    ],
+    update(rig, { t, params }) {
+      rig.permMatrixGroup.visible = true;
+      rig._applyBadgeOverrides(rig.permMatrixBadges, params);
+      rig.permActiveMat.emissiveIntensity = 0.9 + Math.sin(t * 4) * 0.45;
+      rig.permRows.forEach(({ indicator, allowed }, idx) => {
+        if (allowed) indicator.rotation.y = t * 1.1 + idx;
       });
-    } else if (action === "LSP9_VAULT_SPLIT") {
-      this.lsp9Group.visible = true;
-      this._applyBadgeOverrides(this.lsp9Badges, params);
+    },
+  },
+
+  LSP9_VAULT_SPLIT: {
+    category: "lukso",
+    summary: "Main identity and an LSP9 vault cage slide apart.",
+    params: [
+      `${BADGE_NOTE}. label: "MAIN IDENTITY"; labels: "LSP9 VAULT"`,
+    ],
+    update(rig, { u, t, params }) {
+      rig.lsp9Group.visible = true;
+      rig._applyBadgeOverrides(rig.lsp9Badges, params);
       const split = easeOutCubic(u);
-      this.lsp9Main.position.x = THREE.MathUtils.lerp(-0.4, -1.15, split);
-      this.lsp9Main.rotation.y = timeSec * 0.8;
-      this.lsp9VaultCage.position.x = THREE.MathUtils.lerp(0.4, 1.15, split);
-      this.lsp9VaultCage.rotation.y = -timeSec * 0.5;
-    } else if (action === "MULTICALL_BATCH") {
-      this.multicallGroup.visible = true;
-      this._applyBadgeOverrides(this.multicallBadges, params);
+      rig.lsp9Main.position.x = THREE.MathUtils.lerp(-0.4, -1.15, split);
+      rig.lsp9Main.rotation.y = t * 0.8;
+      rig.lsp9VaultCage.position.x = THREE.MathUtils.lerp(0.4, 1.15, split);
+      rig.lsp9VaultCage.rotation.y = -t * 0.5;
+    },
+  },
+
+  MULTICALL_BATCH: {
+    category: "lukso",
+    summary: "Three separate calls merge into one batched transaction.",
+    params: [
+      `${BADGE_NOTE}. label: "1-CLICK MULTICALL"; labels: "1. APPROVE", "2. SWAP", "3. STAKE"`,
+    ],
+    update(rig, { u, t, params }) {
+      rig.multicallGroup.visible = true;
+      rig._applyBadgeOverrides(rig.multicallBadges, params);
       const merge = easeInOutCubic(u);
-      this.mcInputs.forEach(({ box, startY }, idx) => {
+      rig.mcInputs.forEach(({ box, startY }, idx) => {
         box.position.x = THREE.MathUtils.lerp(-1.15, 0.85, merge);
         box.position.y = THREE.MathUtils.lerp(startY, 0.55, merge);
-        box.rotation.y = timeSec * 1.4 + idx;
+        box.rotation.y = t * 1.4 + idx;
       });
-      this.mcTarget.rotation.y = timeSec * 1.0;
-      this.mcTarget.scale.setScalar(0.85 + merge * 0.35);
-    } else if (action === "RELAY_GASLESS") {
-      this.relayerGroup.visible = true;
-      this._applyBadgeOverrides(this.relayerBadges, params);
+      rig.mcTarget.rotation.y = t * 1.0;
+      rig.mcTarget.scale.setScalar(0.85 + merge * 0.35);
+    },
+  },
+
+  RELAY_GASLESS: {
+    category: "lukso",
+    summary: "A transaction pulse flows from the user through a relayer to the chain.",
+    params: [
+      `${BADGE_NOTE}. label: "RELAYER SERVICE"; labels: "USER (0 LYX GAS)", "EXECUTED ON LUKSO"`,
+    ],
+    update(rig, { u, params }) {
+      rig.relayerGroup.visible = true;
+      rig._applyBadgeOverrides(rig.relayerBadges, params);
       const flowY = THREE.MathUtils.lerp(1.45, -1.55, easeInOutCubic(u));
-      this.relayPulse.position.set(0, flowY, 0.25);
-    } else if (action === "ASSET_RECEIVE_FLOW") {
-      this.assetFlowGroup.visible = true;
-      this._applyBadgeOverrides(this.assetFlowBadges, params);
+      rig.relayPulse.position.set(0, flowY, 0.25);
+    },
+  },
+
+  ASSET_RECEIVE_FLOW: {
+    category: "lukso",
+    summary: "An asset token travels into a Universal Receiver hook.",
+    params: [
+      `${BADGE_NOTE}. label: "LSP1 UNIVERSAL RECEIVER"; labels: "LSP7 / LSP8 ASSET"`,
+    ],
+    update(rig, { u, t, params }) {
+      rig.assetFlowGroup.visible = true;
+      rig._applyBadgeOverrides(rig.assetFlowBadges, params);
       const travel = easeInOutCubic(u);
-      this.flowToken.position.set(
+      rig.flowToken.position.set(
         THREE.MathUtils.lerp(-1.35, 0.85, travel),
         THREE.MathUtils.lerp(0.75, -0.35, travel),
         0.15,
       );
-      this.flowToken.rotation.z = timeSec * 2.5;
-      this.flowReceiver.rotation.y = timeSec * 0.9;
-      this.flowReceiver.scale.setScalar(
+      rig.flowToken.rotation.z = t * 2.5;
+      rig.flowReceiver.rotation.y = t * 0.9;
+      rig.flowReceiver.scale.setScalar(
         0.9 + (travel > 0.75 ? (travel - 0.75) * 1.2 : 0),
       );
-    } else if (action === "SOCIAL_GRAPH_LINK") {
-      this.socialGraphGroup.visible = true;
-      this._applyBadgeOverrides(this.socialGraphBadges, params);
-      this.socialNodes.forEach((node, idx) => {
-        node.rotation.y = timeSec * 1.0 + idx;
-        node.scale.setScalar(0.85 + Math.sin(timeSec * 3 + idx) * 0.15);
+    },
+  },
+
+  SOCIAL_GRAPH_LINK: {
+    category: "lukso",
+    summary: "Linked profile nodes pulsing as a social graph.",
+    params: [`label only. label: "LSP26 SOCIAL GRAPH" (no secondary badges)`],
+    update(rig, { t, params }) {
+      rig.socialGraphGroup.visible = true;
+      rig._applyBadgeOverrides(rig.socialGraphBadges, params);
+      rig.socialNodes.forEach((node, idx) => {
+        node.rotation.y = t * 1.0 + idx;
+        node.scale.setScalar(0.85 + Math.sin(t * 3 + idx) * 0.15);
       });
-    } else if (action === "SEED_VS_UP_COMPARE") {
-      this.seedCompareGroup.visible = true;
-      this._applyBadgeOverrides(this.seedCompareBadges, params);
-      this.eoaBoxes.forEach((box, idx) => {
-        box.rotation.x = timeSec * 0.7 + idx;
-        box.rotation.y = timeSec * 0.5 + idx;
+    },
+  },
+
+  SEED_VS_UP_COMPARE: {
+    category: "lukso",
+    summary: "Fragmented EOA boxes next to a single smart-account core.",
+    params: [
+      `${BADGE_NOTE}. label: "SMART ACCOUNT"; labels: "FRAGMENTED EOAS"`,
+    ],
+    update(rig, { u, t, params }) {
+      rig.seedCompareGroup.visible = true;
+      rig._applyBadgeOverrides(rig.seedCompareBadges, params);
+      rig.eoaBoxes.forEach((box, idx) => {
+        box.rotation.x = t * 0.7 + idx;
+        box.rotation.y = t * 0.5 + idx;
       });
-      this.smartCore.rotation.y = timeSec * 1.1;
-      this.smartCore.scale.setScalar(0.85 + easeOutCubic(u) * 0.25);
-    } else if (action === "ONCHAIN_REGISTRY") {
-      this.registryGroup.visible = true;
-      this._applyBadgeOverrides(this.registryBadges, params);
-      this.regSlabs.forEach(({ slab, badge, targetY }, idx) => {
+      rig.smartCore.rotation.y = t * 1.1;
+      rig.smartCore.scale.setScalar(0.85 + easeOutCubic(u) * 0.25);
+    },
+  },
+
+  ONCHAIN_REGISTRY: {
+    category: "lukso",
+    summary: "Four registry key slabs slide up in sequence.",
+    params: [
+      `${BADGE_NOTE}. label: first slab "LSP3: PROFILE DATA"; labels: "LSP4: TOKEN METADATA", "LSP12: ISSUED ASSETS", "ERC725Y: STORAGE"`,
+    ],
+    update(rig, { u, params }) {
+      rig.registryGroup.visible = true;
+      rig._applyBadgeOverrides(rig.registryBadges, params);
+      rig.regSlabs.forEach(({ slab, badge, targetY }, idx) => {
         const stagger = idx * 0.14;
         const localU = easeOutCubic(
           (u - stagger) / Math.max(0.25, 1 - stagger),
@@ -1655,6 +1921,8 @@ export class ActionRig {
         slab.position.y = currentY;
         badge.position.y = currentY;
       });
-    }
-  }
-}
+    },
+  },
+};
+
+export const ACTION_IDS = Object.keys(ACTION_REGISTRY);

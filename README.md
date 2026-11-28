@@ -5,9 +5,10 @@ A browser-based, deterministic 3D motion graphics and cue engine built with Vite
 ## Features
 
 - **Deterministic 1080×1920 @ 30fps MP4 Export:** Frame-by-frame offscreen rendering via Three.js and `mp4-muxer` with optional audio muxing—no cloud render server required.
-- **31 Modular 3D Action Rigs:** Includes 20 geometric/abstract motion rigs and 11 LUKSO / Universal Profile architecture rigs (`UP_PROFILE_HUB`, `LSP6_KEY_MANAGER`, `LSP9_VAULT`, and more).
+- **31 Modular 3D Action Rigs:** Includes 20 geometric/abstract motion rigs and 11 LUKSO / Universal Profile architecture rigs (`UP_PROFILE_HUB`, `KEY_MANAGER_GATE`, `LSP9_VAULT_SPLIT`, and more).
 - **JSON Cue Sheet Engine:** Define clip duration, accent color, camera/rig choreography, and timed on-screen captions in a single structured JSON payload.
-- **Dynamic Label & Badge Overrides:** Customize concept card labels and multi-item node tags directly from `params.label` and `params.labels` in the cue sheet without touching code.
+- **Dynamic Label & Badge Overrides:** On the 11 LUKSO rigs, customize concept card labels and node tags from `params.label` and `params.labels` in the cue sheet without touching code.
+- **Per-Cue Tuning:** `params.speed`, `params.scale` and `params.intensity` work on every rig.
 - **Voiceover Preview Sync:** Load local audio tracks (`.mp3`, `.wav`, `.m4a`, `.ogg`) to lock timeline playback and captions directly to `audio.currentTime` while keeping MP4 frame export strictly deterministic.
 
 ## Project Structure
@@ -15,21 +16,40 @@ A browser-based, deterministic 3D motion graphics and cue engine built with Vite
 ```text
 prestige-studio/
 ├── public/                 # Favicons, web manifest, and static assets
+├── scripts/
+│   └── gen-rigs-doc.mjs    # Generates the rigs reference from ACTION_REGISTRY
 ├── src/
 │   ├── assets/             # Brand mark (p-logo.jpg)
 │   ├── studio/
-│   │   ├── actions.js      # 31 3D motion rigs and dynamic label overrides
+│   │   ├── actions.js      # ACTION_REGISTRY: 31 rigs as pure (cue, progress, time) functions
 │   │   ├── audioSync.js    # HTML5 Audio wrapper and clock synchronization
 │   │   ├── exporter.js     # Deterministic 1080x1920 @ 30fps MP4 encoder
-│   │   ├── schema.js       # Cue sheet validation, defaults, and brand palette
+│   │   ├── schema.js       # Cue sheet validation (actions derived from the registry), defaults, palette
 │   │   ├── stage.js        # Three.js scene, lighting, camera, and post-processing
 │   │   └── studioAudio.js  # Transport & export state controller for audio sync
 │   ├── main.js             # Studio entry point, transport controls, and cue editor
 │   └── style.css           # Studio layout and 9:16 safe-zone overlay styling
 ├── index.html
 ├── package.json
+├── rigs_and_shapes_reference.md   # Generated rig catalog
 └── vite.config.js
-
 ```
-- **Rigs & Shapes Catalog:** See [RIGS_AND_SHAPES.md](./RIGS_AND_SHAPES.md) for all 31 rig IDs, meshes, and `params` overrides.
+
+## Rigs & Shapes Catalog
+
+See [rigs_and_shapes_reference.md](./rigs_and_shapes_reference.md) for all 31 rig IDs and their `params`. It is generated from the code, so it cannot drift:
+
+```bash
+npm run docs:rigs         # regenerate
+npm run docs:rigs:check   # fail if out of date (for CI)
+```
+
+## Adding a rig
+
+1. Add a `_buildYourRig()` method and group to `ActionRig` in `src/studio/actions.js`.
+2. Add an entry to `ACTION_REGISTRY` (`category`, `summary`, `params`, `update`). Valid actions and the docs follow automatically.
+3. Run `npm run docs:rigs`.
+
+Keep `update` a pure function of `(u, t, local, params)`. Never accumulate state across frames (`rotation += x`), or exports will no longer match the preview.
+
 ```

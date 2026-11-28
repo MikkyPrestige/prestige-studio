@@ -1,79 +1,102 @@
-# ZERO PRESTIGE STUDIO — Rigs & Shapes Reference
+# ZERO PRESTIGE STUDIO: Rigs & Shapes Reference
 
-Quick-lookup catalog of all **31 action rigs**, their underlying 3D shapes, and supported `params` overrides for JSON cue sheets.
+> Generated from `ACTION_REGISTRY` in `src/studio/actions.js` by `npm run docs:rigs`. Do not edit by hand.
+
+All **31 action rigs** (20 motion, 11 LUKSO / Universal Profile) accepted in a cue sheet.
 
 ---
 
-## Cue Structure & Common Parameters
-
-Every cue object inside `cues` follows this structure:
+## Cue structure
 
 ```json
 {
-  "start": 0,
-  "end": 4,
-  "action": "RIG_NAME_HERE",
-  "caption": "On-screen caption text",
-  "params": {
-    "label": "CUSTOM PRIMARY LABEL",
-    "labels": ["NODE A", "NODE B", "NODE C"]
-  }
+  "title": "01 LUKSO ARCHITECTURE",
+  "accent": "#FF2975",
+  "duration": 12,
+  "cues": [
+    {
+      "start": 0,
+      "end": 4,
+      "action": "UP_PROFILE_HUB",
+      "caption": "On-screen caption text",
+      "params": {
+        "label": "CUSTOM PRIMARY LABEL",
+        "labels": ["NODE A", "NODE B", "NODE C"],
+        "speed": 1,
+        "scale": 1,
+        "intensity": 1
+      }
+    }
+  ]
 }
 ```
 
-### Universal `params` Keys
+An unknown `action` makes the cue sheet fail validation and the error lists every valid ID.
 
-| Key | Type | Description |
+## Params that work on every rig
+
+| Key | Type | Range | Effect |
+| :--- | :--- | :--- | :--- |
+| `speed` | number | 0.1 to 5 (default 1) | Multiplies continuous motion: spin, pulse, orbit, wave. Does not change cue timing or the 0 to 1 progress of rise, split, travel and similar one-shot moves. |
+| `scale` | number | 0.2 to 3 (default 1) | Uniform scale of the rig. The camera is not scaled. |
+| `intensity` | number | 0.2 to 3 (default 1) | Multiplies the bloom glow for the duration of the cue. `NODE_IGNITE` also scales node emission. |
+
+## Badge overrides (LUKSO rigs only)
+
+The 11 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs have no text, so `label` and `labels` do nothing there.
+
+| Key | Type | Effect |
 | :--- | :--- | :--- |
-| `label` | `string` | Overrides the primary badge/title card text on single-subject and concept rigs. |
-| `labels` | `string[]` | Overrides node/satellite badge labels in sequence on multi-node rigs. |
-| `speed` | `number` | Multiplier for internal rotation, pulse, or orbit velocity (default `1`). |
-| `scale` | `number` | Uniform scale multiplier applied to the active rig group (default `1`). |
-| `intensity` | `number` | Controls glow, emission pulse, or displacement amplitude (default `1`). |
+| `label` | string | Replaces the primary badge text. |
+| `labels` | string[] | Replaces the secondary badges in the order listed in each rig's row. Missing or blank entries keep their defaults. |
+
+Text is uppercased automatically.
 
 ---
 
-## Part 1: Geometric & Abstract Motion Rigs (20)
+## Motion & geometry rigs (20)
 
-| Action ID | Primary Shapes & Meshes | Motion & Visual Behavior | Supported Overrides |
-| :--- | :--- | :--- | :--- |
-| `CORE_PULSE` | Icosahedron core + concentric wireframe rings | Rhythmic scale pulse with counter-rotating orbital rings | `label`, `speed`, `scale`, `intensity` |
-| `ORBITAL_RINGS` | 3 tilted Torus rings + central Sphere | Gyroscopic multi-axis gimbal rotation around a glowing nucleus | `label`, `speed`, `scale` |
-| `HELIX_STREAM` | Dual-strand Sphere & Cylinder rungs | Rising DNA-style double helix spiral with vertical flow | `label`, `speed`, `scale` |
-| `CUBE_MATRIX` | $3 \times 3 \times 3$ Rounded Box / Cube lattice | Staggered wave expansion and collective lattice rotation | `label`, `speed`, `scale` |
-| `MONOLITH_RISE` | Chamfered vertical Box slab + base plinth | Slow architectural ascent with dramatic rim-light sweep | `label`, `speed`, `scale` |
-| `PRISM_SHATTER` | Triangulated Pyramid / Tetrahedron fragments | Explodes outward from center and reassembles cleanly at cue end | `label`, `intensity`, `scale` |
-| `WAVE_GRID` | Instanced grid of vertical Cylinders / Pillars | Traveling sine-wave height ripple across the floor plane | `label`, `speed`, `intensity` |
-| `VORTEX_TUNNEL` | Sequential Octahedron / Torus frames | Forward camera-aligned tunnel pull with rotational twist | `label`, `speed`, `scale` |
-| `SIGNAL_BEAM` | Central Cylinder column + expanding Ring shockwaves | Vertical energy beam firing upward with radial floor pulses | `label`, `speed`, `intensity` |
-| `PENDULUM_ARC` | Suspended Spheres on thin Cylinder rods | Phase-shifted harmonic wave swing across aligned nodes | `label`, `speed`, `scale` |
-| `GYRO_SPHERE` | Nested geodesic Wireframe Spheres | Opposite-direction spherical shell rotation with inner core glow | `label`, `speed`, `scale` |
-| `CRYSTAL_CLUSTER` | Grouped hexagonal Prisms / Cones | Clustered mineral spires pulsing sequentially from center out | `label`, `intensity`, `scale` |
-| `DATA_STREAM` | Vertical dashed Box / Capsule streaks | High-speed upward data packet flow in cylindrical columns | `label`, `speed`, `intensity` |
-| `NODE_NETWORK` | Distributed Spheres + Line/Cylinder edges | Connected mesh graph with pulsing signal travel along edges | `label`, `labels`, `speed` |
-| `SHIELD_DOME` | Segmented geodesic Hemisphere | Protective hex/triangle dome assembling piece by piece | `label`, `intensity`, `scale` |
-| `HOURGLASS_FLOW` | Inverted dual Cones + particle Spheres | Continuous particle transfer from upper cone to lower cone | `label`, `speed`, `scale` |
-| `STEP_PYRAMID` | Tiered concentric square Box platforms | Sequential bottom-to-top tier elevation and lock-in | `label`, `speed`, `scale` |
-| `TORSION_BAR` | Stacked horizontal Box bars | Helical twist wave propagating vertically up the stack | `label`, `speed`, `intensity` |
-| `RADAR_SWEEP` | Flat circular Disc + rotating wedge beam + ping Spheres | Sonar sweep revealing blips across a 3D tactical plane | `label`, `labels`, `speed` |
-| `SINGULARITY_COLLAPSE` | Accretion Torus + dense central Sphere + inward particles | Gravitational pull drawing surrounding nodes into a tight core | `label`, `speed`, `intensity` |
+| Action ID | What you see | Rig-specific `params` |
+| :--- | :--- | :--- |
+| `MONOLITH_RISE` | Obsidian monoliths rise from below the frame with a staggered ease. | shape: slab \| pillar \| hexagon \| blade (default slab)<br>count: 1-5 (default 3) |
+| `CARTOGRAPHY_TRACE` | Grid floor with a glowing route that traces forward while the camera drifts. | none |
+| `NODE_IGNITE` | Five nodes ignite one emissive burst at a time. | shape: octahedron \| cube \| sphere \| icosahedron \| pyramid (default octahedron)<br>intensity: also scales node emission (default 1) |
+| `SIGNAL_ARC` | Pulses travel along curved arcs between the five nodes. | shape: octahedron \| cube \| sphere \| icosahedron \| pyramid |
+| `VAULT_LOCK` | Icosahedron core while two rings rotate into a locked alignment. | none |
+| `PRISM_SPLIT` | Six prism blocks fan out from the center into a rotating ring. | none |
+| `CHAMBER_SCAN` | Wireframe chamber around an octahedron with a scan plane sweeping up. | none |
+| `GRAVITY_CONVERGE` | Fourteen tetrahedron shards are pulled inward to a tight core. | none |
+| `CAMERA_ORBIT_PUSH` | Node network seen through a camera that orbits and pushes in. | none |
+| `HOLD_RESOLVE` | Vault settles to a near-still hold while the camera eases back. | none |
+| `WAVEFORM_PULSE` | Thirteen audio-style bars pulsing in a travelling wave. | none |
+| `HELIX_SPIRAL` | Double-helix of octahedra spiralling upward. | none |
+| `ORBITAL_ATOM` | Pulsing core with three tilted electron orbits. | none |
+| `PORTAL_TUNNEL` | Eight wireframe frames rush toward the camera like a tunnel. | none |
+| `DATA_MATRIX` | 3x3x3 cube of cells with a pulse wave running through it. | none |
+| `CROWN_HALO` | Spiked crown and halo lift into frame while rotating. | none |
+| `SHATTER_SCATTER` | Sixteen shards burst outward from the center and tumble. | none |
+| `RINGS_ASCEND` | Six concentric rings rise into a stacked formation. | none |
+| `PENDULUM_SWING` | Three pendulums swinging out of phase. | none |
+| `GRID_RIPPLE` | 7x7 column grid with a radial ripple. | none |
 
----
+## LUKSO & Universal Profile rigs (11)
 
-## Part 2: LUKSO & Universal Profile Rigs (11)
-
-| Action ID | Primary Shapes & Meshes | Concept & Visual Behavior | Supported Overrides |
-| :--- | :--- | :--- | :--- |
-| `UP_PROFILE_HUB` | Central Rounded Box profile card + 3 orbiting Sphere/Card nodes | Represents a **Universal Profile** anchoring assets, vaults, and permissions | `label`, `labels` (up to 3) |
-| `LSP6_KEY_MANAGER` | Shielded Octahedron lock + concentric key-ring Torus + access nodes | Visualizes **LSP6 Key Manager** filtering and authorizing controller keys | `label`, `labels` (up to 4) |
-| `LSP9_VAULT` | Armored segmented Cube vault + inner glowing core + outer ring | Depicts an **LSP9 Vault** isolating high-value assets from main profile interactions | `label`, `labels` (up to 3) |
-| `LSP7_DIGITAL_ASSET` | Minted faceted Coin / Cylinder + orbital supply rings | Represents **LSP7 Digital Asset** (fungible token / divisible supply standard) | `label`, `labels` |
-| `LSP8_IDENTIFIABLE_ASSET` | Distinct numbered Prism / Card tokens in a structured grid | Represents **LSP8 Identifiable Digital Asset** (unique NFTs with metadata) | `label`, `labels` (up to 4) |
-| `LSP0_ERC725_ACCOUNT` | Dual-chamber core (`ERC725X` execution + `ERC725Y` storage) | Breaks down the **LSP0 Account** standard into execution and key-value storage | `label`, `labels` (2 nodes) |
-| `LSP1_UNIVERSAL_RECEIVER` | Dish/funnel Torus receiver + incoming packet Spheres + reaction beams | Shows **LSP1 Universal Receiver** reacting automatically to incoming transfers | `label`, `labels` (up to 3) |
-| `RELAY_TRANSACTION` | User node $\rightarrow$ Relayer bridge Cylinder $\rightarrow$ Blockchain target | Illustrates **Gasless / Meta-Transactions** executed via a Transaction Relayer | `label`, `labels` (3 stages) |
-| `RECOVERY_GUARDIANS` | Central Profile core surrounded by 3–5 linked Guardian Shield nodes | Visualizes **Social / Multi-Guardian Recovery** restoring profile access | `label`, `labels` (up to 5) |
-| `PERMISSION_MATRIX` | Grid of toggleable permission Tiles / Cubes with active highlight beams | Displays granular **Controller Permissions** (`SETDATA`, `CALL`, `TRANSFERVALUE`) | `label`, `labels` (up to 6) |
-| `ECOSYSTEM_LUKSO_GRID` | Central `UP` hub connected to dApp, Marketplace, and Social nodes | Wide architectural view of a single **Universal Profile** across dApps | `label`, `labels` (up to 4) |
+| Action ID | What you see | Rig-specific `params` |
+| :--- | :--- | :--- |
+| `LUKSO_NETWORK` | Network core with a ring and three satellite concept badges. | label, labels. label: "LUKSO NETWORK"; labels: "LYX NATIVE", "LSP STANDARDS", "CREATIVE ECONOMY" |
+| `UP_PROFILE_HUB` | Universal Profile hub with three orbiting data nodes. | label, labels. label: "UNIVERSAL PROFILE"; labels: "LSP3 METADATA", "LSP7 / LSP8 ASSETS", "SOCIAL GRAPH" |
+| `KEY_MANAGER_GATE` | Controller key passes a pulse through the LSP6 Key Manager to the profile. | label, labels. label: "LSP6 KEY MANAGER"; labels: "CONTROLLER KEY", "UNIVERSAL PROFILE" |
+| `PERMISSION_MATRIX` | LSP6 permission list: three rows enabled, one locked. | label, labels. label: "LSP6 PERMISSIONS"; labels: "SIGN MESSAGES", "SET DATA KEYS", "CALL CONTRACTS", "TRANSFER VALUE" (": ON" / ": LOCKED" is appended automatically) |
+| `LSP9_VAULT_SPLIT` | Main identity and an LSP9 vault cage slide apart. | label, labels. label: "MAIN IDENTITY"; labels: "LSP9 VAULT" |
+| `MULTICALL_BATCH` | Three separate calls merge into one batched transaction. | label, labels. label: "1-CLICK MULTICALL"; labels: "1. APPROVE", "2. SWAP", "3. STAKE" |
+| `RELAY_GASLESS` | A transaction pulse flows from the user through a relayer to the chain. | label, labels. label: "RELAYER SERVICE"; labels: "USER (0 LYX GAS)", "EXECUTED ON LUKSO" |
+| `ASSET_RECEIVE_FLOW` | An asset token travels into a Universal Receiver hook. | label, labels. label: "LSP1 UNIVERSAL RECEIVER"; labels: "LSP7 / LSP8 ASSET" |
+| `SOCIAL_GRAPH_LINK` | Linked profile nodes pulsing as a social graph. | label only. label: "LSP26 SOCIAL GRAPH" (no secondary badges) |
+| `SEED_VS_UP_COMPARE` | Fragmented EOA boxes next to a single smart-account core. | label, labels. label: "SMART ACCOUNT"; labels: "FRAGMENTED EOAS" |
+| `ONCHAIN_REGISTRY` | Four registry key slabs slide up in sequence. | label, labels. label: first slab "LSP3: PROFILE DATA"; labels: "LSP4: TOKEN METADATA", "LSP12: ISSUED ASSETS", "ERC725Y: STORAGE" |
 
 ---
+
+## Determinism
+
+Every rig is a pure function of `(cue, progress, time)`. Nothing carries over from the previous frame, so scrubbing, preview and the 1080x1920 @ 30fps MP4 export render identical frames for the same time.
