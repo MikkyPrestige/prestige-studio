@@ -2,6 +2,7 @@ import "./style.css";
 import pLogoUrl from "./assets/p-logo.jpg";
 import { DEFAULT_CUE_SHEET, loadCueSheet } from "./studio/schema.js";
 import { buildTimeline } from "./studio/timeline.js";
+import { CAPTION_LIFT_EM } from "./studio/captions.js";
 import { formatProblem } from "./studio/validate.js";
 import { PrestigeStage } from "./studio/stage.js";
 import { StudioAudioController } from "./studio/studioAudio.js";
@@ -11,7 +12,10 @@ const viewportEl = document.getElementById("stage-viewport");
 const pBadgeEl = document.getElementById("p-badge");
 const pLogoImgEl = document.getElementById("p-logo-img");
 const seriesTagEl = document.getElementById("series-tag");
-const captionBoxEl = document.getElementById("caption-box");
+const captionBoxEls = [
+  document.getElementById("caption-box"),
+  document.getElementById("caption-box-2"),
+];
 
 if (pLogoImgEl) {
   pLogoImgEl.src = pLogoUrl;
@@ -69,14 +73,17 @@ function syncOverlay(t) {
     cueSheet.title || "ZERO PRESTIGE STUDIO"
   ).toUpperCase();
 
-  const cue = getActiveCue(t);
-  if (cue && cue.caption) {
-    captionBoxEl.textContent = cue.caption;
-    captionBoxEl.classList.add("visible");
-  } else {
-    captionBoxEl.textContent = "";
-    captionBoxEl.classList.remove("visible");
-  }
+  // Up to two captions at once while one fades out and the next fades in.
+  const layers = timeline.captionsAt(t);
+  captionBoxEls.forEach((box, i) => {
+    const layer = layers[i];
+    box.hidden = !layer;
+    if (!layer) return;
+    const text = box.firstElementChild;
+    if (text.textContent !== layer.text) text.textContent = layer.text;
+    box.style.opacity = String(layer.alpha);
+    box.style.transform = `translateY(calc(-50% + ${(layer.lift * CAPTION_LIFT_EM).toFixed(3)}em))`;
+  });
 }
 
 function renderFrameAt(t) {

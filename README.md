@@ -6,10 +6,10 @@ A browser-based, deterministic 3D motion graphics and cue engine built with Vite
 
 - **Deterministic Frames, 1080×1920 @ 30fps MP4 Export:** Frame-by-frame offscreen rendering via Three.js and Mediabunny with optional AAC audio muxing—no cloud render server required. Rendered frames are identical run to run (the encoded bytes can differ slightly, as H.264 encoders aren't bit-exact). High-profile H.264 (with automatic fallback), cancelable, and the voiceover is trimmed or silence-padded to the clip length.
 - **31 Modular 3D Action Rigs:** Includes 20 geometric/abstract motion rigs and 11 LUKSO / Universal Profile architecture rigs (`UP_PROFILE_HUB`, `KEY_MANAGER_GATE`, `LSP9_VAULT_SPLIT`, and more).
-- **JSON Cue Sheet Engine:** Define clip duration, accent color, camera/rig choreography, and timed on-screen captions in a single structured JSON payload.
+- **JSON Cue Sheet Engine:** Define clip duration, accent color, camera/rig choreography, and timed on-screen captions in a single structured JSON payload. Captions fit their text, fade between cues, and accept `\n` for manual line breaks.
 - **Dynamic Label & Badge Overrides:** On the 11 LUKSO rigs, customize concept card labels and node tags from `params.label` and `params.labels` in the cue sheet without touching code.
 - **Per-Cue Tuning:** `params.speed`, `params.scale`, `params.intensity` and `params.react` work on every rig.
-- **Cue Transitions:** Cues no longer cut. The camera eases between shots (slow in, slow out, along an arc around the subject) while the previous rig crossfades into the next. Set `transition` (seconds) for the whole sheet or per cue in `params`; `0` is a hard cut. Frame-exact and identical in preview and export.
+- **Cue Transitions:** Cues no longer cut. The camera eases between shots (slow in, slow out, along an arc around the subject) while the previous rig crossfades into the next. Set `transition` (seconds) for the whole sheet or per cue in `params`; `0` is a hard cut, and a transition never outlasts its cue. Frame-exact and identical in preview and export.
 - **Live Cue-Sheet Checks:** The editor validates as you type and lists problems under it. Errors (bad JSON with a line number, unknown action with a "did you mean", `start` not before `end`, wrong types) block Apply. Warnings (overlaps, gaps where the stage is empty, cues cut off by `duration`, clamped or useless params, misspelled `shape`) still apply. Cue times are half-open (`start` up to, not including, `end`), so back-to-back cues switch on exactly the right frame.
 - **Audio-Reactive Visuals:** Load a voiceover or track and the glow and rig motion follow its loudness; `WAVEFORM_PULSE` draws it as real bars. The same loudness envelope drives the preview and the export, so they match. Set `params.react` to `0` to turn it off for a cue.
 - **Voiceover Preview Sync:** Load local audio tracks (`.mp3`, `.wav`, `.m4a`, `.ogg`) to lock timeline playback and captions directly to `audio.currentTime` while keeping MP4 frame export strictly deterministic.
@@ -32,6 +32,7 @@ prestige-studio/
 │   │   ├── validate.js     # Pure cue-sheet validator: errors, warnings, suggestions
 │   │   ├── timeline.js     # Camera timeline: eases between cues' shots, pure in time
 │   │   ├── cues.js         # Pure cue maths: progress, active cue (half-open intervals)
+│   │   ├── captions.js     # Caption text, wrapping and drawing shared by preview and export
 │   │   ├── stage.js        # Three.js scene, lighting, camera, and post-processing
 │   │   ├── stage-constants.js  # Output size and fps, importable without Three.js
 │   │   └── studioAudio.js  # Transport & export state controller for audio sync

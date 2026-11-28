@@ -239,13 +239,14 @@ describe("cameraAt", () => {
     expect(near(tl.cameraAt(3.3), B, 1e-3)).toBe(false);
   });
 
-  it("a transition longer than its cue never makes the camera jump at the next boundary", () => {
-    // B lasts 1s but wants 3s to ease in, so it is still mid-move when C takes over.
+  it("a transition longer than its cue is limited to the cue, so it has arrived when the next one starts", () => {
+    // B is on screen for 1s but asks for 3s: it gets 1s, and has landed on its
+    // own shot by 4s, so C eases from B's real shot and nothing pops.
     const tl = timeline([cue(0, 3, A), cue(3, 4, B, { transition: 3 }), cue(4, 8, C, { transition: 0.5 })]);
-    const atB = tl.cameraAt(4 - 1e-9);
-    expect(dist(atB, A)).toBeGreaterThan(0.01); // started moving
-    expect(near(atB, B, 1e-3)).toBe(false); // but has not arrived
-    expect(near(tl.cameraAt(4), atB, 1e-6)).toBe(true); // C eases from exactly here
+    expect(near(tl.cameraAt(4 - 1e-6), B, 1e-3)).toBe(true);
+    expect(near(tl.cameraAt(3.5), A)).toBe(false); // mid-move
+    expect(near(tl.cameraAt(3.5), B)).toBe(false);
+    expect(near(tl.cameraAt(4), B)).toBe(true); // C starts exactly from B
     expect(near(tl.cameraAt(4.5), C)).toBe(true);
   });
 
@@ -340,6 +341,12 @@ describe("blendAt", () => {
     expect(tl.blendAt(4)).toBeNull(); // done: the new rig is alone
   });
 
+  it("a frame time that lands a float-hair short of the end counts as finished", () => {
+    const tl = timeline([cue(0, 3.3, A), cue(3.3, 6, B, { transition: 0.3 })]);
+    expect(tl.blendAt(3.3 + 0.3 - 1e-12)).toBeNull();
+    expect(tl.blendAt(3.3 + 0.3 - 1e-3)).not.toBeNull();
+  });
+
   it("agrees with cameraAt: the fade and the camera finish together", () => {
     const tl = timeline([a, b]);
     for (let i = 0; i <= 120; i++) {
@@ -391,12 +398,22 @@ describe("blendAt", () => {
     expect(tl.blendAt(4.25).from.pose).toBe(A);
   });
 
-  it("past the end, a last cue shorter than its fade holds its final state, like the camera", () => {
+  it("a cue shorter than its transition fades over the cue and is fully in at its end", () => {
     const tl = timeline([a, cue(3, 3.4, B, { transition: 1 })]);
-    const end = tl.blendAt(3.4);
-    expect(end).not.toBeNull();
-    expect(tl.blendAt(100)).toEqual(end);
-    expect(near(tl.cameraAt(100), tl.cameraAt(3.4))).toBe(true);
+    expect(tl.blendAt(3.2).k).toBeCloseTo(0.5, 9); // halfway through its 0.4s
+    expect(tl.blendAt(3.4)).toBeNull(); // arrived
+    expect(tl.blendAt(100)).toBeNull();
+    expect(near(tl.cameraAt(100), B)).toBe(true);
+  });
+
+  it("a short cue never hands over half-faded: the next fade starts from a fully visible rig", () => {
+    const short = cue(3, 3.4, B, { transition: 3 });
+    const tl = timeline([a, short, cue(3.4, 6, C)]);
+    expect(tl.blendAt(3.4 - 1e-6).k).toBeGreaterThan(0.999);
+    const next = tl.blendAt(3.4);
+    expect(next.from).toBe(short);
+    expect(next.k).toBe(0);
+    expect(near(tl.cameraAt(3.4 - 1e-6), tl.cameraAt(3.4), 1e-3)).toBe(true);
   });
 
   it("is safe past the end, before the start, for bad input and empty sheets", () => {
@@ -416,6 +433,142 @@ describe("blendAt", () => {
     for (const i of [...times.keys()].reverse()) {
       expect(JSON.stringify(two.blendAt(times[i]), (k, v) => (k === "from" ? v?.start : v))).toBe(want[i]);
     }
+  });
+});
+
+// ---- captions -------------------------------------------------------------
+
+describe("captionsAt", () => {
+  const cc = (start, end, caption, params) => ({ start, end, action: "X", pose: A, caption, params });
+  const texts = (layers) => layers.map((l) => l.text);
+
+  it("the first cue's caption is on from the very first frame, at full strength", () => {
+    const tl = timeline([cc(0, 3, "ONE"), cc(3, 6, "TWO")]);
+    expect(tl.captionsAt(0)).toEqual([{ text: "ONE", alpha: 1, lift: 0 }]);
+    expect(tl.captionsAt(2.9)).toEqual([{ text: "ONE", alpha: 1, lift: 0 }]);
+  });
+
+  it("at the boundary the old caption is still fully there and the new one has not appeared", () => {
+    const tl = timeline([cc(0, 3, "ONE"), cc(3, 6, "TWO")]);
+    expect(tl.captionsAt(3)).toEqual([{ text: "ONE", alpha: 1, lift: 0 }]);
+  });
+
+  it("swaps captions without ever showing both: the old one leaves, then the new one arrives", () => {
+    const tl = timeline([cc(0, 3, "ONE"), cc(3, 6, "TWO")]);
+    let outAlpha = 1, inAlpha = 0;
+    for (let i = 0; i < 30; i++) {
+      const layers = tl.captionsAt(3 + i / 100);
+      expect(layers.length, `t=${3 + i / 100}`).toBeLessThanOrEqual(1);
+      const l = layers[0];
+      if (!l) continue;
+      if (l.text === "ONE") {
+        expect(l.alpha).toBeLessThanOrEqual(outAlpha);
+        expect(l.lift).toBeLessThanOrEqual(0);
+        outAlpha = l.alpha;
+      } else {
+        expect(l.alpha).toBeGreaterThanOrEqual(inAlpha);
+        expect(l.lift).toBeGreaterThanOrEqual(0);
+        inAlpha = l.alpha;
+      }
+    }
+    expect(tl.captionsAt(3.07)[0].text).toBe("ONE"); // first half of 0.3s
+    expect(tl.captionsAt(3.2)[0].text).toBe("TWO"); // second half
+    expect(tl.captionsAt(3.3)).toEqual([{ text: "TWO", alpha: 1, lift: 0 }]); // 3.3 - 3 is 0.29999999999999982 in floats
+    expect(tl.captionsAt(99 / 30)).toEqual([{ text: "TWO", alpha: 1, lift: 0 }]);
+    expect(tl.captionsAt(4)).toEqual([{ text: "TWO", alpha: 1, lift: 0 }]);
+  });
+
+  it("a caption that only fades in, or only fades out, uses the whole window", () => {
+    const tl = timeline([cc(0, 3, ""), cc(3, 6, "IN"), cc(6, 9, "")]);
+    const early = tl.captionsAt(3.03); // 10% into the window: already visible
+    expect(early).toHaveLength(1);
+    expect(early[0].alpha).toBeGreaterThan(0.1);
+    const out = timeline([cc(0, 3, "BYE"), cc(3, 6, "")]).captionsAt(3.27);
+    expect(out).toHaveLength(1);
+    expect(out[0].alpha).toBeGreaterThan(0);
+  });
+
+  it("fades over the cue's transition when that is shorter than 0.3s", () => {
+    const tl = timeline([cc(0, 3, "ONE"), cc(3, 6, "TWO", { transition: 0.1 })]);
+    expect(texts(tl.captionsAt(3.02))).toEqual(["ONE"]);
+    expect(texts(tl.captionsAt(3.08))).toEqual(["TWO"]);
+    expect(tl.captionsAt(3.1)).toEqual([{ text: "TWO", alpha: 1, lift: 0 }]);
+  });
+
+  it("transition 0 cuts the caption on the boundary frame", () => {
+    const tl = timeline([cc(0, 3, "ONE"), cc(3, 6, "TWO", { transition: 0 })]);
+    expect(tl.captionsAt(3 - 1e-6)).toEqual([{ text: "ONE", alpha: 1, lift: 0 }]);
+    expect(tl.captionsAt(3)).toEqual([{ text: "TWO", alpha: 1, lift: 0 }]);
+    expect(timeline([cc(0, 3, "ONE"), cc(3, 6, "TWO")], 0).captionsAt(3)).toEqual([{ text: "TWO", alpha: 1, lift: 0 }]);
+  });
+
+  it("the same caption on the next cue stays put, with no flicker", () => {
+    const tl = timeline([cc(0, 3, "SAME"), cc(3, 6, " SAME ")]);
+    for (let i = 250; i <= 400; i += 5) expect(tl.captionsAt(i / 100)).toEqual([{ text: "SAME", alpha: 1, lift: 0 }]);
+  });
+
+  it("a cue with no caption lets the old one fade out; one with a caption after none fades in", () => {
+    const tl = timeline([cc(0, 3, "ONE"), cc(3, 6, ""), cc(6, 9, "THREE")]);
+    expect(tl.captionsAt(3.15).length).toBe(1);
+    expect(tl.captionsAt(3.15)[0].text).toBe("ONE");
+    expect(tl.captionsAt(3.15)[0].alpha).toBeLessThan(1);
+    expect(tl.captionsAt(3.5)).toEqual([]);
+    const inn = tl.captionsAt(6.15);
+    expect(inn).toHaveLength(1);
+    expect(inn[0].text).toBe("THREE");
+    expect(inn[0].alpha).toBeGreaterThan(0);
+    expect(inn[0].alpha).toBeLessThan(1);
+  });
+
+  it("a caption leaving into a gap fades out; a cue after a gap fades in", () => {
+    const tl = timeline([cc(0, 3, "ONE"), cc(5, 8, "TWO")]);
+    const out = tl.captionsAt(3.15);
+    expect(out).toHaveLength(1);
+    expect(out[0].text).toBe("ONE");
+    expect(out[0].alpha).toBeLessThan(1);
+    expect(tl.captionsAt(4)).toEqual([]);
+    const inn = tl.captionsAt(5.15);
+    expect(inn[0].text).toBe("TWO");
+    expect(inn[0].alpha).toBeLessThan(1);
+  });
+
+  it("a cue at t=0 after a leading gap still fades in, but one starting at 0 does not", () => {
+    expect(timeline([cc(1, 4, "LATE")]).captionsAt(1.1)[0].alpha).toBeLessThan(1);
+    expect(timeline([cc(0, 4, "NOW")]).captionsAt(0)[0].alpha).toBe(1);
+  });
+
+  it("the last caption is held to the end of the clip and past it", () => {
+    const tl = timeline([cc(0, 3, "ONE"), cc(3, 6, "TWO")]);
+    expect(tl.captionsAt(6)).toEqual([{ text: "TWO", alpha: 1, lift: 0 }]);
+    expect(tl.captionsAt(100)).toEqual([{ text: "TWO", alpha: 1, lift: 0 }]);
+  });
+
+  it("a short cue's caption fades over the cue and is fully there by its end", () => {
+    const tl = timeline([cc(0, 3, "ONE"), cc(3, 3.2, "TWO", { transition: 3 }), cc(3.2, 6, "THREE")]);
+    expect(tl.captionsAt(3.2 - 1e-6).find((l) => l.text === "TWO").alpha).toBeGreaterThan(0.99);
+    expect(tl.captionsAt(3.2)).toEqual([{ text: "TWO", alpha: 1, lift: 0 }]); // THREE starts from a fully visible TWO
+  });
+
+  it("follows the cue actually on screen when cues overlap", () => {
+    const tl = timeline([cc(0, 4, "A"), cc(2, 6, "B")]);
+    expect(tl.captionsAt(2.5)).toEqual([{ text: "A", alpha: 1, lift: 0 }]);
+    expect(texts(tl.captionsAt(4.05))).toEqual(["A"]);
+    expect(texts(tl.captionsAt(4.2))).toEqual(["B"]);
+  });
+
+  it("is safe for bad input, blank captions and empty sheets, and is pure in time", () => {
+    const tl = timeline([cc(0, 3, "ONE"), cc(3, 6, "   ")]);
+    for (const t of [NaN, undefined, "x", null, -4, Infinity]) expect(() => tl.captionsAt(t)).not.toThrow();
+    expect(tl.captionsAt(4)).toEqual([]);
+    expect(buildTimeline([]).captionsAt(1)).toEqual([]);
+    const a1 = timeline([cc(0, 3, "ONE"), cc(3, 6, "TWO")]);
+    const a2 = timeline([cc(0, 3, "ONE"), cc(3, 6, "TWO")]);
+    for (let i = 330; i >= 0; i -= 7) expect(a2.captionsAt(i / 60)).toEqual(a1.captionsAt(i / 60));
+  });
+
+  it("never returns more than one layer, even through a run of very short cues", () => {
+    const tl = timeline([cc(0, 1, "A"), cc(1, 1.1, "B"), cc(1.1, 1.2, "C"), cc(1.2, 3, "D")]);
+    for (let i = 0; i <= 300; i++) expect(tl.captionsAt(i / 100).length).toBeLessThanOrEqual(1);
   });
 });
 

@@ -10,10 +10,13 @@ import {
 } from 'mediabunny';
 import { OUTPUT_WIDTH, OUTPUT_HEIGHT, OUTPUT_FPS } from './stage.js';
 import { buildTimeline } from './timeline.js';
+import { drawCaptionLayers } from './captions.js';
 import { BRAND_PALETTE } from './schema.js';
 
 // Draws the fixed 9:16 PRESTIGE Safe-Zone Wrapper onto a 1080x1920 2D context
-export function drawSafeZoneOverlay(ctx, { title, accent, caption }) {
+// `captions` are the layers from timeline.captionsAt; a plain `caption` string
+// is still accepted and drawn at full opacity.
+export function drawSafeZoneOverlay(ctx, { title, accent, caption, captions }) {
   ctx.save();
 
   // Top Header (Y: ~160px)
@@ -37,44 +40,12 @@ export function drawSafeZoneOverlay(ctx, { title, accent, caption }) {
   ctx.fillText(`PRESTIGE  //  ${(title || 'SIGNAL').toUpperCase()}`, leftMargin + 88, headerY - 1);
   ctx.globalAlpha = 1;
 
-  // Bottom Anchor Caption (Y: ~1520px, clear of mobile UI overlays)
-  if (caption) {
-    const captionY = 1520;
-    const maxWidth = OUTPUT_WIDTH - 168;
-
-    ctx.font = '700 40px system-ui, -apple-system, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-
-    // Subtle dark backing pill for high contrast over bright bloom
-    const words = caption.split(' ');
-    const lines = [];
-    let currentLine = '';
-
-    for (const word of words) {
-      const testLine = currentLine ? `${currentLine} ${word}` : word;
-      if (ctx.measureText(testLine).width > maxWidth && currentLine) {
-        lines.push(currentLine);
-        currentLine = word;
-      } else {
-        currentLine = testLine;
-      }
-    }
-    if (currentLine) lines.push(currentLine);
-
-    const lineHeight = 52;
-    const totalHeight = lines.length * lineHeight + 28;
-    const boxTop = captionY - totalHeight / 2;
-
-    ctx.fillStyle = 'rgba(5, 5, 7, 0.72)';
-    ctx.fillRect(84, boxTop, maxWidth, totalHeight);
-
-    ctx.fillStyle = BRAND_PALETTE.ivory;
-    lines.forEach((line, i) => {
-      const y = boxTop + 14 + lineHeight * (i + 0.5);
-      ctx.fillText(line, OUTPUT_WIDTH / 2, y);
-    });
-  }
+  // Bottom Anchor Caption (fades and drifts as cues change)
+  drawCaptionLayers(
+    ctx,
+    captions ?? (caption ? [{ text: caption, alpha: 1, lift: 0 }] : []),
+    { color: BRAND_PALETTE.ivory },
+  );
 
   ctx.restore();
 }
@@ -233,7 +204,7 @@ export async function exportStudioMp4({
       drawSafeZoneOverlay(ctx, {
         title: cueSheet.title,
         accent: cueSheet.accent,
-        caption: activeCue ? activeCue.caption : '',
+        captions: timeline.captionsAt(timeSec),
       });
 
       // Awaiting add() respects encoder and writer backpressure.

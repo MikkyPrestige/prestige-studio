@@ -260,7 +260,7 @@ describe("camera transition checks", () => {
     const r = two({ transition: 3.5 }); // cue is 3s long
     expect(has(r.warnings, /3s camera transition is longer than this 3s cue/)).toBe(false); // 3.0 is clamped separately
     const short = check([cue({ start: 0, end: 5 }), cue({ start: 5, end: 6, params: { transition: 2 } })]);
-    expect(has(short.warnings, /2s camera transition is longer than this 1s cue/)).toBe(true);
+    expect(has(short.warnings, /2s camera transition is longer than this 1s cue, so it is shortened to the cue's length/)).toBe(true);
   });
 
   it("does not nag about the sheet default on a short cue", () => {
@@ -280,6 +280,37 @@ describe("camera transition checks", () => {
   it("the first cue is the one that starts first, not the first listed", () => {
     const r = check([cue({ start: 3, end: 6, params: { transition: 1 } }), cue({ start: 0, end: 3 })]);
     expect(has(r.warnings, /first cue/)).toBe(false);
+  });
+});
+
+describe("caption checks", () => {
+  const withCaption = (caption) => check([cue({ start: 0, end: 4, caption })]);
+
+  it("is quiet for ordinary, empty and missing captions", () => {
+    expect(withCaption("Your keys, your rules.").warnings).toEqual([]);
+    expect(withCaption("").warnings).toEqual([]);
+    expect(check([cue({ start: 0, end: 4 })]).warnings).toEqual([]);
+  });
+
+  it("accepts manual line breaks and does not count them against a short caption", () => {
+    expect(withCaption("ONE\nTWO\nTHREE").warnings).toEqual([]);
+  });
+
+  it("warns about a caption that is only whitespace", () => {
+    const r = withCaption("   \n  ");
+    expect(has(r.warnings, /only whitespace, so nothing will show/)).toBe(true);
+    expect(r.ok).toBe(true);
+  });
+
+  it("warns about a caption that will fill more than 3 lines, with the count", () => {
+    const r = withCaption("word ".repeat(40));
+    expect(has(r.warnings, /about 6 lines on screen/)).toBe(true);
+    expect(r.warnings.find((w) => /lines on screen/.test(w.message)).cue).toBe(1);
+    expect(has(withCaption("a\nb\nc\nd").warnings, /about 4 lines/)).toBe(true);
+  });
+
+  it("still rejects a caption that is not a string", () => {
+    expect(has(withCaption(42).errors, /"caption" must be a string/)).toBe(true);
   });
 });
 

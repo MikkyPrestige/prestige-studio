@@ -13,10 +13,12 @@
 // the same camera for the same time.
 
 import { BOUNDARY_EPS, getActiveCue } from "./cues.js";
+import { CAPTION_FADE_SEC, captionText } from "./captions.js";
 import { DEFAULT_CAMERA, PARAM_LIMITS, cuePose } from "./actions.js";
 
 const clamp01 = (k) => Math.max(0, Math.min(1, k));
 const lerp = (a, b, k) => a + (b - a) * k;
+const easeOutCubic = (k) => 1 - Math.pow(1 - k, 3);
 const easeInOutCubic = (k) =>
   k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 
@@ -26,6 +28,7 @@ const isFiniteNumber = (v) => typeof v === "number" && Number.isFinite(v);
 /**
  * Seconds the camera takes to ease into `cue`: params.transition if set, else
  * the sheet's default, else the built-in default. 0 means a hard cut.
+ * (buildTimeline further limits it to the time the cue is on screen.)
  */
 export function resolveTransition(cue, sheetDefault) {
   const L = PARAM_LIMITS.transition;
@@ -88,6 +91,7 @@ export function blendPose(a, b, k) {
  *   segments: { from: number, to: number, cue: object|null }[],
  *   cueAt: (t: number) => object|null,
  *   blendAt: (t: number) => { from: object|null, k: number }|null,
+ *   captionsAt: (t: number) => { text: string, alpha: number, lift: number }[],
  *   cameraAt: (t: number) => { pos: number[], look: number[] },
  * }}
  */
@@ -138,7 +142,10 @@ export function buildTimeline(
     seg.prevCue = i > 0 ? segments[i - 1].cue : null;
     if (seg.cue) {
       seg.enter = held; // null for the first shot: nothing to ease from
-      seg.duration = resolveTransition(seg.cue, defaultTransition);
+      // A transition can't outlast the cue's time on screen. That way the
+      // camera and the fade have always arrived by the time the next cue
+      // takes over, and a short cue never hands over half-faded (a pop).
+      seg.duration = Math.min(resolveTransition(seg.cue, defaultTransition), seg.to - seg.from);
       held = poseInShot(seg, seg.to);
     } else {
       seg.enter = null;
@@ -174,8 +181,47 @@ export function buildTimeline(
       const seg = segmentAt(time);
       if (!seg.cue || !seg.hasPrev || !(seg.duration > 0)) return null;
       const into = Math.min(time, seg.to) - seg.from;
-      if (into >= seg.duration) return null;
+      if (into >= seg.duration - BOUNDARY_EPS) return null;
       return { from: seg.prevCue, k: easeInOutCubic(clamp01(into / seg.duration)) };
+    },
+    /**
+     * The captions to draw at time t: none or one (the layer list has room for
+     * two, but the old caption has gone before the new one appears). `alpha`
+     * is 0..1; `lift` is the vertical drift, -1 (fully up, leaving) .. 0
+     * (resting) .. +1 (fully down, arriving).
+     *
+     * A caption follows the cue on screen. When it changes it fades over
+     * CAPTION_FADE_SEC (less if the transition is shorter; 0 = cut). The first
+     * cue of the clip is shown at once, an identical caption on the next cue
+     * stays put, and a caption leaving into a gap fades out. At the very end
+     * of the clip the last caption is held.
+     */
+    captionsAt(t) {
+      if (!segments.length) return [];
+      const time = Number.isFinite(t) ? Math.max(0, t) : 0;
+      const seg = segmentAt(time);
+      const into = Math.min(time, seg.to) - seg.from;
+      const now = seg.cue ? captionText(seg.cue) : "";
+      const before = seg.hasPrev ? captionText(seg.prevCue) : "";
+      const fade = seg.cue
+        ? Math.min(CAPTION_FADE_SEC, seg.duration)
+        : Math.min(CAPTION_FADE_SEC, seg.to - seg.from, resolveTransition(null, defaultTransition));
+
+      if (seg.hasPrev && before !== now && fade > 0 && into < fade - BOUNDARY_EPS) {
+        // Swapping one caption for another: the old one leaves in the first
+        // half of the window and the new one arrives in the second, so the two
+        // never overprint each other. A caption that only fades in or only
+        // fades out uses the whole window.
+        const x = clamp01(into / fade);
+        const swap = before && now;
+        const out = easeOutCubic(swap ? clamp01(x * 2) : x);
+        const inn = easeOutCubic(swap ? clamp01(x * 2 - 1) : x);
+        const layers = [];
+        if (before) layers.push({ text: before, alpha: 1 - out, lift: 0 - out });
+        if (now) layers.push({ text: now, alpha: inn, lift: 1 - inn });
+        return layers.filter((l) => l.alpha > 0);
+      }
+      return now ? [{ text: now, alpha: 1, lift: 0 }] : [];
     },
     cameraAt(t) {
       if (!segments.length) return clonePose(DEFAULT_CAMERA);

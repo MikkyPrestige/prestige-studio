@@ -19,7 +19,7 @@ All **31 action rigs** (20 motion, 11 LUKSO / Universal Profile) accepted in a c
       "start": 0,
       "end": 4,
       "action": "UP_PROFILE_HUB",
-      "caption": "On-screen caption text",
+      "caption": "On-screen caption text\nsecond line",
       "params": {
         "label": "CUSTOM PRIMARY LABEL",
         "labels": ["NODE A", "NODE B", "NODE C"],
@@ -107,9 +107,18 @@ Each rig has its own camera shot: most use the default front view, while `CARTOG
 
 - Set `"transition"` at the top of the sheet for every cue, or in a cue's `params` to override it. `0` gives a hard cut.
 - The camera sweeps around the subject on an arc instead of cutting a straight line through the middle of the scene, so a swing from one side to the other keeps its distance.
-- It eases from wherever the camera actually was, including mid-move, and holds still through a gap between cues. The first cue has nothing to ease from.
-- The rigs themselves still switch on the cue boundary; only the camera is eased.
-- It is a pure function of time, so scrubbing, preview and export show the same camera.
+- A transition is limited to the time its cue is on screen. A 3 second transition on a 1 second cue becomes 1 second, so the camera and the fade have always arrived by the time the next cue takes over and nothing pops. The editor warns when an explicit `transition` is longer than its cue.
+- The camera holds still through a gap between cues. The first cue has nothing to ease from.
+- It is a pure function of time, so scrubbing, preview and export show the same camera and the same fade.
+
+## Captions
+
+A cue's `caption` is shown while the cue is on screen, in a dark box sized to the text, centred near the bottom, clear of phone UI.
+
+- Use `\n` in the JSON for a manual line break. Lines are trimmed and blank lines dropped; long lines wrap, and a word too long for a line is split.
+- When the caption changes between cues, the old one fades up and out, then the new one rises in, so the two never overprint. The fade lasts up to 0.3 seconds, or the cue's transition if that is shorter. `transition: 0` cuts.
+- A caption that is identical on the next cue stays put, with no flicker. A caption leaving into a gap fades out. The first cue's caption is there from the first frame, and the last caption is held to the end of the clip.
+- The editor warns about a blank caption and about one longer than about 3 lines (an estimate; real wrapping depends on the font).
 
 ## Audio reactivity
 

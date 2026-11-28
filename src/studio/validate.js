@@ -15,6 +15,11 @@ import {
   PARAM_LIMITS,
 } from "./actions.js";
 import { OUTPUT_FPS } from "./stage-constants.js";
+import {
+  CAPTION_SOFT_MAX_LINES,
+  captionText,
+  estimateCaptionLines,
+} from "./captions.js";
 
 const EPS = 1e-6;
 const FRAME_SEC = 1 / OUTPUT_FPS;
@@ -233,6 +238,14 @@ export function validateCueSheet(input) {
     // caption
     if (raw.caption !== undefined && typeof raw.caption !== "string") {
       E("caption", '"caption" must be a string.');
+    } else if (typeof raw.caption === "string" && raw.caption !== "") {
+      const text = captionText({ caption: raw.caption });
+      const lines = estimateCaptionLines(text);
+      if (!text) {
+        W("caption", "The caption is only whitespace, so nothing will show.");
+      } else if (lines > CAPTION_SOFT_MAX_LINES) {
+        W("caption", `The caption is long (about ${lines} lines on screen). More than ${CAPTION_SOFT_MAX_LINES} lines will crowd the frame; shorten it or split it across cues.`);
+      }
     }
 
     // params
@@ -284,8 +297,8 @@ export function validateCueSheet(input) {
     }
   }
 
-  // Camera transitions. Only an explicit params.transition is judged; the
-  // sheet default quietly gets shorter on a short cue.
+  // Transitions. Only an explicit params.transition is judged; the sheet
+  // default quietly gets shorter on a short cue, as an explicit one does.
   const firstCue = [...cues].sort((a, b) => a.start - b.start)[0];
   for (const c of cues) {
     const t = c.params.transition;
@@ -293,7 +306,7 @@ export function validateCueSheet(input) {
     if (c === firstCue) {
       timelineLevel(c.n, c.action, "params.transition", "Has no effect on the first cue: there is no earlier shot to ease or fade from.");
     } else if (t > c.end - c.start + EPS) {
-      timelineLevel(c.n, c.action, "params.transition", `The ${fmt(t)} camera transition is longer than this ${fmt(c.end - c.start)} cue, so the move and fade are still running when the next cue starts.`);
+      timelineLevel(c.n, c.action, "params.transition", `The ${fmt(t)} camera transition is longer than this ${fmt(c.end - c.start)} cue, so it is shortened to the cue's length.`);
     }
   }
 
