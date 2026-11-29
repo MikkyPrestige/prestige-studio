@@ -11,6 +11,7 @@ A browser-based, deterministic 3D motion graphics and cue engine built with Vite
 - **Per-Cue Tuning:** `params.speed`, `params.scale`, `params.intensity` and `params.react` work on every rig.
 - **Cue Transitions:** Cues no longer cut. The camera eases between shots (slow in, slow out, along an arc around the subject) while the previous rig crossfades into the next. Set `transition` (seconds) for the whole sheet or per cue in `params`; `0` is a hard cut, and a transition never outlasts its cue. Frame-exact and identical in preview and export.
 - **Live Cue-Sheet Checks:** The editor validates as you type and lists problems under it. Errors (bad JSON with a line number, unknown action with a "did you mean", `start` not before `end`, wrong types) block Apply. Warnings (overlaps, gaps where the stage is empty, cues cut off by `duration`, clamped or useless params, misspelled `shape`) still apply. Cue times are half-open (`start` up to, not including, `end`), so back-to-back cues switch on exactly the right frame.
+- **Templates & Saved Sheets:** Start from one of 7 templates (each built from real rigs and validated with no warnings), then save your own sheets in the browser (My sheets: open, duplicate, rename, export, delete; Ctrl/Cmd+S saves). What is in the editor is autosaved and comes back after a reload. Replacing the editor text keeps a one-level Undo and stashes any unsaved work under "Recovered" (newest 5 kept). Export one sheet or all of them as `.cuesheet.json` and import them on another machine; a bare cue sheet imports too. Sheets live in this browser only (and are lost if site data is cleared), so export what matters. The voiceover is not saved with a sheet; load it again.
 - **Audio-Reactive Visuals:** Load a voiceover or track and the glow and rig motion follow its loudness; `WAVEFORM_PULSE` draws it as real bars. The same loudness envelope drives the preview and the export, so they match. Set `params.react` to `0` to turn it off for a cue.
 - **Voiceover Preview Sync:** Load local audio tracks (`.mp3`, `.wav`, `.m4a`, `.ogg`) to lock timeline playback and captions directly to `audio.currentTime` while keeping MP4 frame export strictly deterministic.
 
@@ -37,6 +38,8 @@ prestige-studio/
 │   │   ├── audioSync.js    # HTML5 Audio wrapper and clock synchronization
 │   │   ├── exporter.js     # Deterministic 1080x1920 @ 30fps MP4 encoder
 │   │   ├── schema.js       # Cue sheet loading + defaults, palette
+│   │   ├── library.js      # Saved sheets, autosaved draft, import/export (pure; storage is injected)
+│   │   ├── templates.js    # Starter cue sheets, all validated by tests
 │   │   ├── validate.js     # Pure cue-sheet validator: errors, warnings, suggestions
 │   │   ├── timeline.js     # Camera timeline: eases between cues' shots, pure in time
 │   │   ├── cues.js         # Pure cue maths: progress, active cue (half-open intervals)
@@ -44,6 +47,8 @@ prestige-studio/
 │   │   ├── stage.js        # Three.js scene, lighting, camera, and post-processing
 │   │   ├── stage-constants.js  # Output size and fps, importable without Three.js
 │   │   └── studioAudio.js  # Transport & export state controller for audio sync
+│   ├── ui/
+│   │   └── sheet-library.js  # Sheet bar, templates / My sheets dialogs, undo, draft restore
 │   ├── main.js             # Studio entry point, transport controls, and cue editor
 │   └── style.css           # Studio layout and 9:16 safe-zone overlay styling
 ├── index.html

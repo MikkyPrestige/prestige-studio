@@ -6,6 +6,7 @@ import { CAPTION_LIFT_EM } from "./studio/captions.js";
 import { formatProblem } from "./studio/validate.js";
 import { PrestigeStage } from "./studio/stage.js";
 import { StudioAudioController } from "./studio/studioAudio.js";
+import { createSheetUI } from "./ui/sheet-library.js";
 import { decodeAudioFile, computeEnergyEnvelope } from "./studio/audioEnergy.js";
 
 const viewportEl = document.getElementById("stage-viewport");
@@ -235,7 +236,9 @@ cueEditorEl.addEventListener("input", () => {
   }, 250);
 });
 
-btnApplyCuesEl.addEventListener("click", () => {
+// Validates the editor text and, if it can be used, puts it on the stage.
+// Returns true when it was applied.
+function applyCueEditor() {
   clearTimeout(validateTimer);
   const result = loadCueSheet(cueEditorEl.value);
   renderProblems(result);
@@ -245,7 +248,7 @@ btnApplyCuesEl.addEventListener("click", () => {
       `Cue sheet not applied: ${plural(result.errors.length, "error")}. Details are listed under the editor.`,
       true,
     );
-    return;
+    return false;
   }
 
   pausePlayback();
@@ -259,7 +262,20 @@ btnApplyCuesEl.addEventListener("click", () => {
   setStatus(
     `Applied cue sheet "${cueSheet.title}" (${cueSheet.duration}s, ${plural(cueSheet.cues.length, "cue")}).${warn}${audioFitNote()}`,
   );
+  return true;
+}
+
+btnApplyCuesEl.addEventListener("click", applyCueEditor);
+
+// Templates, saved sheets and the autosaved draft. Restores last session's
+// editor text (and applies it) if there is one.
+const sheetUI = createSheetUI({
+  editor: cueEditorEl,
+  bar: document.getElementById("sheet-bar"),
+  apply: applyCueEditor,
+  setStatus,
 });
+sheetUI.restore();
 
 btnCancelEl.addEventListener("click", () => {
   if (exportAbort) {
