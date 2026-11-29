@@ -1,0 +1,69 @@
+// Every rig module, in order. A module is one file that holds a rig's scene
+// builder(s) (`parts`) and the registry entries that drive them (`entries`).
+//
+// ORDER MATTERS. Parts are built in this order, and object creation order breaks
+// render ties, so reordering existing modules can change pixels. Add new rigs
+// at the end of their section. The same order is used for the generated docs.
+
+import * as monolith from "./motion/monolith.js";
+import * as cartography from "./motion/cartography.js";
+import * as nodeNetwork from "./motion/node-network.js";
+import * as vault from "./motion/vault.js";
+import * as prism from "./motion/prism.js";
+import * as scan from "./motion/scan.js";
+import * as converge from "./motion/converge.js";
+import * as waveform from "./motion/waveform.js";
+import * as helix from "./motion/helix.js";
+import * as atom from "./motion/atom.js";
+import * as tunnel from "./motion/tunnel.js";
+import * as matrix from "./motion/matrix.js";
+import * as crown from "./motion/crown.js";
+import * as scatter from "./motion/scatter.js";
+import * as ringsAscend from "./motion/rings-ascend.js";
+import * as pendulum from "./motion/pendulum.js";
+import * as ripple from "./motion/ripple.js";
+import * as luksoNetwork from "./lukso/lukso-network.js";
+import * as upProfileHub from "./lukso/up-profile-hub.js";
+import * as keyManagerGate from "./lukso/key-manager-gate.js";
+import * as permissionMatrix from "./lukso/permission-matrix.js";
+import * as lsp9VaultSplit from "./lukso/lsp9-vault-split.js";
+import * as multicallBatch from "./lukso/multicall-batch.js";
+import * as relayGasless from "./lukso/relay-gasless.js";
+import * as assetReceiveFlow from "./lukso/asset-receive-flow.js";
+import * as socialGraphLink from "./lukso/social-graph-link.js";
+import * as seedVsUpCompare from "./lukso/seed-vs-up-compare.js";
+import * as onchainRegistry from "./lukso/onchain-registry.js";
+
+export const RIG_MODULES = [
+  monolith,
+  cartography,
+  nodeNetwork,
+  vault,
+  prism,
+  scan,
+  converge,
+  waveform,
+  helix,
+  atom,
+  tunnel,
+  matrix,
+  crown,
+  scatter,
+  ringsAscend,
+  pendulum,
+  ripple,
+  luksoNetwork,
+  upProfileHub,
+  keyManagerGate,
+  permissionMatrix,
+  lsp9VaultSplit,
+  multicallBatch,
+  relayGasless,
+  assetReceiveFlow,
+  socialGraphLink,
+  seedVsUpCompare,
+  onchainRegistry,
+];
+
+// Construction order for ActionRig: every part of every module.
+export const PARTS = RIG_MODULES.flatMap((m) => m.parts);

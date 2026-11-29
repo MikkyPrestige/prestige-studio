@@ -514,8 +514,10 @@ describe("validator stays in sync with the renderer", () => {
     // Every file that can read a cue's params: the whole rigs/ folder (so a new
     // rig file is covered automatically), plus the stage and the timeline.
     const rigsDir = new URL("../src/studio/rigs/", import.meta.url);
-    const rigFiles = readdirSync(rigsDir).filter((f) => f.endsWith(".js")).map((f) => new URL(f, rigsDir));
-    expect(rigFiles.length).toBeGreaterThan(8);
+    const rigFiles = readdirSync(rigsDir, { recursive: true })
+      .filter((f) => f.endsWith(".js"))
+      .map((f) => new URL(f, rigsDir));
+    expect(rigFiles.length).toBeGreaterThan(30); // infrastructure + one file per rig
     const sources = [
       ...rigFiles,
       new URL("../src/studio/stage.js", import.meta.url),

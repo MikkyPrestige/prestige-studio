@@ -1,8 +1,11 @@
-import { LUKSO_ENTRIES } from "./entries-lukso.js";
-import { MOTION_ENTRIES } from "./entries-motion.js";
+import { RIG_MODULES } from "./modules.js";
 
 /**
  * ACTION_REGISTRY is the single source of truth for cue actions.
+ *
+ * Entries live next to the scene builders they drive, in src/studio/rigs/motion/
+ * and src/studio/rigs/lukso/, and are collected here in the order set by
+ * modules.js.
  *
  * - schema.js derives VALID_ACTIONS from its keys.
  * - scripts/gen-rigs-doc.mjs generates rigs_and_shapes_reference.md from it.
@@ -26,9 +29,12 @@ import { MOTION_ENTRIES } from "./entries-motion.js";
  *              energy   current audio loudness 0..1 (0 when no audio or react=0)
  *              energyAt (seconds) => 0..1, or null when there is no audio
  */
-export const ACTION_REGISTRY = {
-  ...MOTION_ENTRIES,
-  ...LUKSO_ENTRIES,
-};
+export const ACTION_REGISTRY = {};
+for (const mod of RIG_MODULES) {
+  for (const [id, entry] of Object.entries(mod.entries)) {
+    if (Object.hasOwn(ACTION_REGISTRY, id)) throw new Error(`Duplicate rig id "${id}"`);
+    ACTION_REGISTRY[id] = entry;
+  }
+}
 
 export const ACTION_IDS = Object.keys(ACTION_REGISTRY);

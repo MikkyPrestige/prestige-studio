@@ -25,14 +25,13 @@ prestige-studio/
 │   ├── assets/             # Brand mark (p-logo.jpg)
 │   ├── studio/
 │   │   ├── actions.js      # Public face of the rig system (re-exports ./rigs/)
-│   │   ├── rigs/           # The rigs: registry, entries, scene parts, ActionRig, camera shots
-│   │   │   ├── registry.js         # ACTION_REGISTRY, the single source of truth
-│   │   │   ├── entries-motion.js   # Registry entries: 20 motion rigs, as pure (cue, progress, time) functions
-│   │   │   ├── entries-lukso.js    # Registry entries: 11 LUKSO / Universal Profile rigs
-│   │   │   ├── parts-motion.js     # Scene builders for the motion rigs
-│   │   │   ├── parts-lukso.js      # Scene builders for the LUKSO rigs
-│   │   │   ├── rig.js              # ActionRig: shared stage, materials, badges, applyCue()
-│   │   │   ├── camera.js           # Each rig's camera shot
+│   │   ├── rigs/           # The rigs, one file each, plus the shared stage
+│   │   │   ├── motion/     # 17 files: scene builder + registry entries per rig (20 motion rigs)
+│   │   │   ├── lukso/      # 11 files, same pattern (11 LUKSO / Universal Profile rigs)
+│   │   │   ├── modules.js  # The ordered list of rig files (order = construction order)
+│   │   │   ├── registry.js # ACTION_REGISTRY, collected from the rig files
+│   │   │   ├── rig.js      # ActionRig: shared stage, materials, badges, applyCue()
+│   │   │   ├── camera.js   # Each rig's camera shot
 │   │   │   └── limits.js, shapes.js, badge.js, easing.js
 │   │   ├── audioEnergy.js  # Audio decode + deterministic loudness envelope
 │   │   ├── audioSync.js    # HTML5 Audio wrapper and clock synchronization
@@ -64,9 +63,14 @@ npm run docs:rigs:check   # fail if out of date (for CI)
 
 ## Adding a rig
 
-1. Add a `buildYourRig(rig)` function to `src/studio/rigs/parts-motion.js` (or `parts-lukso.js`) and list it, with its group name, in that file's `MOTION_PARTS` / `LUKSO_PARTS` array. Add it at the end: construction order affects rendering ties.
-2. Add an entry to `MOTION_ENTRIES` in `entries-motion.js` (or `LUKSO_ENTRIES` in `entries-lukso.js`) with the fields (`category`, `summary`, `params`, `update`, and `camera` if the rig has its own shot; never move the camera from `update`). If the rig reads `params.shape` or `params.count`, list them in `keys`. Valid actions, the editor's validation and the docs follow automatically, and a test fails if `keys` or a new param key falls out of step with what `update()` reads.
-3. Run `npm run docs:rigs`.
+A rig is one file: `src/studio/rigs/motion/your-rig.js` (or `lukso/`).
+
+1. Write `buildYourRig(rig)`, which creates the meshes and stores what `update` will drive, and list it in `export const parts = [{ name, group, build }]`.
+2. Write its registry entry in `export const entries = { YOUR_RIG: { category, summary, params, update } }`. Add `camera` if the rig has its own shot (never move the camera from `update`). If it reads `params.shape` or `params.count`, list them in `keys`.
+3. Add the file to the end of the list in `src/studio/rigs/modules.js`. Order matters: parts are built in that order and object creation order breaks render ties.
+4. Run `npm run docs:rigs`.
+
+Valid actions, the editor's validation and the docs follow automatically. Tests fail if `keys` or a new param key falls out of step with what `update()` reads, if a rig id or group is duplicated, if a file is missing from `modules.js`, or if a rig reads a mesh it did not build (rigs must not depend on each other's meshes).
 
 Keep `update` a pure function of `(u, t, local, params)`. Never accumulate state across frames (`rotation += x`), or exports will no longer match the preview.
 

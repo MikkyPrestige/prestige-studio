@@ -3,17 +3,13 @@ import { createBadge } from "./badge.js";
 import { poseFor } from "./camera.js";
 import { PARAM_LIMITS, clampParam, clampRange } from "./limits.js";
 import { ACTION_REGISTRY } from "./registry.js";
-import { LUKSO_PARTS } from "./parts-lukso.js";
-import { MOTION_PARTS } from "./parts-motion.js";
-
-// Construction order matters (see parts-motion.js): motion parts, then LUKSO.
-const PARTS = [...MOTION_PARTS, ...LUKSO_PARTS];
+import { PARTS } from "./modules.js";
 
 /**
  * The shared stage for every rig: one scene root, the shared materials, the
- * text badges, and applyCue(). The meshes themselves are built by the parts
- * (parts-motion.js, parts-lukso.js) and driven by the registry entries
- * (entries-motion.js, entries-lukso.js).
+ * text badges, and applyCue(). The meshes themselves are built by each rig
+ * module's `parts` (src/studio/rigs/motion, src/studio/rigs/lukso) and driven
+ * by that module's registry `entries`; modules.js lists them in order.
  */
 export class ActionRig {
   constructor(scene, accentColor) {

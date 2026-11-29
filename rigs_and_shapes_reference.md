@@ -66,12 +66,12 @@ Text is uppercased automatically.
 | `CARTOGRAPHY_TRACE` | Grid floor with a glowing route that traces forward while the camera drifts. | none |
 | `NODE_IGNITE` | Five nodes ignite one emissive burst at a time. | shape: octahedron \| cube \| sphere \| icosahedron \| pyramid (default octahedron)<br>intensity: also scales node emission (default 1) |
 | `SIGNAL_ARC` | Pulses travel along curved arcs between the five nodes. | shape: octahedron \| cube \| sphere \| icosahedron \| pyramid (default octahedron) |
+| `CAMERA_ORBIT_PUSH` | Node network seen through a camera that orbits and pushes in. | none |
 | `VAULT_LOCK` | Icosahedron core while two rings rotate into a locked alignment. | none |
+| `HOLD_RESOLVE` | Vault settles to a near-still hold while the camera eases back. | none |
 | `PRISM_SPLIT` | Six prism blocks fan out from the center into a rotating ring. | none |
 | `CHAMBER_SCAN` | Wireframe chamber around an octahedron with a scan plane sweeping up. | none |
 | `GRAVITY_CONVERGE` | Fourteen tetrahedron shards are pulled inward to a tight core. | none |
-| `CAMERA_ORBIT_PUSH` | Node network seen through a camera that orbits and pushes in. | none |
-| `HOLD_RESOLVE` | Vault settles to a near-still hold while the camera eases back. | none |
 | `WAVEFORM_PULSE` | Thirteen bars. With a voiceover or track loaded they show its real loudness, rippling outward from the center; without audio (or with react 0) they run a synthetic wave. | none |
 | `HELIX_SPIRAL` | Double-helix of octahedra spiralling upward. | none |
 | `ORBITAL_ATOM` | Pulsing core with three tilted electron orbits. | none |

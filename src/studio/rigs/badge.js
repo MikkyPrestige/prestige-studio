@@ -70,3 +70,8 @@ export function createBadge(text, accentHex = "#FF2975", variant = "primary") {
   badge.redraw();
   return badge;
 }
+
+// Appended to the generated docs for every rig that draws badges. `label`
+// replaces the primary badge and `labels[i]` replaces the i-th secondary badge,
+// in the order listed in each rig's row.
+export const BADGE_NOTE = "label, labels";
