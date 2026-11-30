@@ -191,7 +191,13 @@ audioInputEl.addEventListener("change", async (e) => {
   } catch (err) {
     if (loadId !== audioLoadId) return;
     // Playback still works; only reactivity and export audio are unavailable.
-    setStatus(`Could not analyse ${file.name}: ${err.message}`, true);
+    const ext = (file.name.match(/\.([a-z0-9]+)$/i)?.[1] || "unknown").toUpperCase();
+    setStatus(
+      `Could not read audio from ${file.name} (${ext}${file.type ? `, ${file.type}` : ""}): ${err?.message || "this browser could not decode it"}. ` +
+        "It may still play in the preview, but it will not drive the visuals or be added to the MP4. " +
+        "Try converting it to MP3, WAV or M4A.",
+      true,
+    );
   }
 });
 
