@@ -17,6 +17,7 @@ import {
 import { OUTPUT_FPS } from "./stage-constants.js";
 import {
   CAPTION_SOFT_MAX_LINES,
+  CAPTION_Y_PERCENT,
   captionText,
   estimateCaptionLines,
 } from "./captions.js";
@@ -25,7 +26,7 @@ const EPS = 1e-6;
 const FRAME_SEC = 1 / OUTPUT_FPS;
 const LONG_CLIP_SEC = 180;
 
-const TOP_LEVEL_KEYS = ["title", "accent", "duration", "transition", "cues"];
+const TOP_LEVEL_KEYS = ["title", "accent", "duration", "transition", "captionY", "cues"];
 const CUE_KEYS = ["start", "end", "action", "caption", "params"];
 const SHARED_PARAM_KEYS = Object.keys(PARAM_LIMITS);
 const LABEL_KEYS = ["label", "labels"];
@@ -171,6 +172,20 @@ export function validateCueSheet(input) {
       sheetTransition = data.transition;
       if (data.transition < L.min || data.transition > L.max) {
         add("warning", null, null, "transition", `"transition" should be between ${L.min} and ${L.max} seconds; ${data.transition} is clamped.`);
+      }
+    }
+  }
+  let sheetCaptionY;
+  if (data.captionY !== undefined) {
+    const L = CAPTION_Y_PERCENT;
+    if (!isNumber(data.captionY)) {
+      add("error", null, null, "captionY", '"captionY" must be a number: the caption\'s height as a percentage of the frame, 0 = top.');
+    } else {
+      sheetCaptionY = data.captionY;
+      if (data.captionY < L.min || data.captionY > L.max) {
+        add("warning", null, null, "captionY", `"captionY" should be between ${L.min} and ${L.max}; ${data.captionY} is clamped.`);
+      } else if (data.captionY > L.safeMax) {
+        add("warning", null, null, "captionY", `A "captionY" over ${L.safeMax} (that far down the frame) may be hidden behind the buttons and text that Shorts, Reels and TikTok draw over the bottom of the video.`);
       }
     }
   }
@@ -349,6 +364,7 @@ export function validateCueSheet(input) {
     accent: data.accent,
     duration,
     transition: sheetTransition,
+    captionY: sheetCaptionY,
     cues: cues.map(({ start, end, action, caption, params }) => ({
       start, end, action, caption, params,
     })),

@@ -16,7 +16,7 @@ import { BRAND_PALETTE } from './schema.js';
 // Draws the fixed 9:16 PRESTIGE Safe-Zone Wrapper onto a 1080x1920 2D context
 // `captions` are the layers from timeline.captionsAt; a plain `caption` string
 // is still accepted and drawn at full opacity.
-export function drawSafeZoneOverlay(ctx, { title, accent, caption, captions }) {
+export function drawSafeZoneOverlay(ctx, { title, accent, caption, captions, captionY = null }) {
   ctx.save();
 
   // Top Header (Y: ~160px)
@@ -44,7 +44,7 @@ export function drawSafeZoneOverlay(ctx, { title, accent, caption, captions }) {
   drawCaptionLayers(
     ctx,
     captions ?? (caption ? [{ text: caption, alpha: 1, lift: 0 }] : []),
-    { color: BRAND_PALETTE.ivory },
+    { color: BRAND_PALETTE.ivory, centerYPercent: captionY },
   );
 
   ctx.restore();
@@ -205,6 +205,7 @@ export async function exportStudioMp4({
         title: cueSheet.title,
         accent: cueSheet.accent,
         captions: timeline.captionsAt(timeSec),
+        captionY: cueSheet.captionY,
       });
 
       // Awaiting add() respects encoder and writer backpressure.

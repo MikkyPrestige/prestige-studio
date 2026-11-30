@@ -101,7 +101,7 @@ body {
 
 .caption-box {
   position: absolute;
-  top: 79.16%; /* ~1520 / 1920 */
+  top: 83.33%; /* ~1600 / 1920; main.js overrides it per sheet (captionY) */
   left: 7.77%;
   right: 7.77%;
   transform: translateY(-50%);

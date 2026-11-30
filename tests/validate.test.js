@@ -231,6 +231,28 @@ describe("param checks", () => {
   });
 });
 
+describe("captionY", () => {
+  const withY = (captionY) => check([cue({ start: 0, end: 3 })], { captionY });
+  it("accepts a sensible height and carries it through", () => {
+    const r = withY(75);
+    expect(r.errors).toEqual([]);
+    expect(r.warnings).toEqual([]);
+    expect(r.sheet.captionY).toBe(75);
+  });
+  it("is optional", () => {
+    expect(check([cue({ start: 0, end: 3 })]).sheet.captionY).toBeUndefined();
+  });
+  it("must be a number", () => {
+    expect(has(withY("low").errors, /"captionY" must be a number/)).toBe(true);
+  });
+  it("warns when out of range (clamped) or low enough to hit the app's buttons", () => {
+    expect(has(withY(20).warnings, /between 50 and 92; 20 is clamped/)).toBe(true);
+    expect(has(withY(97).warnings, /between 50 and 92; 97 is clamped/)).toBe(true);
+    expect(has(withY(90).warnings, /may be hidden behind/)).toBe(true);
+    expect(withY(86).warnings).toEqual([]);
+  });
+});
+
 describe("camera transition checks", () => {
   const two = (params, extra) =>
     check([cue({ start: 0, end: 3 }), cue({ start: 3, end: 6, params })], extra);

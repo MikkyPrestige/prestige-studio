@@ -11,9 +11,23 @@ export const CAPTION_FADE_SEC = 0.3;
 // and an incoming caption move apart instead of overprinting each other.
 export const CAPTION_LIFT_EM = 0.5;
 
+// Where the caption sits, as a percentage of the frame height (0 = top).
+// A sheet can override it with "captionY". Shorts, Reels and TikTok cover the
+// bottom of the frame with their own buttons and text, so lower than `safeMax`
+// risks the caption being hidden behind them.
+export const CAPTION_Y_PERCENT = { default: 83.33, min: 50, max: 92, safeMax: 86 };
+
+/** The caption's vertical centre in percent, from a sheet's captionY (or the default). */
+export function resolveCaptionY(value) {
+  const L = CAPTION_Y_PERCENT;
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.min(L.max, Math.max(L.min, value))
+    : L.default;
+}
+
 // Layout in output pixels (1080 x 1920). The preview mirrors it in CSS.
 export const CAPTION_STYLE = {
-  centerY: 1520, // clear of mobile UI overlays
+  centerY: Math.round((1920 * CAPTION_Y_PERCENT.default) / 100), // 1600; see CAPTION_Y_PERCENT
   fontSize: 40,
   lineHeight: 52,
   marginX: 84,
@@ -87,8 +101,9 @@ export function wrapCaption(text, measure, maxWidth) {
  * canvas: a dark box sized to the text, centred, with each layer's own
  * opacity and vertical drift. Leaves the context's state as it found it.
  */
-export function drawCaptionLayers(ctx, layers, { color = "#F4F1EA" } = {}) {
+export function drawCaptionLayers(ctx, layers, { color = "#F4F1EA", centerYPercent = null } = {}) {
   const S = CAPTION_STYLE;
+  const baseY = centerYPercent === null ? S.centerY : (1920 * resolveCaptionY(centerYPercent)) / 100;
   const maxBox = OUTPUT_WIDTH - S.marginX * 2;
   for (const layer of layers || []) {
     const alpha = Math.max(0, Math.min(1, layer.alpha));
@@ -105,7 +120,7 @@ export function drawCaptionLayers(ctx, layers, { color = "#F4F1EA" } = {}) {
     const widest = lines.reduce((m, line) => Math.max(m, measure(line)), 0);
     const boxW = Math.min(maxBox, Math.ceil(widest) + S.padX * 2);
     const boxH = lines.length * S.lineHeight + S.padY * 2;
-    const centerY = S.centerY + layer.lift * S.fontSize * CAPTION_LIFT_EM;
+    const centerY = baseY + layer.lift * S.fontSize * CAPTION_LIFT_EM;
     const top = centerY - boxH / 2;
 
     ctx.fillStyle = "rgba(5, 5, 7, 0.72)";

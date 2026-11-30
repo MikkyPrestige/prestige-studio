@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   CAPTION_LIFT_EM,
   CAPTION_STYLE,
+  CAPTION_Y_PERCENT,
+  resolveCaptionY,
   captionText,
   drawCaptionLayers,
   estimateCaptionLines,
@@ -142,5 +144,25 @@ describe("drawCaptionLayers", () => {
     drawCaptionLayers(ctx, [{ text: "HI", alpha: 7, lift: 0 }], { color: "#123456" });
     expect(ctx.calls[0].alpha).toBe(1);
     expect(ctx.calls.find((c) => c.op === "text").fill).toBe("#123456");
+  });
+});
+
+describe("caption height", () => {
+  it("defaults to 83.33% of the frame (1600 px), lower than before", () => {
+    expect(CAPTION_STYLE.centerY).toBe(1600);
+    expect(resolveCaptionY(undefined)).toBe(CAPTION_Y_PERCENT.default);
+  });
+  it("resolveCaptionY clamps and ignores non-numbers", () => {
+    expect(resolveCaptionY(70)).toBe(70);
+    expect(resolveCaptionY(10)).toBe(CAPTION_Y_PERCENT.min);
+    expect(resolveCaptionY(99)).toBe(CAPTION_Y_PERCENT.max);
+    expect(resolveCaptionY("80")).toBe(CAPTION_Y_PERCENT.default);
+    expect(resolveCaptionY(NaN)).toBe(CAPTION_Y_PERCENT.default);
+  });
+  it("drawCaptionLayers puts the box at a sheet's captionY", () => {
+    const ctx = fakeCtx();
+    drawCaptionLayers(ctx, [{ text: "HELLO", alpha: 1, lift: 0 }], { centerYPercent: 70 });
+    const [, y, , h] = ctx.calls[0].a;
+    expect(y + h / 2).toBeCloseTo(1920 * 0.7, 9);
   });
 });

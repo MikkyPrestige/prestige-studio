@@ -2,7 +2,7 @@ import "./style.css";
 import pLogoUrl from "./assets/p-logo.jpg";
 import { DEFAULT_CUE_SHEET, loadCueSheet } from "./studio/schema.js";
 import { buildTimeline } from "./studio/timeline.js";
-import { CAPTION_LIFT_EM } from "./studio/captions.js";
+import { CAPTION_LIFT_EM, resolveCaptionY } from "./studio/captions.js";
 import { formatProblem } from "./studio/validate.js";
 import { PrestigeStage } from "./studio/stage.js";
 import { StudioAudioController } from "./studio/studioAudio.js";
@@ -82,6 +82,7 @@ function syncOverlay(t) {
     if (!layer) return;
     const text = box.firstElementChild;
     if (text.textContent !== layer.text) text.textContent = layer.text;
+    box.style.top = `${resolveCaptionY(cueSheet.captionY)}%`;
     box.style.opacity = String(layer.alpha);
     box.style.transform = `translateY(calc(-50% + ${(layer.lift * CAPTION_LIFT_EM).toFixed(3)}em))`;
   });
