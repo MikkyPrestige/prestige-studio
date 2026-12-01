@@ -8,6 +8,7 @@ import { PrestigeStage } from "./studio/stage.js";
 import { StudioAudioController } from "./studio/studioAudio.js";
 import { createSheetUI } from "./ui/sheet-library.js";
 import { createCueStrip } from "./ui/cue-strip.js";
+import { applyEdits } from "./studio/cueDrag.js";
 import { createVoiceoverTiming } from "./ui/voiceover-timing.js";
 import { btn } from "./ui/dom.js";
 import { createRecorderDialog } from "./ui/recorder-dialog.js";
@@ -164,6 +165,25 @@ const cueStrip = createCueStrip({
     pausePlayback();
     audioCtrl.seek(t);
     renderFrameAt(t);
+  },
+  getTime: () => currentTime,
+  // Dragging a cue edge writes the new times into the editor text.
+  onEdit(edits, expect) {
+    const text = applyEdits(cueEditorEl.value, edits, expect);
+    if (!text) {
+      setStatus("Could not change the times. The editor text no longer matches the timeline. Apply it first.", true);
+      return;
+    }
+    const keep = currentTime;
+    const ok = sheetUI.editText(text);
+    if (ok) {
+      // Applying a sheet rewinds to 0; stay where the person was.
+      audioCtrl.seek(keep);
+      renderFrameAt(keep);
+      setStatus(edits.length > 1 ? "Moved the cut between two cues." : `Cue ${edits[0].index + 1} is now ${edits[0].start.toFixed(2)}s to ${edits[0].end.toFixed(2)}s.`);
+    } else {
+      setStatus("Those times were not accepted by the validator. See the errors under the editor.", true);
+    }
   },
 });
 cueStrip.update(cueSheet, timeline);

@@ -93,6 +93,18 @@ export function createSheetUI({ editor, bar, apply, setStatus, storage }) {
     return applied;
   }
 
+  // A small edit to the same sheet (a dragged cue edge): no "Recovered" copy is
+  // stashed, and one step of undo is kept.
+  function editText(text, message) {
+    undoState = { text: editor.value, ...current };
+    editor.value = text;
+    flushDraft();
+    const applied = apply();
+    refreshBar();
+    if (applied && message) setStatus(message);
+    return applied;
+  }
+
   function undo() {
     if (!undoState) return;
     const prev = undoState;
@@ -320,5 +332,5 @@ export function createSheetUI({ editor, bar, apply, setStatus, storage }) {
     return replaceEditor(text, { id: current.id, name: current.name, savedText: current.savedText }, message);
   }
 
-  return { restore, replaceText, lib, persistent, save, openTemplates, openLibrary, get current() { return { ...current, dirty: isDirty() }; } };
+  return { restore, replaceText, editText, lib, persistent, save, openTemplates, openLibrary, get current() { return { ...current, dirty: isDirty() }; } };
 }
