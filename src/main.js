@@ -12,6 +12,7 @@ import { createVoiceoverTiming } from "./ui/voiceover-timing.js";
 import { btn } from "./ui/dom.js";
 import { createRecorderDialog } from "./ui/recorder-dialog.js";
 import { createTranscribeDialog } from "./ui/transcribe-dialog.js";
+import { createBatchDialog } from "./ui/batch-dialog.js";
 import { decodeAudioFile, computeEnergyEnvelope } from "./studio/audioEnergy.js";
 
 const viewportEl = document.getElementById("stage-viewport");
@@ -336,6 +337,46 @@ sheetBarEl.insertBefore(
 );
 sheetBarEl.insertBefore(
   btn("Time to voiceover", () => voiceoverTiming.open(), "secondary small"),
+  sheetBarEl.querySelector(".sheet-label"),
+);
+
+// Batch export: renders several saved sheets in a row. Each sheet brings its own
+// accent; the preview's accent and frame are restored afterwards.
+let batchRunning = false;
+const batchDialog = createBatchDialog({
+  listSheets: () => sheetUI.lib.list(),
+  getSheet: (id) => sheetUI.lib.get(id),
+  parse: loadCueSheet,
+  getVoiceover: () => (audioBuffer ? { name: audioCtrl.getFileName() } : null),
+  begin: () => {
+    pausePlayback();
+    audioCtrl.beforeExport();
+    batchRunning = true;
+    btnExportEl.disabled = true;
+    btnApplyCuesEl.disabled = true;
+  },
+  end: () => {
+    batchRunning = false;
+    audioCtrl.afterExport();
+    renderFrameAt(currentTime);
+    btnExportEl.disabled = false;
+    btnApplyCuesEl.disabled = false;
+  },
+  exportSheet: async (sheet, { signal, onProgress, withAudio }) => {
+    const { exportStudioMp4 } = await import("./studio/exporter.js");
+    stage.setAccentColor(sheet.accent);
+    return exportStudioMp4({
+      stage,
+      cueSheet: sheet,
+      audioBuffer: withAudio ? audioBuffer : null,
+      audio: withAudio ? audioEnv : null,
+      signal,
+      onProgress,
+    });
+  },
+});
+sheetBarEl.insertBefore(
+  btn("Batch export", () => { if (!exportAbort && !batchRunning) batchDialog.open(); }, "secondary small"),
   sheetBarEl.querySelector(".sheet-label"),
 );
 sheetUI.restore();
