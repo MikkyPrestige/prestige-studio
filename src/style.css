@@ -546,3 +546,117 @@ h1 {
   color: var(--muted);
   font-size: 13px;
 }
+
+/* ---- cue strip under the stage ---- */
+.cue-strip {
+  width: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.strip-ruler {
+  position: relative;
+  height: 16px;
+  font-size: 10px;
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.strip-tick {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.strip-tick:first-child {
+  transform: none;
+}
+
+.strip-tick.end {
+  transform: translateX(-100%);
+}
+
+.strip-track {
+  position: relative;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  touch-action: pan-y;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.cue-block {
+  position: absolute;
+  height: 22px;
+  min-width: 3px;
+  padding: 0 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+  background: #2a1520;
+  color: var(--ivory);
+  font-size: 10px;
+  line-height: 20px;
+  text-align: left;
+  overflow: hidden;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cue-block.active {
+  background: var(--accent);
+  border-color: transparent;
+  color: #fff;
+}
+
+.cue-block.cut-off {
+  border-right-style: dashed;
+}
+
+.cue-block:focus-visible {
+  outline: 2px solid var(--ivory);
+  outline-offset: 1px;
+}
+
+.cue-label {
+  position: relative;
+  pointer-events: none;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  display: block;
+}
+
+/* Where the camera and rig are easing in from the previous cue. */
+.cue-fade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.28) 0 3px,
+    transparent 3px 6px
+  );
+  pointer-events: none;
+}
+
+.strip-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ivory);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+.strip-note {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: #ffb347;
+}
+
+.strip-note[hidden] {
+  display: none;
+}

@@ -7,6 +7,7 @@ import { formatProblem } from "./studio/validate.js";
 import { PrestigeStage } from "./studio/stage.js";
 import { StudioAudioController } from "./studio/studioAudio.js";
 import { createSheetUI } from "./ui/sheet-library.js";
+import { createCueStrip } from "./ui/cue-strip.js";
 import { decodeAudioFile, computeEnergyEnvelope } from "./studio/audioEnergy.js";
 
 const viewportEl = document.getElementById("stage-viewport");
@@ -101,6 +102,7 @@ function renderFrameAt(t) {
   );
   syncOverlay(currentTime);
 
+  cueStrip.setTime(currentTime, activeCue);
   scrubberEl.max = String(cueSheet.duration);
   scrubberEl.value = String(currentTime);
   timeReadoutEl.textContent = `${currentTime.toFixed(2)}s / ${cueSheet.duration.toFixed(2)}s`;
@@ -151,6 +153,15 @@ function tick(nowMs) {
 
 // Load initial JSON into editor
 cueEditorEl.value = JSON.stringify(DEFAULT_CUE_SHEET, null, 2);
+const cueStrip = createCueStrip({
+  container: document.getElementById("cue-strip"),
+  onSeek(t) {
+    pausePlayback();
+    audioCtrl.seek(t);
+    renderFrameAt(t);
+  },
+});
+cueStrip.update(cueSheet, timeline);
 renderFrameAt(0);
 requestAnimationFrame(tick);
 
@@ -261,6 +272,7 @@ function applyCueEditor() {
   pausePlayback();
   cueSheet = result.sheet;
   timeline = makeTimeline(cueSheet);
+  cueStrip.update(cueSheet, timeline);
   audioCtrl.seek(0);
   renderFrameAt(0);
   const warn = result.warnings.length
