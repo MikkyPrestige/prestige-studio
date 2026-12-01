@@ -8,6 +8,8 @@ import { PrestigeStage } from "./studio/stage.js";
 import { StudioAudioController } from "./studio/studioAudio.js";
 import { createSheetUI } from "./ui/sheet-library.js";
 import { createCueStrip } from "./ui/cue-strip.js";
+import { createVoiceoverTiming } from "./ui/voiceover-timing.js";
+import { btn } from "./ui/dom.js";
 import { decodeAudioFile, computeEnergyEnvelope } from "./studio/audioEnergy.js";
 
 const viewportEl = document.getElementById("stage-viewport");
@@ -294,6 +296,19 @@ const sheetUI = createSheetUI({
   apply: applyCueEditor,
   setStatus,
 });
+
+const voiceoverTiming = createVoiceoverTiming({
+  getAudio: () => (audioBuffer ? { buffer: audioBuffer, name: audioCtrl.getFileName() } : null),
+  getText: () => cueEditorEl.value,
+  replaceText: sheetUI.replaceText,
+  pausePlayback,
+  setStatus,
+});
+const sheetBarEl = document.getElementById("sheet-bar");
+sheetBarEl.insertBefore(
+  btn("Time to voiceover", () => voiceoverTiming.open(), "secondary small"),
+  sheetBarEl.querySelector(".sheet-label"),
+);
 sheetUI.restore();
 
 btnCancelEl.addEventListener("click", () => {

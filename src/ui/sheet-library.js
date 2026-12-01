@@ -1,25 +1,11 @@
 // Sheet bar and dialogs: templates, saved sheets, autosaved draft, undo.
 // All text that came from a person or a file is set with textContent.
 
+import { btn, h, makeDialog } from "./dom.js";
 import { TEMPLATES, templateText } from "../studio/templates.js";
 import { cleanName, createLibrary, formatAgo, pickStorage } from "../studio/library.js";
 
 const DRAFT_DELAY_MS = 400;
-
-function h(tag, props = {}, ...children) {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (k === "class") el.className = v;
-    else if (k === "text") el.textContent = v;
-    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
-    else el.setAttribute(k, v);
-  }
-  el.append(...children.flat().filter((c) => c !== null && c !== undefined));
-  return el;
-}
-
-const btn = (label, onclick, cls = "secondary small", extra = {}) =>
-  h("button", { type: "button", class: `btn ${cls}`, onclick, text: label, ...extra });
 
 function download(file) {
   const url = URL.createObjectURL(new Blob([file.text], { type: file.mime }));
@@ -28,15 +14,6 @@ function download(file) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function makeDialog(title, ...body) {
-  const dlg = h("dialog", { class: "sheet-dialog" });
-  const head = h("div", { class: "dialog-head" }, h("h2", { text: title }), btn("Close", () => dlg.close(), "secondary small"));
-  dlg.append(head, ...body);
-  dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); }); // backdrop
-  document.body.append(dlg);
-  return dlg;
 }
 
 /**
@@ -338,5 +315,10 @@ export function createSheetUI({ editor, bar, apply, setStatus, storage }) {
     if (applied) setStatus(`Restored your last session${d.savedAt ? ` (${formatAgo(Date.now(), d.savedAt)})` : ""}.`);
   }
 
-  return { restore, lib, persistent, save, openTemplates, openLibrary, get current() { return { ...current, dirty: isDirty() }; } };
+  /** Replaces the editor text with a changed version of the same sheet (keeps its name; one-level undo). */
+  function replaceText(text, message) {
+    return replaceEditor(text, { id: current.id, name: current.name, savedText: current.savedText }, message);
+  }
+
+  return { restore, replaceText, lib, persistent, save, openTemplates, openLibrary, get current() { return { ...current, dirty: isDirty() }; } };
 }

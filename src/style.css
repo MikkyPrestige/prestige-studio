@@ -660,3 +660,129 @@ h1 {
 .strip-note[hidden] {
   display: none;
 }
+
+/* ---- time to voiceover ---- */
+.vo-dialog {
+  width: min(820px, calc(100vw - 32px));
+}
+
+.vo-wave {
+  position: relative;
+  height: 96px;
+  margin-bottom: 12px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  touch-action: pan-y;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.vo-canvas {
+  display: block;
+}
+
+.vo-markers {
+  position: absolute;
+  inset: 0;
+}
+
+.vo-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 28px;
+  margin-left: -14px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ivory);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.vo-marker::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ivory);
+}
+
+.vo-pill {
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 20px;
+  padding: 1px 5px;
+  border-radius: 10px;
+  background: var(--ivory);
+  color: #000;
+  pointer-events: none;
+}
+
+.vo-marker:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.vo-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: #6ee7ff;
+  pointer-events: none;
+}
+
+.vo-next {
+  width: 100%;
+  margin: 12px 0 0;
+  padding: 18px;
+  font-size: 18px;
+}
+
+.vo-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+  font-size: 13px;
+}
+
+.vo-list {
+  margin: 0 0 8px;
+  padding-left: 22px;
+  font-size: 13px;
+  max-height: 30vh;
+  overflow: auto;
+}
+
+.vo-list li {
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+
+.vo-times {
+  margin-left: 8px;
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+}
+
+.vo-caption {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
