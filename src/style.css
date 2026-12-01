@@ -850,3 +850,74 @@ h1 {
     flex: 1 1 100%;
   }
 }
+
+/* ---- auto-captions ---- */
+.tr-dialog {
+  width: min(720px, calc(100vw - 32px));
+}
+
+.tr-setup select {
+  margin: 4px 0 8px;
+}
+
+.tr-bar {
+  width: 100%;
+  height: 12px;
+  margin-bottom: 8px;
+  accent-color: var(--accent);
+}
+
+.tr-list {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  max-height: 28vh;
+  overflow: auto;
+}
+
+.tr-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+.tr-list li.off .tr-text {
+  opacity: 0.4;
+  text-decoration: line-through;
+}
+
+.tr-list .vo-times {
+  margin-left: 0;
+  min-width: 54px;
+}
+
+.tr-options {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+
+.tr-radios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 13px;
+}
+
+.tr-radios label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tr-preview {
+  max-height: 24vh;
+}
+
+.tr-working[hidden],
+.tr-setup[hidden],
+.tr-result[hidden] {
+  display: none;
+}

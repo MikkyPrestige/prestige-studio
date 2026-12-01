@@ -11,6 +11,7 @@ import { createCueStrip } from "./ui/cue-strip.js";
 import { createVoiceoverTiming } from "./ui/voiceover-timing.js";
 import { btn } from "./ui/dom.js";
 import { createRecorderDialog } from "./ui/recorder-dialog.js";
+import { createTranscribeDialog } from "./ui/transcribe-dialog.js";
 import { decodeAudioFile, computeEnergyEnvelope } from "./studio/audioEnergy.js";
 
 const viewportEl = document.getElementById("stage-viewport");
@@ -315,7 +316,24 @@ const voiceoverTiming = createVoiceoverTiming({
   pausePlayback,
   setStatus,
 });
+// Auto-captions loads its speech library from a CDN. For tests only, a same-origin
+// URL can be given as ?asrlib=... to use a stand-in library instead.
+const asrLibOverride = new URLSearchParams(location.search).get("asrlib");
+const transcribeDialog = createTranscribeDialog({
+  getAudio: () => (audioBuffer ? { buffer: audioBuffer, name: audioCtrl.getFileName() } : null),
+  getText: () => cueEditorEl.value,
+  replaceText: sheetUI.replaceText,
+  pausePlayback,
+  setStatus,
+  ...(asrLibOverride && new URL(asrLibOverride, location.href).origin === location.origin
+    ? { libUrl: new URL(asrLibOverride, location.href).href }
+    : {}),
+});
 const sheetBarEl = document.getElementById("sheet-bar");
+sheetBarEl.insertBefore(
+  btn("Auto-captions", () => transcribeDialog.open(), "secondary small"),
+  sheetBarEl.querySelector(".sheet-label"),
+);
 sheetBarEl.insertBefore(
   btn("Time to voiceover", () => voiceoverTiming.open(), "secondary small"),
   sheetBarEl.querySelector(".sheet-label"),
