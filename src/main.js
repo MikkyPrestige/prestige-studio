@@ -10,6 +10,7 @@ import { createSheetUI } from "./ui/sheet-library.js";
 import { createCueStrip } from "./ui/cue-strip.js";
 import { createVoiceoverTiming } from "./ui/voiceover-timing.js";
 import { btn } from "./ui/dom.js";
+import { createRecorderDialog } from "./ui/recorder-dialog.js";
 import { decodeAudioFile, computeEnergyEnvelope } from "./studio/audioEnergy.js";
 
 const viewportEl = document.getElementById("stage-viewport");
@@ -180,8 +181,9 @@ scrubberEl.addEventListener("input", (e) => {
   renderFrameAt(nextT);
 });
 
-audioInputEl.addEventListener("change", async (e) => {
-  const file = e.target.files?.[0];
+// Loads a voiceover from a chosen file or a recording: plays it in the preview
+// and analyses it for the visuals, the export and Time to voiceover.
+async function loadVoiceoverFile(file) {
   if (!file) return;
   pausePlayback();
   audioNameEl.textContent = file.name;
@@ -213,7 +215,16 @@ audioInputEl.addEventListener("change", async (e) => {
       true,
     );
   }
+}
+
+audioInputEl.addEventListener("change", (e) => {
+  const file = e.target.files?.[0];
+  e.target.value = ""; // so choosing the same file again still fires
+  loadVoiceoverFile(file);
 });
+
+const recorderDialog = createRecorderDialog({ onUse: loadVoiceoverFile, pausePlayback });
+document.getElementById("btn-record").addEventListener("click", () => recorderDialog.open());
 
 // Lists errors and warnings under the editor. Built with textContent, never
 // innerHTML: the messages contain text the user typed.

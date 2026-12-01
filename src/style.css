@@ -786,3 +786,67 @@ h1 {
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* ---- record voiceover ---- */
+.rec-dialog {
+  width: min(460px, calc(100vw - 32px));
+}
+
+.rec-state {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.rec-clock {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 36px;
+  margin: 4px 0 10px;
+}
+
+.rec-meter {
+  height: 10px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: 5px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.rec-meter-fill {
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+  transition: width 60ms linear;
+}
+
+.rec-player {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.rec-big {
+  padding: 14px 22px;
+  font-size: 16px;
+}
+
+.rec-clock[hidden],
+.rec-meter[hidden],
+.rec-player[hidden],
+.btn[hidden] {
+  display: none;
+}
+
+/* Phones: the transport bar wraps instead of squeezing the time readout. */
+@media (max-width: 480px) {
+  .transport-bar {
+    flex-wrap: wrap;
+  }
+
+  .time-readout {
+    white-space: nowrap;
+  }
+
+  .audio-name {
+    flex: 1 1 100%;
+  }
+}
