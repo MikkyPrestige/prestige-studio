@@ -44,7 +44,7 @@ export function drawSafeZoneOverlay(ctx, { title, accent, caption, captions, cap
   drawCaptionLayers(
     ctx,
     captions ?? (caption ? [{ text: caption, alpha: 1, lift: 0 }] : []),
-    { color: BRAND_PALETTE.ivory, centerYPercent: captionY },
+    { color: BRAND_PALETTE.ivory, centerYPercent: captionY, highlight: accent || BRAND_PALETTE.pink },
   );
 
   ctx.restore();

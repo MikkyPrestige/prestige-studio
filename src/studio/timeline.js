@@ -13,7 +13,7 @@
 // the same camera for the same time.
 
 import { BOUNDARY_EPS, getActiveCue } from "./cues.js";
-import { CAPTION_FADE_SEC, captionText } from "./captions.js";
+import { CAPTION_FADE_SEC, activeWordIndex, captionText, cueWordStarts } from "./captions.js";
 import {
   DEFAULT_CAMERA,
   PARAM_LIMITS,
@@ -94,7 +94,8 @@ export function blendPose(a, b, k) {
  *   segments: { from: number, to: number, cue: object|null }[],
  *   cueAt: (t: number) => object|null,
  *   blendAt: (t: number) => { from: object|null, k: number }|null,
- *   captionsAt: (t: number) => { text: string, alpha: number, lift: number }[],
+ *   captionsAt: (t: number) => { text: string, alpha: number, lift: number, active?: number }[],
+ *     (`active` is the index of the word being spoken, only on cues with valid wordStarts),
  *   cameraAt: (t: number) => { pos: number[], look: number[] },
  * }}
  */
@@ -205,6 +206,11 @@ export function buildTimeline(
       const seg = segmentAt(time);
       const into = Math.min(time, seg.to) - seg.from;
       const now = seg.cue ? captionText(seg.cue) : "";
+      // When the cue has word times, the layer says which word is being spoken.
+      const wordTimes = now ? cueWordStarts(seg.cue) : null;
+      const nowLayer = (alpha, lift) => (wordTimes
+        ? { text: now, alpha, lift, active: activeWordIndex(wordTimes, time) }
+        : { text: now, alpha, lift });
       const before = seg.hasPrev ? captionText(seg.prevCue) : "";
       const fade = seg.cue
         ? Math.min(CAPTION_FADE_SEC, seg.duration)
@@ -221,10 +227,10 @@ export function buildTimeline(
         const inn = easeOutCubic(swap ? clamp01(x * 2 - 1) : x);
         const layers = [];
         if (before) layers.push({ text: before, alpha: 1 - out, lift: 0 - out });
-        if (now) layers.push({ text: now, alpha: inn, lift: 1 - inn });
+        if (now) layers.push(nowLayer(inn, 1 - inn));
         return layers.filter((l) => l.alpha > 0);
       }
-      return now ? [{ text: now, alpha: 1, lift: 0 }] : [];
+      return now ? [nowLayer(1, 0)] : [];
     },
     cameraAt(t) {
       if (!segments.length) return clonePose(DEFAULT_CAMERA);

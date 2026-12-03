@@ -12,6 +12,7 @@ import { applyEdits } from "./studio/cueDrag.js";
 import { applyCueOp } from "./studio/cueOps.js";
 import { ACTION_REGISTRY } from "./studio/actions.js";
 import { createCueTools } from "./ui/cue-tools.js";
+import { paintCaption } from "./ui/caption-dom.js";
 import { createVoiceoverTiming } from "./ui/voiceover-timing.js";
 import { btn } from "./ui/dom.js";
 import { createRecorderDialog } from "./ui/recorder-dialog.js";
@@ -90,8 +91,7 @@ function syncOverlay(t) {
     const layer = layers[i];
     box.hidden = !layer;
     if (!layer) return;
-    const text = box.firstElementChild;
-    if (text.textContent !== layer.text) text.textContent = layer.text;
+    paintCaption(box.firstElementChild, layer);
     box.style.top = `${resolveCaptionY(cueSheet.captionY)}%`;
     box.style.opacity = String(layer.alpha);
     box.style.transform = `translateY(calc(-50% + ${(layer.lift * CAPTION_LIFT_EM).toFixed(3)}em))`;

@@ -129,6 +129,11 @@ body {
   border-radius: 4px;
 }
 
+/* The word being spoken, when a cue has wordStarts. */
+.caption-text .cap-word.active {
+  color: var(--accent);
+}
+
 .transport-bar {
   width: 100%;
   max-width: 360px;

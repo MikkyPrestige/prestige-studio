@@ -165,7 +165,7 @@ export function createTranscribeDialog({ getAudio, getText, replaceText, pausePl
   function currentPlan() {
     let current;
     try { current = JSON.parse(getText()); } catch { return { error: "The cue sheet is no longer valid JSON. Fix it in the editor first." }; }
-    const used = phrases.filter((p) => p.keep && p.text.trim()).map(({ text, start, end }) => ({ text, start, end }));
+    const used = phrases.filter((p) => p.keep && p.text.trim()).map(({ text, start, end, wordStarts }) => ({ text, start, end, wordStarts }));
     return { current, plan: planCues(current, used, options()) };
   }
 

@@ -3,6 +3,7 @@
 // with timestamps; this decides what a caption is and where each cue starts.
 
 import { LEAD_SEC, MIN_CUE_SEC, applyStarts, durationFor, normalizeStarts } from "./voTiming.js";
+import { captionWords } from "./captions.js";
 
 const SENTENCE_END = /[.!?…]["')\]]?$/;
 const NON_SPEECH = /^\s*[\[(*♪].*[\])*♪]\s*$/; // "[MUSIC]", "(applause)", "*laughs*"
@@ -39,20 +40,37 @@ export function toPieces(output) {
  * Groups pieces into phrases (caption-sized lines). A phrase ends at a pause of
  * `pauseSec` or more, after sentence-ending punctuation, or before it would
  * pass `maxChars`.
- * @returns {{ text: string, start: number, end: number }[]}
+ * A phrase also carries `wordStarts` (when each of its words begins, one per
+ * word of `text`) if the pieces were single words; with phrase-level pieces,
+ * or anything that does not line up, it has none.
+ * @returns {{ text: string, start: number, end: number, wordStarts?: number[] }[]}
  */
 export function toPhrases(pieces, { pauseSec = 0.45, maxChars = 90 } = {}) {
   const phrases = [];
   let cur = null;
-  const flush = () => { if (cur) { cur.text = tidy(cur.text); if (cur.text) phrases.push(cur); cur = null; } };
+  const flush = () => {
+    if (cur) {
+      cur.text = tidy(cur.text);
+      const { words, reliable } = cur;
+      delete cur.words;
+      delete cur.reliable;
+      if (reliable && words.length === captionWords(cur.text).length) cur.wordStarts = words;
+      if (cur.text) phrases.push(cur);
+      cur = null;
+    }
+  };
   for (const p of pieces) {
     if (cur) {
       const gap = p.start - cur.end;
       const joined = tidy(cur.text + p.text).length;
       if (gap >= pauseSec || SENTENCE_END.test(cur.text.trim()) || joined > maxChars) flush();
     }
-    if (!cur) cur = { text: p.text, start: p.start, end: p.end };
-    else { cur.text += p.text; cur.end = Math.max(cur.end, p.end); }
+    if (!cur) cur = { text: "", start: p.start, end: p.end, words: [], reliable: true };
+    else cur.end = Math.max(cur.end, p.end);
+    cur.text += p.text;
+    // One piece = one word. A piece with no leading space continues the word before it.
+    if (captionWords(p.text).length !== 1) cur.reliable = false;
+    else if (/^\s/.test(p.text) || cur.words.length === 0) cur.words.push(p.start);
   }
   flush();
   return phrases;
@@ -99,7 +117,9 @@ export function groupPhrases(phrases, cueCount) {
   const out = [];
   for (let i = 0; i + 1 < bounds.length; i++) {
     const part = phrases.slice(bounds[i], bounds[i + 1]);
-    out.push({ text: tidy(part.map((p) => p.text).join(" ")), start: part[0].start, end: part[part.length - 1].end });
+    const g = { text: tidy(part.map((p) => p.text).join(" ")), start: part[0].start, end: part[part.length - 1].end };
+    if (part.every((p) => p.wordStarts)) g.wordStarts = part.flatMap((p) => p.wordStarts);
+    out.push(g);
   }
   return out;
 }
@@ -135,6 +155,30 @@ export function planCues(sheet, phrases, { mode = "fit", upper = true, matchLeng
   const next = applyStarts({ ...sheet, cues }, starts, duration);
   if (!next) return { sheet: null, items, notes: [...notes, "Could not apply the captions."] };
   next.cues.forEach((c, i) => { c.caption = cleanText(items[i].text, { upper }); });
+  addWordStarts(next.cues, items, notes);
   if (starts.length * MIN_CUE_SEC > duration) notes.push("The clip is too short for that many cues; they were spread evenly.");
   return { sheet: next, items, notes };
+}
+
+const round2 = (v) => Math.round(v * 100) / 100;
+
+// Gives each cue the start time of every word of its caption, so the preview
+// and export can highlight the word being spoken. Only when the caption still
+// has one time per word; otherwise the cue gets none and a note says why.
+function addWordStarts(cues, items, notes) {
+  let skipped = 0;
+  cues.forEach((c, i) => {
+    delete c.wordStarts; // an old timing must never survive new captions
+    const ws = items[i].wordStarts;
+    if (!ws) return;
+    if (ws.length !== captionWords(c.caption).length) { skipped += 1; return; }
+    let prev = c.start;
+    c.wordStarts = ws
+      .map((t) => {
+        prev = Math.max(prev, Math.min(t, c.end - 0.01)); // inside the cue, never going back
+        return round2(prev);
+      })
+      .join(" ");
+  });
+  if (skipped) notes.push(`${skipped} caption${skipped === 1 ? " has" : "s have"} no word highlighting because a spelling fix or your edit changed the word count.`);
 }

@@ -63,6 +63,45 @@ export function estimateCaptionLines(text) {
     .reduce((n, line) => n + Math.max(1, Math.ceil(line.length / CAPTION_CHARS_PER_LINE)), 0);
 }
 
+/** The words of a caption, as the highlight counts them (split on any whitespace). */
+export function captionWords(text) {
+  return String(text ?? "").split(/\s+/).filter(Boolean);
+}
+
+/**
+ * Reads a cue's `wordStarts`: an array of seconds, or one string such as
+ * "0.12 0.45 0.8" (a string keeps the JSON editor short). Returns the numbers,
+ * or null if it is not made only of non-negative numbers.
+ */
+export function readWordStarts(value) {
+  let list = value;
+  if (typeof value === "string") list = value.split(/[\s,]+/).filter(Boolean).map(Number);
+  if (!Array.isArray(list)) return null;
+  return list.every((n) => typeof n === "number" && Number.isFinite(n) && n >= 0) ? list : null;
+}
+
+/**
+ * The word start times to highlight a cue's caption with, or null when it
+ * cannot be done: none given, not sorted, or not one time per caption word
+ * (for example because the caption was edited afterwards). Times are absolute
+ * clip seconds, so moving or splitting the cue keeps them right.
+ */
+export function cueWordStarts(cue) {
+  if (!cue || cue.wordStarts === undefined) return null;
+  const times = readWordStarts(cue.wordStarts);
+  if (!times || times.length === 0) return null;
+  if (times.length !== captionWords(captionText(cue)).length) return null;
+  for (let i = 1; i < times.length; i++) if (times[i] < times[i - 1]) return null;
+  return times;
+}
+
+/** Index of the word being spoken at time `t`: the last one that has started, or -1 before the first. */
+export function activeWordIndex(times, t) {
+  let idx = -1;
+  for (let i = 0; i < times.length && times[i] <= t; i++) idx = i;
+  return idx;
+}
+
 /**
  * Wraps `text` into lines no wider than `maxWidth`, where `measure(str)` gives
  * a width. Manual "\n" breaks are kept. A single word wider than the line is
@@ -97,11 +136,50 @@ export function wrapCaption(text, measure, maxWidth) {
 }
 
 /**
+ * Same wrapping as wrapCaption, but each line is a list of { text, word }
+ * pieces where `word` is the index of the caption word the piece belongs to
+ * (counted as captionWords does). Joining a line's pieces with " " gives
+ * exactly the line wrapCaption returns.
+ */
+export function wrapCaptionWords(text, measure, maxWidth) {
+  const lines = [];
+  let word = -1;
+  const width = (toks) => measure(toks.map((t) => t.text).join(" "));
+  for (const manual of String(text).split("\n")) {
+    let current = [];
+    for (const raw of manual.split(" ").filter(Boolean)) {
+      word += 1;
+      if (measure(raw) > maxWidth) {
+        if (current.length) lines.push(current);
+        let piece = "";
+        for (const ch of raw) {
+          if (piece && measure(piece + ch) > maxWidth) {
+            lines.push([{ text: piece, word }]);
+            piece = ch;
+          } else piece += ch;
+        }
+        current = [{ text: piece, word }];
+      } else if (current.length && width([...current, { text: raw }]) > maxWidth) {
+        lines.push(current);
+        current = [{ text: raw, word }];
+      } else {
+        current.push({ text: raw, word });
+      }
+    }
+    if (current.length) lines.push(current);
+  }
+  return lines;
+}
+
+/**
  * Draws caption layers (from timeline.captionsAt) onto the 1080 x 1920 export
  * canvas: a dark box sized to the text, centred, with each layer's own
  * opacity and vertical drift. Leaves the context's state as it found it.
+ * A layer with a numeric `active` (the word being spoken) draws that word in
+ * `highlight`; without a `highlight` colour, or without `active`, the caption
+ * is drawn plain, exactly as before.
  */
-export function drawCaptionLayers(ctx, layers, { color = "#F4F1EA", centerYPercent = null } = {}) {
+export function drawCaptionLayers(ctx, layers, { color = "#F4F1EA", centerYPercent = null, highlight = null } = {}) {
   const S = CAPTION_STYLE;
   const baseY = centerYPercent === null ? S.centerY : (1920 * resolveCaptionY(centerYPercent)) / 100;
   const maxBox = OUTPUT_WIDTH - S.marginX * 2;
@@ -126,10 +204,27 @@ export function drawCaptionLayers(ctx, layers, { color = "#F4F1EA", centerYPerce
     ctx.fillStyle = "rgba(5, 5, 7, 0.72)";
     ctx.fillRect((OUTPUT_WIDTH - boxW) / 2, top, boxW, boxH);
 
-    ctx.fillStyle = color;
-    lines.forEach((line, i) => {
-      ctx.fillText(line, OUTPUT_WIDTH / 2, top + S.padY + S.lineHeight * (i + 0.5));
-    });
+    if (highlight && typeof layer.active === "number") {
+      // Word by word, left-aligned from where the centred line would start.
+      ctx.textAlign = "left";
+      const space = measure(" ");
+      wrapCaptionWords(layer.text, measure, maxBox - S.padX * 2).forEach((line, i) => {
+        const widths = line.map((tok) => measure(tok.text));
+        const total = widths.reduce((a, b) => a + b, 0) + space * (line.length - 1);
+        const y = top + S.padY + S.lineHeight * (i + 0.5);
+        let x = (OUTPUT_WIDTH - total) / 2;
+        line.forEach((tok, k) => {
+          ctx.fillStyle = tok.word === layer.active ? highlight : color;
+          ctx.fillText(tok.text, x, y);
+          x += widths[k] + space;
+        });
+      });
+    } else {
+      ctx.fillStyle = color;
+      lines.forEach((line, i) => {
+        ctx.fillText(line, OUTPUT_WIDTH / 2, top + S.padY + S.lineHeight * (i + 0.5));
+      });
+    }
     ctx.restore();
   }
 }

@@ -19,15 +19,17 @@ import {
   CAPTION_SOFT_MAX_LINES,
   CAPTION_Y_PERCENT,
   captionText,
+  captionWords,
   estimateCaptionLines,
+  readWordStarts,
 } from "./captions.js";
 
 const EPS = 1e-6;
 const FRAME_SEC = 1 / OUTPUT_FPS;
 const LONG_CLIP_SEC = 180;
 
-const TOP_LEVEL_KEYS = ["title", "accent", "duration", "transition", "captionY", "cues"];
-const CUE_KEYS = ["start", "end", "action", "caption", "params"];
+const TOP_LEVEL_KEYS = ["title", "accent", "duration", "transition", "captionY", "captionHighlight", "cues"];
+const CUE_KEYS = ["start", "end", "action", "caption", "wordStarts", "params"];
 const SHARED_PARAM_KEYS = Object.keys(PARAM_LIMITS);
 const LABEL_KEYS = ["label", "labels"];
 const OTHER_RIG_KEYS = ["shape", "count"];
@@ -189,6 +191,14 @@ export function validateCueSheet(input) {
       }
     }
   }
+  let highlightWords = true;
+  if (data.captionHighlight !== undefined) {
+    if (typeof data.captionHighlight !== "boolean") {
+      add("error", null, null, "captionHighlight", '"captionHighlight" must be true or false. false turns off word-by-word caption highlighting.');
+    } else {
+      highlightWords = data.captionHighlight;
+    }
+  }
   if (!Array.isArray(data.cues) || data.cues.length === 0) {
     add("error", null, null, "cues", 'Cue sheet must contain a non-empty "cues" array.');
     return result();
@@ -263,6 +273,24 @@ export function validateCueSheet(input) {
       }
     }
 
+    // word highlighting: one start time per caption word
+    let wordStarts;
+    if (raw.wordStarts !== undefined) {
+      const times = readWordStarts(raw.wordStarts);
+      if (!times) {
+        E("wordStarts", '"wordStarts" must be a list of times in seconds, or a string of them such as "0.2 0.6 1.1".');
+      } else {
+        const words = captionWords(captionText({ caption: typeof raw.caption === "string" ? raw.caption : "" })).length;
+        if (times.length !== words) {
+          W("wordStarts", `"wordStarts" has ${times.length} time${times.length === 1 ? "" : "s"} but the caption has ${words} word${words === 1 ? "" : "s"}, so its words are not highlighted. Auto-captions again, or edit the times to match.`);
+        } else if (times.some((t, i) => i > 0 && t < times[i - 1])) {
+          W("wordStarts", '"wordStarts" must go up in time, so its words are not highlighted.');
+        } else if (times.length > 0) {
+          wordStarts = times;
+        }
+      }
+    }
+
     // params
     let params = {};
     if (raw.params !== undefined) {
@@ -281,6 +309,7 @@ export function validateCueSheet(input) {
         end: raw.end,
         action,
         caption: typeof raw.caption === "string" ? raw.caption : "",
+        wordStarts: highlightWords ? wordStarts : undefined,
         params,
       });
     }
@@ -365,8 +394,8 @@ export function validateCueSheet(input) {
     duration,
     transition: sheetTransition,
     captionY: sheetCaptionY,
-    cues: cues.map(({ start, end, action, caption, params }) => ({
-      start, end, action, caption, params,
+    cues: cues.map(({ start, end, action, caption, wordStarts, params }) => ({
+      start, end, action, caption, ...(wordStarts ? { wordStarts } : {}), params,
     })),
   };
   return result();
