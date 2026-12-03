@@ -964,3 +964,20 @@ h1 {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   color: var(--ivory);
 }
+
+/* Add / split / delete under the cue strip */
+.cue-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.sheet-dialog select.name-input + .dialog-note {
+  margin: 8px 0;
+}
+
+.sheet-dialog .dialog-note + .name-input,
+.sheet-dialog .name-input + .name-input {
+  margin-top: 4px;
+}
