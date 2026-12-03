@@ -4,7 +4,7 @@ import { easeOutCubic } from "../easing.js";
 function buildShatterScatter(rig) {
   rig.scatterGroup.visible = false;
   rig.scatterShards = [];
-  const count = 16;
+  const count = 30;
   for (let i = 0; i < count; i++) {
     const phi = Math.acos(1 - (2 * (i + 0.5)) / count);
     const theta = Math.PI * (1 + Math.sqrt(5)) * i;
@@ -14,12 +14,12 @@ function buildShatterScatter(rig) {
       Math.sin(phi) * Math.sin(theta),
     ).normalize();
 
-    const mesh = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.25, 0),
-      i % 4 === 0 ? rig.glowMat : rig.obsidianMat,
-    );
+    const geo = new THREE.OctahedronGeometry(0.25, 0);
+    const mesh = new THREE.Mesh(geo, i % 4 === 0 ? rig.glowMat : rig.obsidianMat);
+    mesh.add(rig.fatEdges(geo));
     rig.scatterGroup.add(mesh);
-    rig.scatterShards.push({ mesh, dir, rotSpeed: 0.8 + (i % 5) * 0.3 });
+    // reach: shards fly different distances, so the burst has depth
+    rig.scatterShards.push({ mesh, dir, rotSpeed: 0.8 + (i % 5) * 0.3, reach: 0.55 + (i % 4) * 0.15 });
   }
 }
 
@@ -30,14 +30,14 @@ export const parts = [
 export const entries = {
   SHATTER_SCATTER: {
     category: "motion",
-    summary: "Sixteen shards burst outward from the center and tumble.",
+    summary: "Thirty shards burst outward from the center and tumble.",
     params: [],
     update(rig, { u, local }) {
       rig.scatterGroup.visible = true;
       const burst = easeOutCubic(u);
       const dist = THREE.MathUtils.lerp(0.2, 3.4, burst);
-      rig.scatterShards.forEach(({ mesh, dir, rotSpeed }) => {
-        mesh.position.copy(dir).multiplyScalar(dist);
+      rig.scatterShards.forEach(({ mesh, dir, rotSpeed, reach }) => {
+        mesh.position.copy(dir).multiplyScalar(dist * reach);
         // 30fps-equivalent of the old per-frame increment, now time-based.
         mesh.rotation.x = local * 1.2 * rotSpeed;
         mesh.rotation.y = local * 1.2 * rotSpeed;

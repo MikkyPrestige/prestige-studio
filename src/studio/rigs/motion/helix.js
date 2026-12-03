@@ -4,13 +4,12 @@ import { easeInOutCubic } from "../easing.js";
 function buildHelixSpiral(rig) {
   rig.helixGroup.visible = false;
   rig.helixNodes = [];
-  const total = 18;
+  const total = 40;
   for (let i = 0; i < total; i++) {
     const strand = i % 2 === 0 ? 1 : -1;
-    const mesh = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.16, 0),
-      i % 4 === 0 ? rig.glowMat : rig.obsidianMat,
-    );
+    const geo = new THREE.OctahedronGeometry(0.2, 0);
+    const mesh = new THREE.Mesh(geo, i % 4 === 0 ? rig.glowMat : rig.obsidianMat);
+    mesh.add(rig.fatEdges(geo));
     rig.helixGroup.add(mesh);
     rig.helixNodes.push({ mesh, i, strand });
   }
@@ -29,11 +28,11 @@ export const entries = {
       rig.helixGroup.visible = true;
       const rise = easeInOutCubic(u);
       rig.helixNodes.forEach(({ mesh, i, strand }) => {
-        const angle = i * 0.55 + t * 1.4;
+        const angle = i * 0.3 + t * 1.4;
         const r = 0.95;
         mesh.position.set(
           Math.cos(angle) * r * strand,
-          THREE.MathUtils.lerp(-2.2, 2.2, (i / 17 + rise * 0.35) % 1),
+          THREE.MathUtils.lerp(-2.2, 2.2, (i / rig.helixNodes.length + rise * 0.35) % 1),
           Math.sin(angle) * r * strand,
         );
         mesh.rotation.y = t * 1.5 + i;

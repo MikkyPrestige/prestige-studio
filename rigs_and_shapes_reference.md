@@ -71,14 +71,14 @@ Text is uppercased automatically.
 | `HOLD_RESOLVE` | Vault settles to a near-still hold while the camera eases back. | none |
 | `PRISM_SPLIT` | Six prism blocks fan out from the center into a rotating ring. | none |
 | `CHAMBER_SCAN` | Wireframe chamber around an octahedron with a scan plane sweeping up. | none |
-| `GRAVITY_CONVERGE` | Fourteen tetrahedron shards are pulled inward to a tight core. | none |
+| `GRAVITY_CONVERGE` | Twenty-eight tetrahedron shards are pulled inward into a glowing core. | none |
 | `WAVEFORM_PULSE` | Thirteen bars. With a voiceover or track loaded they show its real loudness, rippling outward from the center; without audio (or with react 0) they run a synthetic wave. | none |
 | `HELIX_SPIRAL` | Double-helix of octahedra spiralling upward. | none |
 | `ORBITAL_ATOM` | Pulsing core with three tilted electron orbits. | none |
 | `PORTAL_TUNNEL` | Eight wireframe frames rush toward the camera like a tunnel. | none |
 | `DATA_MATRIX` | 3x3x3 cube of cells with a pulse wave running through it. | none |
 | `CROWN_HALO` | Spiked crown and halo lift into frame while rotating. | none |
-| `SHATTER_SCATTER` | Sixteen shards burst outward from the center and tumble. | none |
+| `SHATTER_SCATTER` | Thirty shards burst outward from the center and tumble. | none |
 | `RINGS_ASCEND` | Six concentric rings rise into a stacked formation. | none |
 | `PENDULUM_SWING` | Three pendulums swinging out of phase. | none |
 | `GRID_RIPPLE` | 7x7 column grid with a radial ripple. | none |

@@ -4,7 +4,7 @@ import { easeInOutCubic } from "../easing.js";
 function buildGravityConverge(rig) {
   rig.convergeGroup.visible = false;
   rig.shards = [];
-  const shardCount = 14;
+  const shardCount = 28;
   for (let i = 0; i < shardCount; i++) {
     const phi = Math.acos(1 - (2 * (i + 0.5)) / shardCount);
     const theta = Math.PI * (1 + Math.sqrt(5)) * i;
@@ -14,13 +14,17 @@ function buildGravityConverge(rig) {
       Math.sin(phi) * Math.sin(theta),
     ).normalize();
 
-    const mesh = new THREE.Mesh(
-      new THREE.TetrahedronGeometry(0.28, 0),
-      i % 3 === 0 ? rig.glowMat : rig.obsidianMat,
-    );
+    const geo = new THREE.TetrahedronGeometry(0.26, 0);
+    const mesh = new THREE.Mesh(geo, i % 3 === 0 ? rig.glowMat : rig.obsidianMat);
+    mesh.add(rig.fatEdges(geo));
     rig.convergeGroup.add(mesh);
     rig.shards.push({ mesh, dir, phase: i * 0.4 });
   }
+
+  // The core the shards fall into. It grows as they arrive, so the end of the
+  // cue is a bright point and not an empty middle.
+  rig.convergeCore = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 0), rig.glowMat);
+  rig.convergeGroup.add(rig.convergeCore);
 }
 
 export const parts = [
@@ -30,12 +34,14 @@ export const parts = [
 export const entries = {
   GRAVITY_CONVERGE: {
     category: "motion",
-    summary: "Fourteen tetrahedron shards are pulled inward to a tight core.",
+    summary: "Twenty-eight tetrahedron shards are pulled inward into a glowing core.",
     params: [],
     update(rig, { u, t }) {
       rig.convergeGroup.visible = true;
       const convU = easeInOutCubic(u);
       const dist = THREE.MathUtils.lerp(4.2, 0.65, convU);
+      rig.convergeCore.scale.setScalar(0.05 + convU * 0.95);
+      rig.convergeCore.rotation.y = t * 0.9;
       rig.shards.forEach((s) => {
         s.mesh.position.copy(s.dir).multiplyScalar(dist);
         s.mesh.rotation.x = t * 1.4 + s.phase;
