@@ -58,6 +58,8 @@ export const entries = {
     params: [
       `${BADGE_NOTE}. label: "1-CLICK MULTICALL"; labels: "1. APPROVE", "2. SWAP", "3. STAKE"`,
     ],
+    // Side-by-side labels need more width than the default shot gives them.
+    camera() { return { pos: [0, 1.0, 11.4], look: [0, 0, 0] }; },
     update(rig, { u, t, params }) {
       rig.multicallGroup.visible = true;
       rig._applyBadgeOverrides(rig.multicallBadges, params);

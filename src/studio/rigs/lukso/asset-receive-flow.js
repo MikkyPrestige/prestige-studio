@@ -50,6 +50,8 @@ export const entries = {
     params: [
       `${BADGE_NOTE}. label: "LSP1 UNIVERSAL RECEIVER"; labels: "LSP7 / LSP8 ASSET"`,
     ],
+    // Side-by-side labels need more width than the default shot gives them.
+    camera() { return { pos: [0, 1.0, 11.4], look: [0, 0, 0] }; },
     update(rig, { u, t, params }) {
       rig.assetFlowGroup.visible = true;
       rig._applyBadgeOverrides(rig.assetFlowBadges, params);

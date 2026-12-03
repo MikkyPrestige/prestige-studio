@@ -54,6 +54,8 @@ export const entries = {
     params: [
       `${BADGE_NOTE}. label: "SMART ACCOUNT"; labels: "FRAGMENTED EOAS"`,
     ],
+    // Side-by-side labels need more width than the default shot gives them.
+    camera() { return { pos: [0, 1.0, 11.4], look: [0, 0, 0] }; },
     update(rig, { u, t, params }) {
       rig.seedCompareGroup.visible = true;
       rig._applyBadgeOverrides(rig.seedCompareBadges, params);

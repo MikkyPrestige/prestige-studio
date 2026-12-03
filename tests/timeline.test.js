@@ -574,6 +574,8 @@ describe("captionsAt", () => {
 
 // ---- real rigs ------------------------------------------------------------
 
+const WIDE_SHOT = ["LUKSO_NETWORK", "UP_PROFILE_HUB", "LSP9_VAULT_SPLIT", "MULTICALL_BATCH", "ASSET_RECEIVE_FLOW", "SEED_VS_UP_COMPARE"];
+
 describe("rig camera shots", () => {
   const at = (action, u) => cuePose({ action, start: 0, end: 1, params: {} }, u);
 
@@ -596,8 +598,19 @@ describe("rig camera shots", () => {
     expect(at("HOLD_RESOLVE", 1).pos[2]).toBeCloseTo(8.6, 9);
   });
 
+  it("the wide-shot LUKSO rigs and GRID_RIPPLE pull back so their labels and columns fit", () => {
+    for (const id of WIDE_SHOT) expect(at(id, 0.5), id).toEqual({ pos: [0, 1.0, 11.4], look: [0, 0, 0] });
+    for (const u of [0, 0.5, 1]) {
+      const { pos, look } = at("GRID_RIPPLE", u);
+      expect(pos[1]).toBeGreaterThan(DEFAULT_CAMERA.pos[1] + 5); // looks down on the grid
+      expect(pos[2]).toBeGreaterThanOrEqual(8); // far enough back that the grid is not cropped sideways
+      expect(Math.abs(pos[0])).toBeLessThanOrEqual(1.2); // the sway stays small
+      expect(look[1]).toBeLessThan(0);
+    }
+  });
+
   it("every other rig uses the default camera", () => {
-    const own = ["CARTOGRAPHY_TRACE", "CAMERA_ORBIT_PUSH", "HOLD_RESOLVE"];
+    const own = ["CARTOGRAPHY_TRACE", "CAMERA_ORBIT_PUSH", "HOLD_RESOLVE", "GRID_RIPPLE", ...WIDE_SHOT];
     for (const id of Object.keys(ACTION_REGISTRY)) {
       if (own.includes(id)) continue;
       expect(at(id, 0.5), id).toEqual(DEFAULT_CAMERA);

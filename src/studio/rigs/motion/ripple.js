@@ -6,16 +6,25 @@ function buildGridRipple(rig) {
   const gridSize = 7;
   const spacing = 0.48;
   const offset = ((gridSize - 1) * spacing) / 2;
+  const columnGeo = new THREE.BoxGeometry(0.22, 0.6, 0.22);
+  const columnEdgesGeo = new THREE.EdgesGeometry(columnGeo);
+  const capGeo = new THREE.BoxGeometry(0.24, 0.04, 0.24);
 
   for (let gx = 0; gx < gridSize; gx++) {
     for (let gz = 0; gz < gridSize; gz++) {
       const x = gx * spacing - offset;
       const z = gz * spacing - offset;
       const dist = Math.hypot(x, z);
-      const mesh = new THREE.Mesh(
-        new THREE.BoxGeometry(0.22, 0.6, 0.22),
-        rig.obsidianMat,
+      // Dark metal alone vanishes against the dark background, so each column
+      // gets accent edge lines and a glowing cap, like the monoliths.
+      const mesh = new THREE.Group();
+      mesh.add(
+        new THREE.Mesh(columnGeo, rig.obsidianMat),
+        new THREE.LineSegments(columnEdgesGeo, rig.wireMat),
       );
+      const cap = new THREE.Mesh(capGeo, rig.glowMat);
+      cap.position.y = 0.3;
+      mesh.add(cap);
       mesh.position.set(x, -0.5, z);
       rig.rippleGroup.add(mesh);
       rig.rippleColumns.push({ mesh, dist });
@@ -32,6 +41,11 @@ export const entries = {
     category: "motion",
     summary: "7x7 column grid with a radial ripple.",
     params: [],
+    // From low and side-on the 49 columns hide each other and spill out of the
+    // frame. From above, the glowing caps read as a wave spreading from the middle.
+    camera({ u }) {
+      return { pos: [Math.sin(u * 1.2) * 1.1, 7.6, 8.2], look: [0, -0.4, 0] };
+    },
     update(rig, { t }) {
       rig.rippleGroup.visible = true;
       rig.rippleGroup.rotation.y = Math.sin(t * 0.4) * 0.25;

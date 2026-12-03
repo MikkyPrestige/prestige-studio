@@ -64,6 +64,8 @@ export const entries = {
     params: [
       `${BADGE_NOTE}. label: "MAIN IDENTITY"; labels: "LSP9 VAULT"`,
     ],
+    // Side-by-side labels need more width than the default shot gives them.
+    camera() { return { pos: [0, 1.0, 11.4], look: [0, 0, 0] }; },
     update(rig, { u, t, params }) {
       rig.lsp9Group.visible = true;
       rig._applyBadgeOverrides(rig.lsp9Badges, params);
