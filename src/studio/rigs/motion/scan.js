@@ -4,14 +4,11 @@ import { easeInOutCubic } from "../easing.js";
 function buildChamberScan(rig) {
   rig.scanGroup.visible = false;
   const boxGeo = new THREE.BoxGeometry(2.3, 2.8, 1.4);
-  rig.scanGroup.add(
-    new THREE.LineSegments(new THREE.EdgesGeometry(boxGeo), rig.wireMat),
-  );
+  rig.scanGroup.add(rig.fatEdges(boxGeo));
 
-  rig.scanCore = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.85, 0),
-    rig.obsidianMat,
-  );
+  const coreGeo = new THREE.OctahedronGeometry(0.85, 0);
+  rig.scanCore = new THREE.Mesh(coreGeo, rig.obsidianMat);
+  rig.scanCore.add(rig.fatEdges(coreGeo));
   rig.scanGroup.add(rig.scanCore);
 
   rig.scanPlaneMat = new THREE.MeshBasicMaterial({

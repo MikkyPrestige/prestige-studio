@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 import { MONOLITH_SHAPES, MONOLITH_MAX_COUNT, createMonolithGeometry } from "../shapes.js";
 import { easeOutCubic } from "../easing.js";
 
@@ -16,10 +17,7 @@ function buildMonoliths(rig) {
     const group = new THREE.Group();
     const bodyGeo = createMonolithGeometry("slab", cfg.w, cfg.h, cfg.d);
     const body = new THREE.Mesh(bodyGeo, rig.obsidianMat);
-    const edges = new THREE.LineSegments(
-      new THREE.EdgesGeometry(bodyGeo),
-      rig.wireMat,
-    );
+    const edges = rig.fatEdges(bodyGeo);
 
     const topEdge = new THREE.Mesh(
       new THREE.BoxGeometry(cfg.w + 0.02, 0.04, cfg.d + 0.02),
@@ -50,7 +48,7 @@ function syncMonolithShape(rig, shape) {
     m.edges.geometry.dispose();
     const nextGeo = createMonolithGeometry(shape, m.cfg.w, m.cfg.h, m.cfg.d);
     m.body.geometry = nextGeo;
-    m.edges.geometry = new THREE.EdgesGeometry(nextGeo);
+    m.edges.geometry = new LineSegmentsGeometry().fromEdgesGeometry(new THREE.EdgesGeometry(nextGeo));
     m.currentShape = shape;
   });
 }

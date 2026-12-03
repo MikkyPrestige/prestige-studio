@@ -3,7 +3,7 @@ import { easeOutCubic } from "../easing.js";
 
 function buildCrownHalo(rig) {
   rig.crownGroup.visible = false;
-  const haloGeo = new THREE.TorusGeometry(1.45, 0.035, 14, 72);
+  const haloGeo = new THREE.TorusGeometry(1.45, 0.06, 14, 72);
   rig.crownHalo = new THREE.Mesh(haloGeo, rig.glowMat);
   rig.crownHalo.rotation.x = Math.PI / 2.3;
   rig.crownGroup.add(rig.crownHalo);
@@ -14,9 +14,7 @@ function buildCrownHalo(rig) {
     const angle = (i / count) * Math.PI * 2;
     const spikeGeo = new THREE.ConeGeometry(0.22, 1.15, 4);
     const spike = new THREE.Mesh(spikeGeo, rig.obsidianMat);
-    spike.add(
-      new THREE.LineSegments(new THREE.EdgesGeometry(spikeGeo), rig.wireMat),
-    );
+    spike.add(rig.fatEdges(spikeGeo));
     spike.position.set(Math.cos(angle) * 1.15, 0.3, Math.sin(angle) * 1.15);
     spike.lookAt(0, 1.4, 0);
     rig.crownGroup.add(spike);

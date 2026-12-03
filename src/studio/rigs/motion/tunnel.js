@@ -4,10 +4,7 @@ function buildPortalTunnel(rig) {
   rig.tunnelGroup.visible = false;
   rig.tunnelFrames = [];
   for (let i = 0; i < 8; i++) {
-    const geo = new THREE.EdgesGeometry(
-      new THREE.BoxGeometry(2.4, 2.4, 0.08),
-    );
-    const frame = new THREE.LineSegments(geo, rig.wireMat);
+    const frame = rig.fatEdges(new THREE.BoxGeometry(2.4, 2.4, 0.08));
     rig.tunnelGroup.add(frame);
     rig.tunnelFrames.push({ frame, index: i });
   }

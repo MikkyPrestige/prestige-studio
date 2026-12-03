@@ -1,4 +1,8 @@
 import * as THREE from "three";
+import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
+import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
+import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
+import { OUTPUT_WIDTH, OUTPUT_HEIGHT } from "../stage-constants.js";
 import { createBadge } from "./badge.js";
 import { poseFor } from "./camera.js";
 import { PARAM_LIMITS, clampParam, clampRange } from "./limits.js";
@@ -11,6 +15,8 @@ import { PARTS } from "./modules.js";
  * module's `parts` (src/studio/rigs/motion, src/studio/rigs/lukso) and driven
  * by that module's registry `entries`; modules.js lists them in order.
  */
+const FAT_LINE_PX = 4; // thickness of fat edges, in pixels of the 1080-wide frame
+
 export class ActionRig {
   constructor(scene, accentColor) {
     this.scene = scene;
@@ -35,6 +41,17 @@ export class ActionRig {
       opacity: 0.85,
     });
 
+    // WebGL draws plain lines one pixel wide. On the 1080x1920 frame, shown
+    // small on a phone, that is a hairline. Rigs whose shapes are mostly
+    // outline use fatEdges(), which draws the same edges a few pixels thick.
+    this.fatWireMat = new LineMaterial({
+      color: this.accentColor.clone().multiplyScalar(1.8),
+      linewidth: FAT_LINE_PX,
+      transparent: true,
+      opacity: 0.95,
+    });
+    this.fatWireMat.resolution.set(OUTPUT_WIDTH, OUTPUT_HEIGHT);
+
     this.mutedWireMat = new THREE.LineBasicMaterial({
       color: 0x6b7280,
       transparent: true,
@@ -53,6 +70,16 @@ export class ActionRig {
 
   }
 
+  /** The edges of `geometry` as thick lines in the accent colour. */
+  fatEdges(geometry) {
+    const lines = new LineSegments2(
+      new LineSegmentsGeometry().fromEdgesGeometry(new THREE.EdgesGeometry(geometry)),
+      this.fatWireMat,
+    );
+    lines.frustumCulled = false;
+    return lines;
+  }
+
   _registerBadge(text, variant = "primary") {
     const b = createBadge(text, this.accentHex, variant);
     this.badges.push(b);
@@ -64,6 +91,7 @@ export class ActionRig {
     this.accentHex = `#${color.getHexString()}`;
     this.glowMat.color.copy(this.accentColor).multiplyScalar(2.4);
     this.wireMat.color.copy(this.accentColor).multiplyScalar(1.8);
+    this.fatWireMat.color.copy(this.accentColor).multiplyScalar(1.8);
     if (this.signalPulseMat)
       this.signalPulseMat.color.copy(this.accentColor).multiplyScalar(3.0);
     if (this.scanPlaneMat)

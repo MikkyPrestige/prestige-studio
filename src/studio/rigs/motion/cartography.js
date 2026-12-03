@@ -1,16 +1,36 @@
 import * as THREE from "three";
+import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
+import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
+import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
+import { OUTPUT_WIDTH, OUTPUT_HEIGHT } from "../../stage-constants.js";
 import { easeInOutCubic } from "../easing.js";
 
 function buildCartography(rig) {
   rig.cartographyGroup.visible = false;
-  const grid = new THREE.GridHelper(
-    10,
-    14,
-    rig.accentColor.getHex(),
-    0x1d202e,
+  // A 10 x 10 floor with 14 divisions, drawn with thick lines so it still
+  // reads when the frame is shown small. The two centre lines use the accent.
+  const size = 10;
+  const divisions = 14;
+  const half = size / 2;
+  const step = size / divisions;
+  const plain = [];
+  for (let i = 0; i <= divisions; i++) {
+    if (i === divisions / 2) continue;
+    const k = -half + i * step;
+    plain.push(k, 0, -half, k, 0, half, -half, 0, k, half, 0, k);
+  }
+  rig.cartographyGridMat = new LineMaterial({ color: 0x3a4160, linewidth: 2, transparent: true, opacity: 0.8 });
+  rig.cartographyGridMat.resolution.set(OUTPUT_WIDTH, OUTPUT_HEIGHT);
+  const grid = new LineSegments2(new LineSegmentsGeometry().setPositions(plain), rig.cartographyGridMat);
+  const axes = new LineSegments2(
+    new LineSegmentsGeometry().setPositions([0, 0, -half, 0, 0, half, -half, 0, 0, half, 0, 0]),
+    rig.fatWireMat,
   );
-  grid.position.y = -1.5;
-  rig.cartographyGroup.add(grid);
+  for (const g of [grid, axes]) {
+    g.frustumCulled = false;
+    g.position.y = -1.5;
+    rig.cartographyGroup.add(g);
+  }
 
   const points = [
     new THREE.Vector3(-2.2, -1.45, 1.8),
@@ -20,7 +40,7 @@ function buildCartography(rig) {
   ];
   const curve = new THREE.CatmullRomCurve3(points);
   rig.routeMesh = new THREE.Mesh(
-    new THREE.TubeGeometry(curve, 64, 0.035, 8, false),
+    new THREE.TubeGeometry(curve, 64, 0.06, 8, false),
     rig.glowMat,
   );
   rig.cartographyGroup.add(rig.routeMesh);

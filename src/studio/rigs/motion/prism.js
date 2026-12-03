@@ -8,9 +8,7 @@ function buildPrismSplit(rig) {
     const angle = (i / 6) * Math.PI * 2;
     const geo = new THREE.BoxGeometry(0.55, 0.85, 0.35);
     const mesh = new THREE.Mesh(geo, rig.obsidianMat);
-    mesh.add(
-      new THREE.LineSegments(new THREE.EdgesGeometry(geo), rig.wireMat),
-    );
+    mesh.add(rig.fatEdges(geo));
     rig.prismGroup.add(mesh);
     rig.prismPieces.push({ mesh, angle });
   }
@@ -28,7 +26,7 @@ export const entries = {
     update(rig, { u, t }) {
       rig.prismGroup.visible = true;
       const splitU = easeOutCubic(u);
-      const radius = THREE.MathUtils.lerp(0.15, 1.45, splitU);
+      const radius = THREE.MathUtils.lerp(0.15, 1.2, splitU);
       rig.prismPieces.forEach((p, idx) => {
         const a = p.angle + t * 0.55;
         p.mesh.position.set(
