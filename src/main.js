@@ -17,6 +17,9 @@ import { createVoiceoverTiming } from "./ui/voiceover-timing.js";
 import { btn } from "./ui/dom.js";
 import { createRecorderDialog } from "./ui/recorder-dialog.js";
 import { createTranscribeDialog } from "./ui/transcribe-dialog.js";
+import { INTERRUPTED_MESSAGE, takeInterrupted } from "./studio/crashGuard.js";
+import { pickStorage } from "./studio/library.js";
+import { createVoiceoverStore, idbKv } from "./studio/voiceoverStore.js";
 import { createBatchDialog } from "./ui/batch-dialog.js";
 import { decodeAudioFile, computeEnergyEnvelope } from "./studio/audioEnergy.js";
 
@@ -238,7 +241,15 @@ scrubberEl.addEventListener("input", (e) => {
 
 // Loads a voiceover from a chosen file or a recording: plays it in the preview
 // and analyses it for the visuals, the export and Time to voiceover.
-async function loadVoiceoverFile(file) {
+const voiceoverStore = createVoiceoverStore(idbKv());
+// Reading window.localStorage can throw when site data is blocked.
+const crashStorage = (() => {
+  let candidate;
+  try { candidate = globalThis.localStorage; } catch { candidate = undefined; }
+  return candidate ? pickStorage(candidate).storage : null;
+})();
+
+async function loadVoiceoverFile(file, { remember = true } = {}) {
   if (!file) return;
   pausePlayback();
   audioNameEl.textContent = file.name;
@@ -257,6 +268,7 @@ async function loadVoiceoverFile(file) {
     if (loadId !== audioLoadId) return; // a newer file was chosen meanwhile
     audioBuffer = decoded;
     audioEnv = computeEnergyEnvelope(decoded);
+    if (remember) voiceoverStore.save(file); // so a reload (or a crashed tab) keeps it
     renderFrameAt(currentTime);
     setStatus(`Voiceover synced: ${file.name} (visuals react to its loudness).${audioFitNote()}`);
   } catch (err) {
@@ -379,6 +391,7 @@ const transcribeDialog = createTranscribeDialog({
   replaceText: sheetUI.replaceText,
   pausePlayback,
   setStatus,
+  crashStorage,
   ...(asrLibOverride && new URL(asrLibOverride, location.href).origin === location.origin
     ? { libUrl: new URL(asrLibOverride, location.href).href }
     : {}),
@@ -433,6 +446,13 @@ sheetBarEl.insertBefore(
   sheetBarEl.querySelector(".sheet-label"),
 );
 sheetUI.restore();
+// Bring back the voiceover too, and say so if Auto-captions was cut off last time.
+(async () => {
+  const interrupted = crashStorage ? takeInterrupted(crashStorage) : null;
+  const saved = await voiceoverStore.load();
+  if (saved && !audioCtrl.hasAudio()) await loadVoiceoverFile(saved, { remember: false }); // not over a file chosen meanwhile
+  if (interrupted) setStatus(INTERRUPTED_MESSAGE, true);
+})();
 
 btnCancelEl.addEventListener("click", () => {
   if (exportAbort) {
