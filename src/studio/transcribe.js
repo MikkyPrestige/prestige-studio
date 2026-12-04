@@ -12,6 +12,20 @@ export const MODELS = {
   better: { id: "Xenova/whisper-base.en", label: "Better (larger download, slower)" },
 };
 
+/**
+ * Should Low-memory mode start ticked? Phones and tablets that are known to
+ * drop the page while the speech model runs: iPhone, iPad (also when it says
+ * it is a Mac), and Android phones that report 4 GB of memory or less.
+ * `env` is { userAgent, platform, maxTouchPoints, deviceMemory } from navigator.
+ */
+export function defaultLowMemory(env = {}) {
+  const ua = String(env.userAgent || "");
+  if (/iPhone|iPad|iPod/i.test(ua)) return true;
+  if (env.platform === "MacIntel" && Number(env.maxTouchPoints) > 1) return true; // iPadOS
+  const mem = Number(env.deviceMemory);
+  return /Android/i.test(ua) && Number.isFinite(mem) && mem > 0 && mem <= 4;
+}
+
 export const WARN_SECONDS = 180;
 export const MAX_SECONDS = 600;
 const SAMPLE_RATE = 16000; // what Whisper expects
@@ -43,13 +57,16 @@ let pipe = null;
 let loadedModel = null;
 const post = (m) => self.postMessage(m);
 self.onmessage = async (e) => {
-  const { libUrl, model, audio } = e.data;
+  const { libUrl, model, audio, lowMemory } = e.data;
   try {
     post({ type: "progress", stage: "download", pct: 0, message: "Loading the speech library..." });
     const lib = await import(libUrl);
-    if (!pipe || loadedModel !== model) {
+    const key = model + (lowMemory ? "|low" : "");
+    if (!pipe || loadedModel !== key) {
       const files = {};
       pipe = await lib.pipeline("automatic-speech-recognition", model, {
+        // Low memory: the smallest build of the model, on the CPU path only.
+        ...(lowMemory ? { device: "wasm", dtype: "q8" } : {}),
         progress_callback: (p) => {
           if (p.status === "progress_total" && typeof p.progress === "number") {
             post({ type: "progress", stage: "download", pct: p.progress, message: "Downloading the speech model..." });
@@ -63,13 +80,15 @@ self.onmessage = async (e) => {
           }
         },
       });
-      loadedModel = model;
+      loadedModel = key;
     }
     post({ type: "progress", stage: "listen", pct: null, message: "Listening..." });
     const opts = { chunk_length_s: 30, stride_length_s: 5 };
     let out;
     try {
-      out = await pipe(audio, { ...opts, return_timestamps: "word" });
+      // Word times need the model to keep extra data for every word, which is
+      // what a phone may not have room for. Low memory asks for line times only.
+      out = await pipe(audio, { ...opts, return_timestamps: lowMemory ? true : "word" });
     } catch (err) {
       // Some models cannot give word times; phrase times are enough.
       if (/alignment_heads|token-level|timestamp/i.test(String(err && err.message))) {
@@ -101,6 +120,7 @@ export function explainTranscribeError(message) {
  * @param {object} o
  * @param {AudioBuffer} o.buffer
  * @param {"quick"|"better"} [o.model]
+ * @param {boolean} [o.lowMemory]  line times only, smallest model build (for phones)
  * @param {(p: {stage: string, pct: number|null, message: string}) => void} [o.onProgress]
  * @param {string} [o.libUrl]
  * @param {(buffer: AudioBuffer) => Promise<Float32Array>} [o.resample]
@@ -109,6 +129,7 @@ export function explainTranscribeError(message) {
 export function transcribe({
   buffer,
   model = "quick",
+  lowMemory = false,
   onProgress = () => {},
   libUrl = LIB_URL,
   resample = resampleTo16k,
@@ -138,7 +159,7 @@ export function transcribe({
         else if (m.type === "error") { cleanup(); reject(new TranscribeError("model", explainTranscribeError(m.message))); }
       };
       worker.onerror = (e) => { cleanup(); reject(new TranscribeError("worker", explainTranscribeError(e?.message || "the worker failed to start"))); };
-      worker.postMessage({ libUrl, model: spec.id, audio }, [audio.buffer]);
+      worker.postMessage({ libUrl, model: spec.id, audio, lowMemory: !!lowMemory }, [audio.buffer]);
     })().catch((err) => { cleanup(); reject(err instanceof TranscribeError ? err : new TranscribeError("prepare", explainTranscribeError(err?.message))); });
   });
 

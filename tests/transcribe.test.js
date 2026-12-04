@@ -108,7 +108,7 @@ describe("explainTranscribeError", () => {
 describe("worker source", () => {
   it("is valid JavaScript and asks for word times, with a phrase-time fallback", () => {
     expect(() => new Function(WORKER_SOURCE.replace(/await import\(libUrl\)/, "null"))).not.toThrow();
-    expect(WORKER_SOURCE).toContain('return_timestamps: "word"');
+    expect(WORKER_SOURCE).toContain('"word"');
     expect(WORKER_SOURCE).toContain("return_timestamps: true");
     expect(WORKER_SOURCE).toContain("progress_total");
   });

@@ -19,7 +19,7 @@ const fmt = (t) => (Number.isFinite(t) ? t.toFixed(2) : "–");
  * @param {string} [o.libUrl]
  * @param {typeof transcribe} [o.run]  injectable for tests
  */
-export function createTranscribeDialog({ getAudio, getText, replaceText, pausePlayback, setStatus, libUrl = LIB_URL, run = transcribe, crashStorage = null }) {
+export function createTranscribeDialog({ lowMemoryDefault = false, getAudio, getText, replaceText, pausePlayback, setStatus, libUrl = LIB_URL, run = transcribe, crashStorage = null }) {
   let audio = null;
   let sheet = null;
   let job = null;
@@ -32,8 +32,12 @@ export function createTranscribeDialog({ getAudio, getText, replaceText, pausePl
   const fileInfo = h("p", { class: "dialog-note" });
   const modelSelect = h("select", { class: "name-input", "aria-label": "Speech model" },
     ...Object.entries(MODELS).map(([key, m]) => h("option", { value: key, text: m.label })));
+  const lowMemBox = h("input", { type: "checkbox", id: "tr-lowmem" });
+  lowMemBox.checked = lowMemoryDefault;
+  const lowMemLabel = h("label", { class: "vo-check", for: "tr-lowmem" }, lowMemBox,
+    h("span", { text: "Low-memory mode (for phones): times each line, not each word, so there is no word highlight." }));
   const startBtn = btn("Start", () => start(), "primary small");
-  const setup = h("div", { class: "tr-setup" }, fileInfo, modelSelect, h("div", { class: "dialog-actions" }, startBtn));
+  const setup = h("div", { class: "tr-setup" }, fileInfo, modelSelect, lowMemLabel, h("div", { class: "dialog-actions" }, startBtn));
 
   const progressText = h("p", { class: "dialog-note", role: "status" });
   const bar = h("progress", { class: "tr-bar", max: "100", value: "0" });
@@ -94,6 +98,7 @@ export function createTranscribeDialog({ getAudio, getText, replaceText, pausePl
     job = run({
       buffer: audio.buffer,
       model: modelSelect.value,
+      lowMemory: lowMemBox.checked,
       libUrl,
       onProgress: (p) => {
         progressText.textContent = p.message;

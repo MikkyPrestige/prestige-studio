@@ -17,6 +17,7 @@ import { createVoiceoverTiming } from "./ui/voiceover-timing.js";
 import { btn } from "./ui/dom.js";
 import { createRecorderDialog } from "./ui/recorder-dialog.js";
 import { createTranscribeDialog } from "./ui/transcribe-dialog.js";
+import { defaultLowMemory } from "./studio/transcribe.js";
 import { INTERRUPTED_MESSAGE, takeInterrupted } from "./studio/crashGuard.js";
 import { pickStorage } from "./studio/library.js";
 import { createVoiceoverStore, idbKv } from "./studio/voiceoverStore.js";
@@ -392,6 +393,12 @@ const transcribeDialog = createTranscribeDialog({
   pausePlayback,
   setStatus,
   crashStorage,
+  lowMemoryDefault: defaultLowMemory({
+    userAgent: navigator.userAgent,
+    platform: navigator.platform,
+    maxTouchPoints: navigator.maxTouchPoints,
+    deviceMemory: navigator.deviceMemory,
+  }),
   ...(asrLibOverride && new URL(asrLibOverride, location.href).origin === location.origin
     ? { libUrl: new URL(asrLibOverride, location.href).href }
     : {}),
