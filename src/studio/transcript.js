@@ -82,7 +82,7 @@ const tidy = (s) => s.replace(/\s+/g, " ").trim();
 const GLOSSARY = [
   [/\bl\.?\s?s\.?\s?p\.?[\s-]?(\d{1,2})\b/gi, (_, n) => `LSP${n}`],
   [/\berc[\s-]?(\d{3})[\s-]?y\b/gi, (_, n) => `ERC${n}Y`],
-  [/\b(?:lukso|lucso|luxo|luxso|lukzo)\b/gi, () => "LUKSO"],
+  [/\b(?:lukso|lucso|luxo|luxso|lukzo|luxu|luksu|lucsu)\b/gi, () => "LUKSO"],
   [/\blyx\b/gi, () => "LYX"],
 ];
 
@@ -162,23 +162,51 @@ export function planCues(sheet, phrases, { mode = "fit", upper = true, matchLeng
 
 const round2 = (v) => Math.round(v * 100) / 100;
 
+/**
+ * Estimated start times for `words` when the caption no longer has the words
+ * the recogniser heard (a spelling fix or an edit changed the word count).
+ * The first word keeps its heard time, and the rest are spread to the end of
+ * the phrase in proportion to word length. Exact times are always preferred;
+ * this keeps the highlight roughly in step instead of dropping it.
+ */
+export function spreadWordStarts(words, first, end) {
+  if (words.length === 0) return [];
+  const span = Math.max(0.1, end - first);
+  const weights = words.map((w) => w.length + 1);
+  const total = weights.reduce((a, b) => a + b, 0);
+  let acc = 0;
+  return weights.map((w) => {
+    const t = first + (acc / total) * span;
+    acc += w;
+    return t;
+  });
+}
+
 // Gives each cue the start time of every word of its caption, so the preview
 // and export can highlight the word being spoken. Only when the caption still
-// has one time per word; otherwise the cue gets none and a note says why.
+// has one time per word. When an edit changed the word count the times are
+// estimated (see spreadWordStarts) and a note says so.
 function addWordStarts(cues, items, notes) {
-  let skipped = 0;
+  let estimated = 0;
   cues.forEach((c, i) => {
     delete c.wordStarts; // an old timing must never survive new captions
     const ws = items[i].wordStarts;
     if (!ws) return;
-    if (ws.length !== captionWords(c.caption).length) { skipped += 1; return; }
+    const words = captionWords(c.caption);
+    if (words.length === 0) return;
+    
+    let times = ws;
+    if (ws.length !== words.length) {
+      estimated += 1;
+      times = spreadWordStarts(words, ws[0], Number.isFinite(items[i].end) ? items[i].end : c.end);
+    }
     let prev = c.start;
-    c.wordStarts = ws
+    c.wordStarts = times
       .map((t) => {
         prev = Math.max(prev, Math.min(t, c.end - 0.01)); // inside the cue, never going back
         return round2(prev);
       })
       .join(" ");
   });
-  if (skipped) notes.push(`${skipped} caption${skipped === 1 ? " has" : "s have"} no word highlighting because a spelling fix or your edit changed the word count.`);
+  if (estimated) notes.push(`${estimated} caption${estimated === 1 ? " uses" : "s use"} estimated word timing because a spelling fix or your edit changed the number of words. The highlight may drift slightly there.`);
 }

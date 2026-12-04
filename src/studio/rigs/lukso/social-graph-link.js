@@ -53,6 +53,8 @@ export const parts = [
 export const entries = {
   SOCIAL_GRAPH_LINK: {
     category: "lukso",
+    // Raised in the frame so the bottom label stays above the caption box.
+    camera() { return { pos: [0, 0.5, 8.8], look: [0, -0.5, 0] }; },
     summary: "Linked profile nodes pulsing as a social graph.",
     params: [`label only. label: "LSP26 SOCIAL GRAPH" (no secondary badges)`],
     update(rig, { t, params }) {

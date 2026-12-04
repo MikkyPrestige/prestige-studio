@@ -293,13 +293,17 @@ describe("auto-captions: word times", () => {
     expect(Number(out.cues[0].wordStarts.split(" ")[1])).toBeLessThan(out.cues[0].end);
     expect(Number(out.cues[1].wordStarts.split(" ")[0])).toBe(out.cues[1].start);
   });
-  it("skips a caption whose word count changed, says so, and removes an old timing", () => {
+  it("estimates word times for a caption whose word count changed, says so, and drops an old timing", () => {
     const withOld = sheet([{ start: 0, end: 4, action: A, caption: "OLD", wordStarts: "9", params: {} }]);
     const lsp = [{ text: "L S P 6 rocks", start: 0, end: 2, wordStarts: [0, 0.2, 0.4, 0.6, 1] }]; // the spelling fix turns "L S P 6" into one word
     const r = planCues(withOld, lsp, { mode: "fit" });
     expect(r.sheet.cues[0].caption).toBe("LSP6 ROCKS");
-    expect("wordStarts" in r.sheet.cues[0]).toBe(false);
-    expect(r.notes.join(" ")).toMatch(/no word highlighting/);
+    const t = r.sheet.cues[0].wordStarts.split(" ").map(Number);
+    expect(t).toHaveLength(2); // one time for LSP6, one for ROCKS, not the old "9"
+    expect(t[0]).toBe(0); // the first word keeps its heard time
+    expect(t[1]).toBeGreaterThan(0.5); // ROCKS comes after the longer word
+    expect(t[1]).toBeLessThan(2);
+    expect(r.notes.join(" ")).toMatch(/estimated word timing/);
   });
   it("removes an old timing even when the new phrases have none", () => {
     const withOld = sheet([{ start: 0, end: 4, action: A, caption: "OLD WORDS", wordStarts: "0 1", params: {} }]);

@@ -61,6 +61,8 @@ export const parts = [
 export const entries = {
   KEY_MANAGER_GATE: {
     category: "lukso",
+    // Pulled back and raised so the labels clear the caption box and the brand strip.
+    camera() { return { pos: [0, 0.6, 9.6], look: [0, -0.4, 0] }; },
     summary: "Controller key passes a pulse through the LSP6 Key Manager to the profile.",
     params: [
       `${BADGE_NOTE}. label: "LSP6 KEY MANAGER"; labels: "CONTROLLER KEY", "UNIVERSAL PROFILE"`,

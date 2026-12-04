@@ -69,6 +69,8 @@ export const parts = [
 export const entries = {
   RELAY_GASLESS: {
     category: "lukso",
+    // Pulled back and raised so the labels clear the caption box and the brand strip.
+    camera() { return { pos: [0, 0.5, 9.6], look: [0, -0.5, 0] }; },
     summary: "A transaction pulse flows from the user through a relayer to the chain.",
     params: [
       `${BADGE_NOTE}. label: "RELAYER SERVICE"; labels: "USER (0 LYX GAS)", "EXECUTED ON LUKSO"`,

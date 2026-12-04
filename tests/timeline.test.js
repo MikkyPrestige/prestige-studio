@@ -574,6 +574,8 @@ describe("captionsAt", () => {
 
 // ---- real rigs ------------------------------------------------------------
 
+// Rigs with a label near the bottom: moved up so it clears the caption box (tests/captionClear.test.js).
+const RAISED_SHOT = ["KEY_MANAGER_GATE", "RELAY_GASLESS", "SOCIAL_GRAPH_LINK"];
 const WIDE_SHOT = ["LUKSO_NETWORK", "UP_PROFILE_HUB", "LSP9_VAULT_SPLIT", "MULTICALL_BATCH", "ASSET_RECEIVE_FLOW", "SEED_VS_UP_COMPARE"];
 
 describe("rig camera shots", () => {
@@ -609,8 +611,17 @@ describe("rig camera shots", () => {
     }
   });
 
+  it("rigs with a bottom label look slightly lower, which raises them in the frame", () => {
+    for (const id of RAISED_SHOT) {
+      const { pos, look } = at(id, 0.5);
+      expect(look[1], id).toBeLessThan(0);
+      expect(pos[1] - look[1], id).toBeCloseTo(1, 5); // same downward tilt as the default shot
+      expect(pos[2], id).toBeGreaterThanOrEqual(8.8);
+    }
+  });
+
   it("every other rig uses the default camera", () => {
-    const own = ["CARTOGRAPHY_TRACE", "CAMERA_ORBIT_PUSH", "HOLD_RESOLVE", "GRID_RIPPLE", ...WIDE_SHOT];
+    const own = ["CARTOGRAPHY_TRACE", "CAMERA_ORBIT_PUSH", "HOLD_RESOLVE", "GRID_RIPPLE", ...WIDE_SHOT, ...RAISED_SHOT];
     for (const id of Object.keys(ACTION_REGISTRY)) {
       if (own.includes(id)) continue;
       expect(at(id, 0.5), id).toEqual(DEFAULT_CAMERA);
