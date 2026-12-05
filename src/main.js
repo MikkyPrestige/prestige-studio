@@ -418,12 +418,9 @@ const transcribeDialog = createTranscribeDialog({
     location.assign("captions.html");
     return true;
   } : null,
-  lowMemoryDefault: defaultLowMemory({
-    userAgent: navigator.userAgent,
-    platform: navigator.platform,
-    maxTouchPoints: navigator.maxTouchPoints,
-    deviceMemory: navigator.deviceMemory,
-  }),
+  // Unticked: on phones Auto-captions listens on the plain page, with the
+  // settings that finished on an iPhone. The box is still there to try.
+  lowMemoryDefault: false,
   ...(asrLibOverride && new URL(asrLibOverride, location.href).origin === location.origin
     ? { libUrl: new URL(asrLibOverride, location.href).href }
     : {}),
