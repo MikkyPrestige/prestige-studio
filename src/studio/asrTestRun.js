@@ -42,6 +42,14 @@ export function describeLastRun(rec) {
   return "No earlier run on this device.";
 }
 
+/** Plain wording for a failed decode: the file type, not the speech code, is the likely cause. */
+export function decodeFailureNote(fileName = "") {
+  const video = /\.(mov|mp4|m4v|webm)$/i.test(fileName);
+  return video
+    ? "This browser could not read the sound inside that video file. That is a file problem, not the speech test. Try an audio file instead (.mp3, .m4a or .wav)."
+    : "This browser could not read that audio file. Try a .mp3, .m4a or .wav file.";
+}
+
 function read(storage) {
   try { const raw = storage.getItem(KEY); return raw ? JSON.parse(raw) : null; } catch { return null; }
 }

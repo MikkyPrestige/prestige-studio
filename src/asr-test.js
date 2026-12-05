@@ -1,7 +1,7 @@
 // Auto-captions test page: runs the same speech code as the studio, with no
 // 3D preview on the page, and records how far each run got.
 import { LIB_URL, LIB_VERSION, MODELS, transcribe } from "./studio/transcribe.js";
-import { describeLastRun, endRun, lastRun, noteStage, startRun } from "./studio/asrTestRun.js";
+import { decodeFailureNote, describeLastRun, endRun, lastRun, noteStage, startRun } from "./studio/asrTestRun.js";
 
 const $ = (id) => document.getElementById(id);
 let storage;
@@ -36,7 +36,9 @@ $("start").addEventListener("click", async () => {
   try {
     log("Reading the audio file...");
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const buffer = await ctx.decodeAudioData(await file.arrayBuffer());
+    let buffer;
+    try { buffer = await ctx.decodeAudioData(await file.arrayBuffer()); }
+    catch { throw new Error(decodeFailureNote(file.name)); }
     ctx.close?.();
     log(`Audio: ${buffer.duration.toFixed(1)} seconds.`);
     job = transcribe({

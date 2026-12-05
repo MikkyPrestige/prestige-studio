@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { KEY, describeLastRun, endRun, lastRun, noteStage, startRun } from "../src/studio/asrTestRun.js";
+import { KEY, decodeFailureNote, describeLastRun, endRun, lastRun, noteStage, startRun } from "../src/studio/asrTestRun.js";
 
 const mem = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m }; };
 const broken = { getItem() { throw new Error("x"); }, setItem() { throw new Error("x"); } };
@@ -75,5 +76,19 @@ describe("test page run notes", () => {
     expect(() => noteStage(broken, { stage: "x" })).not.toThrow();
     expect(() => endRun(broken, "finished")).not.toThrow();
     expect(lastRun(broken)).toBeNull();
+  });
+
+  it("explains a failed decode in plain words, differently for video and audio", () => {
+    expect(decodeFailureNote("ScreenRecording_1.MOV")).toMatch(/video file/);
+    expect(decodeFailureNote("clip.mp4")).toMatch(/video file/);
+    expect(decodeFailureNote("voice.mp3")).toMatch(/audio file/);
+    expect(decodeFailureNote("voice.mp3")).not.toMatch(/video/);
+    expect(decodeFailureNote()).toMatch(/audio file/);
+  });
+
+  it("the test page lets you pick mp3 and the other common sound files", () => {
+    const html = readFileSync(new URL("../asr-test.html", import.meta.url), "utf8");
+    const accept = html.match(/id="file"[^>]*accept="([^"]+)"/)[1];
+    for (const ext of [".mp3", ".wav", ".m4a", ".aac", ".mov"]) expect(accept).toContain(ext);
   });
 });
