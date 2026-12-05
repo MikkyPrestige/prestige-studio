@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { ActionRig, ACTION_REGISTRY } from "../src/studio/actions.js";
+import { HEADER_Y, OUTPUT_HEIGHT } from "../src/studio/stage-constants.js";
 import { CAPTION_STYLE, CAPTION_SOFT_MAX_LINES } from "../src/studio/captions.js";
 
 // Labels must not sit under the caption box or the brand strip at the top of
@@ -8,12 +9,12 @@ import { CAPTION_STYLE, CAPTION_SOFT_MAX_LINES } from "../src/studio/captions.js
 // (three lines) in the default position; the strip is the P badge row.
 
 const IDS = Object.keys(ACTION_REGISTRY);
-const FRAME_H = 1920;
+const FRAME_H = OUTPUT_HEIGHT;
 const CLEAR = 8; // px of space to keep around each zone
 const S = CAPTION_STYLE;
 const captionBoxH = CAPTION_SOFT_MAX_LINES * S.lineHeight + S.padY * 2;
 export const CAPTION_ZONE = [S.centerY - captionBoxH / 2 - CLEAR, S.centerY + captionBoxH / 2 + CLEAR];
-export const HEADER_ZONE = [160 - 34 - CLEAR, 160 + 30 + CLEAR]; // exporter.js draws the strip at y=160
+export const HEADER_ZONE = [HEADER_Y - 34 - CLEAR, HEADER_Y + 30 + CLEAR]; // the strip is drawn at HEADER_Y
 const SETTLE = 0.3;
 const SETTLE_BY_RIG = { ONCHAIN_REGISTRY: 0.85 };
 const PAD_Y = 2 * (14 / 640) * (640 / 136);

@@ -68,7 +68,7 @@ body {
 
 .top-header {
   position: absolute;
-  top: 8.33%; /* ~160 / 1920 */
+  top: 6.25%; /* HEADER_Y 120 / 1920 */
   left: 7.77%; /* ~84 / 1080 */
   right: 7.77%;
   display: flex;
@@ -101,7 +101,7 @@ body {
 
 .caption-box {
   position: absolute;
-  top: 83.33%; /* ~1600 / 1920; main.js overrides it per sheet (captionY) */
+  top: 86%; /* 1651 / 1920; main.js overrides it per sheet (captionY) */
   left: 7.77%;
   right: 7.77%;
   transform: translateY(-50%);

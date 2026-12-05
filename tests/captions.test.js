@@ -148,8 +148,9 @@ describe("drawCaptionLayers", () => {
 });
 
 describe("caption height", () => {
-  it("defaults to 83.33% of the frame (1600 px), lower than before", () => {
-    expect(CAPTION_STYLE.centerY).toBe(1600);
+  it("defaults to 86% of the frame (1651 px), the lowest safe height", () => {
+    expect(CAPTION_STYLE.centerY).toBe(1651);
+    expect(CAPTION_Y_PERCENT.default).toBe(CAPTION_Y_PERCENT.safeMax);
     expect(resolveCaptionY(undefined)).toBe(CAPTION_Y_PERCENT.default);
   });
   it("resolveCaptionY clamps and ignores non-numbers", () => {

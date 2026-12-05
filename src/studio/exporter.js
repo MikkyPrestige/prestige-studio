@@ -9,6 +9,7 @@ import {
   canEncodeAudio,
 } from 'mediabunny';
 import { OUTPUT_WIDTH, OUTPUT_HEIGHT, OUTPUT_FPS } from './stage.js';
+import { HEADER_Y } from './stage-constants.js';
 import { buildTimeline } from './timeline.js';
 import { drawCaptionLayers } from './captions.js';
 import { BRAND_PALETTE } from './schema.js';
@@ -19,8 +20,8 @@ import { BRAND_PALETTE } from './schema.js';
 export function drawSafeZoneOverlay(ctx, { title, accent, caption, captions, captionY = null }) {
   ctx.save();
 
-  // Top Header (Y: ~160px)
-  const headerY = 160;
+  // Top Header (see HEADER_Y)
+  const headerY = HEADER_Y;
   const leftMargin = 84;
 
   // Geometric "P" monogram badge

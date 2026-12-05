@@ -15,7 +15,7 @@ export const CAPTION_LIFT_EM = 0.5;
 // A sheet can override it with "captionY". Shorts, Reels and TikTok cover the
 // bottom of the frame with their own buttons and text, so lower than `safeMax`
 // risks the caption being hidden behind them.
-export const CAPTION_Y_PERCENT = { default: 83.33, min: 50, max: 92, safeMax: 86 };
+export const CAPTION_Y_PERCENT = { default: 86, min: 50, max: 92, safeMax: 86 };
 
 /** The caption's vertical centre in percent, from a sheet's captionY (or the default). */
 export function resolveCaptionY(value) {
@@ -27,7 +27,7 @@ export function resolveCaptionY(value) {
 
 // Layout in output pixels (1080 x 1920). The preview mirrors it in CSS.
 export const CAPTION_STYLE = {
-  centerY: Math.round((1920 * CAPTION_Y_PERCENT.default) / 100), // 1600; see CAPTION_Y_PERCENT
+  centerY: Math.round((1920 * CAPTION_Y_PERCENT.default) / 100), // 1651; see CAPTION_Y_PERCENT
   fontSize: 40,
   lineHeight: 52,
   marginX: 84,
