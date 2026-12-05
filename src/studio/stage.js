@@ -13,6 +13,9 @@ import { OUTPUT_WIDTH, OUTPUT_HEIGHT, OUTPUT_FPS } from "./stage-constants.js";
 // Re-exported so existing imports from stage.js keep working.
 export { OUTPUT_WIDTH, OUTPUT_HEIGHT, OUTPUT_FPS };
 
+// Size the stage drops to while it sleeps (see sleep()).
+export const SLEEP_SIZE = 16;
+
 export class PrestigeStage {
   constructor(containerEl) {
     this.containerEl = containerEl;
@@ -139,6 +142,7 @@ export class PrestigeStage {
   // `from` is the outgoing cue (null = empty stage). Both rigs are drawn from
   // the same camera pose, so the move and the fade stay together.
   renderAt(timeSec, cue = null, audio = null, pose = null, blend = null) {
+    if (this.asleep) return;
     // params.intensity scales the overall glow of the cue (default 1);
     // params.react scales how strongly the glow follows the audio (0 = off).
     const { intensity: I, react: R } = PARAM_LIMITS;
@@ -168,6 +172,28 @@ export class PrestigeStage {
 
     layer(cue);
     this.composer.render();
+  }
+
+  // Frees the big full-size buffers (picture, bloom, crossfade) so a heavy job
+  // such as Auto-captions has the memory to itself. Phones close the tab when
+  // the page holds too much. Nothing is drawn while asleep; wake() puts the
+  // buffers back at the real size and the caller draws the frame again.
+  sleep() {
+    if (this.asleep) return;
+    this.asleep = true;
+    this._resizeBuffers(SLEEP_SIZE, SLEEP_SIZE);
+  }
+
+  wake() {
+    if (!this.asleep) return;
+    this.asleep = false;
+    this._resizeBuffers(this.width, this.height);
+  }
+
+  _resizeBuffers(w, h) {
+    this.renderer.setSize(w, h, false);
+    this.composer.setSize(w, h);
+    this.outgoingTarget.setSize(w, h);
   }
 
   getCanvas() {

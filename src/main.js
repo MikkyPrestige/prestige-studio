@@ -393,6 +393,10 @@ const transcribeDialog = createTranscribeDialog({
   pausePlayback,
   setStatus,
   crashStorage,
+  // Phones close the page when the 3D picture and the speech model are both in
+  // memory, so the picture steps aside while Auto-captions runs.
+  sleepStage: () => { pausePlayback(); stage.sleep(); },
+  wakeStage: () => { if (stage.asleep) { stage.wake(); renderFrameAt(currentTime); } },
   lowMemoryDefault: defaultLowMemory({
     userAgent: navigator.userAgent,
     platform: navigator.platform,

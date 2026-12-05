@@ -19,7 +19,7 @@ const fmt = (t) => (Number.isFinite(t) ? t.toFixed(2) : "–");
  * @param {string} [o.libUrl]
  * @param {typeof transcribe} [o.run]  injectable for tests
  */
-export function createTranscribeDialog({ lowMemoryDefault = false, getAudio, getText, replaceText, pausePlayback, setStatus, libUrl = LIB_URL, run = transcribe, crashStorage = null }) {
+export function createTranscribeDialog({ lowMemoryDefault = false, getAudio, getText, replaceText, pausePlayback, setStatus, libUrl = LIB_URL, run = transcribe, crashStorage = null, sleepStage = () => {}, wakeStage = () => {} }) {
   let audio = null;
   let sheet = null;
   let job = null;
@@ -70,7 +70,7 @@ export function createTranscribeDialog({ lowMemoryDefault = false, getAudio, get
   const errorEl = h("p", { class: "dialog-error", role: "alert", hidden: "" });
   const dlg = makeDialog("Auto-captions", intro, setup, working, errorEl, result);
   dlg.classList.add("tr-dialog");
-  dlg.addEventListener("close", () => { job?.cancel(); job = null; if (crashStorage) markDone(crashStorage); });
+  dlg.addEventListener("close", () => { job?.cancel(); job = null; if (crashStorage) markDone(crashStorage); wakeStage(); });
 
   const setError = (text) => { errorEl.textContent = text || ""; errorEl.hidden = !text; };
   const panel = (name) => {
@@ -95,6 +95,7 @@ export function createTranscribeDialog({ lowMemoryDefault = false, getAudio, get
     bar.removeAttribute("value");
     progressText.textContent = "Preparing the audio...";
     if (crashStorage) markStart(crashStorage);
+    sleepStage();
     job = run({
       buffer: audio.buffer,
       model: modelSelect.value,
@@ -110,6 +111,7 @@ export function createTranscribeDialog({ lowMemoryDefault = false, getAudio, get
     try {
       const output = await mine.promise;
       if (crashStorage) markDone(crashStorage);
+      wakeStage();
       if (job !== mine) return;
       job = null;
       phrases = toPhrases(toPieces(output)).map((p) => ({ ...p, keep: true }));
@@ -121,6 +123,7 @@ export function createTranscribeDialog({ lowMemoryDefault = false, getAudio, get
       showResult();
     } catch (err) {
       if (crashStorage) markDone(crashStorage);
+      wakeStage();
       if (job !== mine) return;
       job = null;
       if (err?.code === "cancelled") { panel("setup"); return; }
@@ -131,6 +134,7 @@ export function createTranscribeDialog({ lowMemoryDefault = false, getAudio, get
 
   function cancel() {
     if (crashStorage) markDone(crashStorage);
+    wakeStage();
     job?.cancel();
     job = null;
     panel("setup");
