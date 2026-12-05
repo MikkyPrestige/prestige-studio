@@ -18,6 +18,7 @@ import { btn } from "./ui/dom.js";
 import { createRecorderDialog } from "./ui/recorder-dialog.js";
 import { createTranscribeDialog } from "./ui/transcribe-dialog.js";
 import { defaultLowMemory } from "./studio/transcribe.js";
+import { queueJob, takeResult } from "./studio/captionsHandoff.js";
 import { INTERRUPTED_MESSAGE, takeInterrupted } from "./studio/crashGuard.js";
 import { pickStorage } from "./studio/library.js";
 import { createVoiceoverStore, idbKv } from "./studio/voiceoverStore.js";
@@ -386,6 +387,17 @@ const voiceoverTiming = createVoiceoverTiming({
 // Auto-captions loads its speech library from a CDN. For tests only, a same-origin
 // URL can be given as ?asrlib=... to use a stand-in library instead.
 const asrLibOverride = new URLSearchParams(location.search).get("asrlib");
+const asrLibUrl = asrLibOverride && new URL(asrLibOverride, location.href).origin === location.origin
+  ? new URL(asrLibOverride, location.href).href
+  : "";
+// Phones close this page while the speech model runs, even with the picture
+// freed, so there Auto-captions listens on a plain page and comes back here.
+const listenOnCleanPage = defaultLowMemory({
+  userAgent: navigator.userAgent,
+  platform: navigator.platform,
+  maxTouchPoints: navigator.maxTouchPoints,
+  deviceMemory: navigator.deviceMemory,
+});
 const transcribeDialog = createTranscribeDialog({
   getAudio: () => (audioBuffer ? { buffer: audioBuffer, name: audioCtrl.getFileName() } : null),
   getText: () => cueEditorEl.value,
@@ -397,6 +409,15 @@ const transcribeDialog = createTranscribeDialog({
   // memory, so the picture steps aside while Auto-captions runs.
   sleepStage: () => { pausePlayback(); stage.sleep(); },
   wakeStage: () => { if (stage.asleep) { stage.wake(); renderFrameAt(currentTime); } },
+  handOff: listenOnCleanPage ? async ({ model, lowMemory }) => {
+    // The plain page reads the voiceover from storage, so it has to be there
+    // and be the file that is loaded now; otherwise listen here as before.
+    const saved = await voiceoverStore.load();
+    if (!saved || !crashStorage || saved.name !== audioCtrl.getFileName()) return false;
+    if (!queueJob(crashStorage, { model, lowMemory, libUrl: asrLibUrl })) return false;
+    location.assign("captions.html");
+    return true;
+  } : null,
   lowMemoryDefault: defaultLowMemory({
     userAgent: navigator.userAgent,
     platform: navigator.platform,
@@ -463,6 +484,10 @@ sheetUI.restore();
   const saved = await voiceoverStore.load();
   if (saved && !audioCtrl.hasAudio()) await loadVoiceoverFile(saved, { remember: false }); // not over a file chosen meanwhile
   if (interrupted) setStatus(INTERRUPTED_MESSAGE, true);
+  // Back from the Auto-captions page: show what it heard (or why it could not).
+  const outcome = await takeResult(idbKv());
+  if (outcome?.ok) transcribeDialog.openWithResult(outcome.output);
+  else if (outcome) setStatus(outcome.message, true);
 })();
 
 btnCancelEl.addEventListener("click", () => {

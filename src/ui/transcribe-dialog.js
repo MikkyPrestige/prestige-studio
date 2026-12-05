@@ -18,8 +18,11 @@ const fmt = (t) => (Number.isFinite(t) ? t.toFixed(2) : "–");
  * @param {(msg: string, isError?: boolean) => void} o.setStatus
  * @param {string} [o.libUrl]
  * @param {typeof transcribe} [o.run]  injectable for tests
+ * @param {(job: { model: string, lowMemory: boolean }) => Promise<boolean>} [o.handOff]
+ *   Phones: leave the studio and listen on a plain page instead. Resolves true
+ *   when the page is on its way (nothing more to do here), false to listen here.
  */
-export function createTranscribeDialog({ lowMemoryDefault = false, getAudio, getText, replaceText, pausePlayback, setStatus, libUrl = LIB_URL, run = transcribe, crashStorage = null, sleepStage = () => {}, wakeStage = () => {} }) {
+export function createTranscribeDialog({ lowMemoryDefault = false, getAudio, getText, replaceText, pausePlayback, setStatus, libUrl = LIB_URL, run = transcribe, crashStorage = null, sleepStage = () => {}, wakeStage = () => {}, handOff = null }) {
   let audio = null;
   let sheet = null;
   let job = null;
@@ -94,6 +97,13 @@ export function createTranscribeDialog({ lowMemoryDefault = false, getAudio, get
     panel("working");
     bar.removeAttribute("value");
     progressText.textContent = "Preparing the audio...";
+    if (handOff) {
+      progressText.textContent = "Opening a clean page to listen on...";
+      let away = false;
+      try { away = await handOff({ model: modelSelect.value, lowMemory: lowMemBox.checked }); } catch { away = false; }
+      if (away) return;
+      progressText.textContent = "Preparing the audio...";
+    }
     if (crashStorage) markStart(crashStorage);
     sleepStage();
     job = run({
@@ -212,24 +222,42 @@ export function createTranscribeDialog({ lowMemoryDefault = false, getAudio, get
   }
 
   function open() {
+    if (!prepare()) return;
+    showSetup();
+    dlg.showModal();
+  }
+
+  /** Opens straight on a finished run (the result came back from the captions page). */
+  function openWithResult(output) {
+    if (!prepare()) return false;
+    phrases = toPhrases(toPieces(output)).map((p) => ({ ...p, keep: true }));
+    if (phrases.length === 0) {
+      setStatus("No speech was found in that audio. Check the recording level, or try the Better model.", true);
+      return false;
+    }
+    showResult();
+    dlg.showModal();
+    return true;
+  }
+
+  function prepare() {
     const a = getAudio();
     if (!a || !a.buffer) {
       setStatus("Load or record a voiceover first, and wait for it to finish analysing.", true);
-      return;
+      return false;
     }
     let parsed;
     try { parsed = JSON.parse(getText()); } catch { parsed = null; }
     if (!parsed || !Array.isArray(parsed.cues) || parsed.cues.length === 0) {
       setStatus("Auto-captions needs a cue sheet with at least one cue. Fix the editor text first.", true);
-      return;
+      return false;
     }
     pausePlayback();
     audio = a;
     sheet = parsed;
     phrases = [];
-    showSetup();
-    dlg.showModal();
+    return true;
   }
 
-  return { open };
+  return { open, openWithResult };
 }
