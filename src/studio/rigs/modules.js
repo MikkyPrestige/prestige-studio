@@ -39,6 +39,10 @@ import * as radialEqHalo from "./music/radial-eq-halo.js";
 import * as subwooferCone from "./music/subwoofer-cone.js";
 import * as drumPadMatrix from "./music/drum-pad-matrix.js";
 import * as cassetteReels from "./music/cassette-reels.js";
+import * as mixerFaders from "./music/mixer-faders.js";
+import * as vuNeedle from "./music/vu-needle.js";
+import * as oscilloscope from "./music/oscilloscope.js";
+import * as chordPrism from "./music/chord-prism.js";
 
 export const RIG_MODULES = [
   monolith,
@@ -75,6 +79,10 @@ export const RIG_MODULES = [
   subwooferCone,
   drumPadMatrix,
   cassetteReels,
+  mixerFaders,
+  vuNeedle,
+  oscilloscope,
+  chordPrism,
 ];
 
 // Construction order for ActionRig: every part of every module.

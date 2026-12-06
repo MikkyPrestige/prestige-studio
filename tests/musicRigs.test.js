@@ -3,6 +3,8 @@ import * as THREE from "three";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { ActionRig, ACTION_REGISTRY } from "../src/studio/actions.js";
 import { validateCueSheet } from "../src/studio/validate.js";
+import { scopeTrace } from "../src/studio/rigs/music/oscilloscope.js";
+import { vuReading } from "../src/studio/rigs/music/vu-needle.js";
 import { OUTPUT_HEIGHT, OUTPUT_WIDTH } from "../src/studio/stage-constants.js";
 
 const MUSIC = Object.entries(ACTION_REGISTRY).filter(([, e]) => e.category === "music").map(([id]) => id);
@@ -47,9 +49,9 @@ function extent(scene) {
 }
 
 describe("music rigs", () => {
-  it("there are six, all with the music category", () => {
+  it("there are ten, all with the music category", () => {
     expect(MUSIC.sort()).toEqual(
-      ["CASSETTE_REELS", "DRUM_PAD_MATRIX", "EQ_LED_BARS", "RADIAL_EQ_HALO", "SUBWOOFER_CONE", "VINYL_RECORD"].sort(),
+      ["CASSETTE_REELS", "CHORD_PRISM", "DRUM_PAD_MATRIX", "EQ_LED_BARS", "MIXER_FADERS", "OSCILLOSCOPE", "RADIAL_EQ_HALO", "SUBWOOFER_CONE", "VINYL_RECORD", "VU_NEEDLE"].sort(),
     );
   });
 
@@ -79,7 +81,7 @@ describe("music rigs", () => {
     expect(r.errors).toEqual([]);
   });
 
-  it.each(["VINYL_RECORD", "EQ_LED_BARS", "RADIAL_EQ_HALO", "SUBWOOFER_CONE", "DRUM_PAD_MATRIX"])(
+  it.each(["VINYL_RECORD", "EQ_LED_BARS", "RADIAL_EQ_HALO", "SUBWOOFER_CONE", "DRUM_PAD_MATRIX", "MIXER_FADERS", "VU_NEEDLE", "CHORD_PRISM"])(
     "%s follows the loudness of the audio",
     (id) => {
       const loud = state(mount(id, 1.7, {}, { energyAt: () => 1 }));
@@ -134,5 +136,43 @@ describe("music rigs", () => {
     const sheet = (action, params) => ({ title: "T", accent: "#FF2975", duration: 4, cues: [{ start: 0, end: 4, action, caption: "TEST.", params }] });
     expect(validateCueSheet(sheet("DRUM_PAD_MATRIX", { bpm: 120 })).warnings).toEqual([]);
     expect(validateCueSheet(sheet("EQ_LED_BARS", { bpm: 120 })).warnings.length).toBeGreaterThan(0);
+  });
+
+  it("MIXER_FADERS pushes the caps up when it is loud", () => {
+    const y = (e) => mount("MIXER_FADERS", 1.7, {}, { energyAt: () => e }).rig.mixer.strips.map((s) => s.cap.position.y);
+    y(1).forEach((v, i) => expect(v).toBeGreaterThan(y(0)[i]));
+  });
+
+  it("VU_NEEDLE swings further when loud, and falls back slowly after a hit", () => {
+    const angle = (e) => mount("VU_NEEDLE", 1.7, {}, { energyAt: () => e }).rig.vu.left.rotation.z;
+    expect(angle(1)).toBeLessThan(angle(0.2)); // more loudness turns the needle right (smaller z)
+    // one loud hit around t=1.0: the reading is full right after it, has fallen part way later, and is gone after
+    const hit = (x) => (x > 0.95 && x < 1.05 ? 1 : 0);
+    expect(vuReading(hit, 1.05)).toBeGreaterThan(0.9);
+    const later = vuReading(hit, 1.3);
+    expect(later).toBeGreaterThan(0.15);
+    expect(later).toBeLessThan(0.8);
+    expect(vuReading(hit, 1.9)).toBe(0);
+  });
+
+  it("OSCILLOSCOPE draws a trace that follows the loudness and moves in time", () => {
+    const quiet = scopeTrace(1, 1, () => 0);
+    const loud = scopeTrace(1, 1, () => 1);
+    const peak = (a) => Math.max(...[...a].filter((_, i) => i % 3 === 1).map(Math.abs));
+    expect(peak(loud)).toBeGreaterThan(peak(quiet) + 0.3);
+    expect(scopeTrace(1, 1, null)).not.toEqual(scopeTrace(1.2, 1.2, null));
+    const { rig } = mount("OSCILLOSCOPE", 1.3);
+    expect(rig.scope.trace.geometry.attributes.instanceStart.count).toBe(95);
+  });
+
+  it("CHORD_PRISM lights one note per beat, then all three together", () => {
+    const on = (t) => {
+      const { rig } = mount("CHORD_PRISM", t, { bpm: 60 });
+      return rig.chord.gems.map((g) => g.m.material === rig.glowMat);
+    };
+    expect(on(0.1)).toEqual([true, false, false]);
+    expect(on(1.1)).toEqual([false, true, false]);
+    expect(on(2.1)).toEqual([false, false, true]);
+    expect(on(3.1)).toEqual([true, true, true]);
   });
 });

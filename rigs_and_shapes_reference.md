@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **37 action rigs** (20 motion, 11 LUKSO / Universal Profile, 6 music) accepted in a cue sheet.
+All **41 action rigs** (20 motion, 11 LUKSO / Universal Profile, 10 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 11 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 6 music rigs have no text, so `label` and `labels` do nothing there.
+The 11 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 10 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -99,7 +99,7 @@ Text is uppercased automatically.
 | `SEED_VS_UP_COMPARE` | Fragmented EOA boxes next to a single smart-account core. | label, labels. label: "SMART ACCOUNT"; labels: "FRAGMENTED EOAS" |
 | `ONCHAIN_REGISTRY` | Four registry key slabs slide up in sequence. | label, labels. label: first slab "LSP3: PROFILE DATA"; labels: "LSP4: TOKEN METADATA", "LSP12: ISSUED ASSETS", "ERC725Y: STORAGE" |
 
-## Music rigs (6)
+## Music rigs (10)
 
 Built to sit under a song. With a track loaded in the voiceover slot they follow its loudness (`react` sets how much; `react: 0` uses the built-in pattern). Without audio they still move.
 
@@ -111,6 +111,10 @@ Built to sit under a song. With a track loaded in the voiceover slot they follow
 | `SUBWOOFER_CONE` | A speaker cone that pushes toward the camera on every hit, with rings spreading out from it. Hits follow the loudness of the audio; without audio they land on a steady beat. | none |
 | `DRUM_PAD_MATRIX` | A 4x4 drum machine: a playhead steps through sixteen pads and the armed ones light up and pop. With audio loaded, harder hits pop higher. | bpm: 40 to 200 (default 96) |
 | `CASSETTE_REELS` | A cassette with turning reels. The tape winds from the left reel to the right over the length of the cue, so the left spool shrinks and the right one grows. | none |
+| `MIXER_FADERS` | Six channel strips: each fader cap slides to its own level and each knob turns. With audio loaded the faders ride the loudness at slightly different delays; without audio they drift on their own. | none |
+| `VU_NEEDLE` | Two analogue VU meters, left and right. The needle jumps up with the loudness and falls back slowly, like a real meter; the last three ticks are the hot zone. Without audio the needles swing on their own. | none |
+| `OSCILLOSCOPE` | A scope screen with a grey graticule and a thick live trace. The trace gets taller with the loudness (older audio to the left, the newest on the right); without audio it is a steady synthetic wave. | none |
+| `CHORD_PRISM` | A beam enters a turning prism and splits into three notes. The notes light up one after another (an arpeggio) and every fourth step all three ring together. With audio loaded, louder passages make the notes swell. | bpm: 40 to 200 (default 96) |
 
 ---
 

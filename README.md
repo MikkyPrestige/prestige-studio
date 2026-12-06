@@ -5,7 +5,7 @@ A browser-based, deterministic 3D motion graphics and cue engine built with Vite
 ## Features
 
 - **Deterministic Frames, 1080×1920 @ 30fps MP4 Export:** Frame-by-frame offscreen rendering via Three.js and Mediabunny with optional AAC audio muxing—no cloud render server required. Rendered frames are identical run to run (the encoded bytes can differ slightly, as H.264 encoders aren't bit-exact). High-profile H.264 (with automatic fallback), cancelable, and the voiceover is trimmed or silence-padded to the clip length.
-- **37 Modular 3D Action Rigs:** 20 geometric/abstract motion rigs, 11 LUKSO / Universal Profile architecture rigs (`UP_PROFILE_HUB`, `KEY_MANAGER_GATE`, `LSP9_VAULT_SPLIT`, and more) and 6 music rigs (`VINYL_RECORD`, `EQ_LED_BARS`, `RADIAL_EQ_HALO`, `SUBWOOFER_CONE`, `DRUM_PAD_MATRIX`, `CASSETTE_REELS`) that follow a loaded track's loudness.
+- **41 Modular 3D Action Rigs:** 20 geometric/abstract motion rigs, 11 LUKSO / Universal Profile architecture rigs (`UP_PROFILE_HUB`, `KEY_MANAGER_GATE`, `LSP9_VAULT_SPLIT`, and more) and 10 music rigs (`VINYL_RECORD`, `EQ_LED_BARS`, `RADIAL_EQ_HALO`, `SUBWOOFER_CONE`, `DRUM_PAD_MATRIX`, `CASSETTE_REELS`, `MIXER_FADERS`, `VU_NEEDLE`, `OSCILLOSCOPE`, `CHORD_PRISM`) that follow a loaded track's loudness.
 - **JSON Cue Sheet Engine:** Define clip duration, accent color, camera/rig choreography, and timed on-screen captions in a single structured JSON payload. Captions fit their text, fade between cues, and accept `\n` for manual line breaks. Captions sit at 86% of the frame height by default, the lowest height that is still clear of the Shorts, Reels and TikTok buttons, which leaves the rigs the most room; the brand strip sits near the top at 120 px; set `"captionY"` (a percentage, 50 to 92) at the top level of a sheet to move them. Past 86 the validator warns that Shorts, Reels and TikTok may cover them.
 - **Dynamic Label & Badge Overrides:** On the 11 LUKSO rigs, customize concept card labels and node tags from `params.label` and `params.labels` in the cue sheet without touching code.
 - **Labels stay in frame:** A test (`tests/badgeFrame.test.js`) projects every rig's labels through its real camera shot at 9:16 and fails if any would be cut off at an edge. Six LUKSO rigs with side-by-side labels use a wider shot to fit. `GRID_RIPPLE` columns now have edges and glowing caps and are seen from above, so they read on a black background.
@@ -48,7 +48,7 @@ prestige-studio/
 │   │   ├── rigs/           # The rigs, one file each, plus the shared stage
 │   │   │   ├── motion/     # 17 files: scene builder + registry entries per rig (20 motion rigs)
 │   │   │   ├── lukso/      # 11 files, same pattern (11 LUKSO / Universal Profile rigs)
-│   │   │   ├── music/      # 6 files, same pattern (6 music rigs)
+│   │   │   ├── music/      # 10 files, same pattern (10 music rigs)
 │   │   │   ├── modules.js  # The ordered list of rig files (order = construction order)
 │   │   │   ├── registry.js # ACTION_REGISTRY, collected from the rig files
 │   │   │   ├── rig.js      # ActionRig: shared stage, materials, badges, applyCue()
@@ -91,7 +91,7 @@ prestige-studio/
 
 ## Rigs & Shapes Catalog
 
-See [rigs_and_shapes_reference.md](./rigs_and_shapes_reference.md) for all 37 rig IDs and their `params`. It is generated from the code, so it cannot drift:
+See [rigs_and_shapes_reference.md](./rigs_and_shapes_reference.md) for all 41 rig IDs and their `params`. It is generated from the code, so it cannot drift:
 
 ```bash
 npm run docs:rigs         # regenerate
