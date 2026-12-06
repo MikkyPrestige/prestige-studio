@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TEMPLATES, getTemplate, templateText } from "../src/studio/templates.js";
+import { BRAND_PALETTE } from "../src/studio/schema.js";
+import { ACTION_REGISTRY } from "../src/studio/actions.js";
 import { validateCueSheet } from "../src/studio/validate.js";
 
 describe("templates", () => {
@@ -45,5 +47,37 @@ describe("read-aloud pace", () => {
         expect(words / (c.end - c.start), `${t.id} ${c.start}`).toBeLessThanOrEqual(2.8);
       }
     }
+  });
+});
+
+describe("music templates", () => {
+  const music = TEMPLATES.filter((x) => x.group === "Music");
+  it("there are three, and the set is ten in all", () => {
+    expect(music.map((t) => t.id)).toEqual(["track-teaser", "lyric-video", "release-announcement"]);
+    expect(TEMPLATES).toHaveLength(10);
+  });
+  it("are gold (pink is kept for LUKSO) and use only music rigs", () => {
+    for (const t of music) {
+      expect(t.sheet.accent, t.id).toBe(BRAND_PALETTE.gold);
+      for (const c of t.sheet.cues) expect(ACTION_REGISTRY[c.action].category, `${t.id} ${c.action}`).toBe("music");
+    }
+  });
+  it("do not share a rig with each other, so each has its own look", () => {
+    const seen = new Map();
+    for (const t of music) {
+      for (const a of new Set(t.sheet.cues.map((c) => c.action))) {
+        expect(seen.has(a), `${a} is in ${seen.get(a)} and ${t.id}`).toBe(false);
+        seen.set(a, t.id);
+      }
+    }
+  });
+  it("the lyric video uses the lyric caption style and the others the box", () => {
+    expect(getTemplate("lyric-video").sheet.captionStyle).toBe("lyric");
+    expect(getTemplate("track-teaser").sheet.captionStyle).toBeUndefined();
+    expect(getTemplate("release-announcement").sheet.captionStyle).toBeUndefined();
+  });
+  it("never mention a place or nationality", () => {
+    const text = JSON.stringify(music).toLowerCase();
+    for (const w of ["nigeria", "nigerian", "lagos", "africa", "african", "naija"]) expect(text).not.toContain(w);
   });
 });

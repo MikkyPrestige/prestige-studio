@@ -2,7 +2,8 @@
 // with no errors and no warnings (tests/templates.test.js checks that), so a
 // template is always a safe place to start from. Captions state only things
 // that are true of LUKSO's standards (LSP0, LSP1, LSP4, LSP6, LSP7/8, LSP9,
-// LSP25, LSP26, ERC725Y); the "Hook · Proof · CTA" captions are placeholders to rewrite.
+// LSP25, LSP26, ERC725Y); the Music templates use gold and music rigs and have TRACK TITLE / lyric placeholders;
+// the "Hook · Proof · CTA" captions are placeholders to rewrite.
 
 import { BRAND_PALETTE } from "./schema.js";
 
@@ -83,6 +84,59 @@ export const TEMPLATES = [
         cue(15, 20, "UP_PROFILE_HUB", "YOUR PROFILE LISTS WHAT YOU OWN AND WHAT YOU MADE."),
         cue(20, 25, "SOCIAL_GRAPH_LINK", "FOLLOWS ARE ON-CHAIN, SO ANY APP CAN READ THEM.", { label: "ON-CHAIN FOLLOWS" }),
         cue(25, 30, "LUKSO_NETWORK", "ONE PROFILE: YOUR ASSETS, YOUR AUDIENCE, YOUR DATA.", { labels: ["YOUR ASSETS", "YOUR AUDIENCE", "YOUR DATA"] }),
+      ],
+    },
+  },
+  {
+    id: "track-teaser",
+    name: "Track teaser",
+    description: "~20 s teaser for a new song: record, sub-bass, chord, meter. Replace TRACK TITLE and load the song as the voiceover so the rigs move with it.",
+    group: "Music",
+    sheet: {
+      title: "TRACK TEASER",
+      accent: BRAND_PALETTE.gold,
+      duration: 20,
+      cues: [
+        cue(0, 5, "VINYL_RECORD", "NEW MUSIC FROM PRESTIGE."),
+        cue(5, 10, "SUBWOOFER_CONE", "TURN IT UP. THE LOW END CARRIES IT."),
+        cue(10, 15, "CHORD_PRISM", "ONE IDEA, SAID PLAIN. MADE TO BE SUNG BACK."),
+        cue(15, 20, "VU_NEEDLE", "TRACK TITLE. COMING SOON."),
+      ],
+    },
+  },
+  {
+    id: "lyric-video",
+    name: "Lyric video",
+    description: "~30 s lyric video: big words that light up as they are sung. Paste your lines, load the song, and use Auto-captions for the word timing.",
+    group: "Music",
+    sheet: {
+      title: "LYRIC VIDEO",
+      accent: BRAND_PALETTE.gold,
+      duration: 30,
+      captionStyle: "lyric",
+      cues: [
+        cue(0, 5, "RADIAL_EQ_HALO", "LYRIC LINE ONE GOES HERE."),
+        cue(5, 10, "EQ_LED_BARS", "LYRIC LINE TWO GOES HERE."),
+        cue(10, 15, "OSCILLOSCOPE", "LYRIC LINE THREE GOES HERE."),
+        cue(15, 20, "RADIAL_EQ_HALO", "LYRIC LINE FOUR GOES HERE."),
+        cue(20, 25, "EQ_LED_BARS", "LYRIC LINE FIVE GOES HERE."),
+        cue(25, 30, "OSCILLOSCOPE", "LYRIC LINE SIX GOES HERE."),
+      ],
+    },
+  },
+  {
+    id: "release-announcement",
+    name: "Release announcement",
+    description: "~15 s announcement: cassette, mixer, drum pads and a call to play it. Replace TRACK TITLE.",
+    group: "Music",
+    sheet: {
+      title: "OUT NOW",
+      accent: BRAND_PALETTE.gold,
+      duration: 15,
+      cues: [
+        cue(0, 5, "CASSETTE_REELS", "TRACK TITLE IS OUT NOW."),
+        cue(5, 10, "MIXER_FADERS", "MIXED, FINISHED AND READY FOR YOU."),
+        cue(10, 15, "DRUM_PAD_MATRIX", "PRESS PLAY, THEN SHARE IT."),
       ],
     },
   },
