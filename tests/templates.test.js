@@ -35,3 +35,15 @@ describe("templates", () => {
     expect(templateText("nope")).toBeNull();
   });
 });
+
+describe("read-aloud pace", () => {
+  it("LUKSO templates are about 30 s and every cue is speakable (<= 2.8 words/s)", () => {
+    for (const t of TEMPLATES.filter((x) => x.group === "LUKSO")) {
+      expect(t.sheet.duration).toBe(30);
+      for (const c of t.sheet.cues) {
+        const words = c.caption.split(/\s+/).filter(Boolean).length;
+        expect(words / (c.end - c.start), `${t.id} ${c.start}`).toBeLessThanOrEqual(2.8);
+      }
+    }
+  });
+});

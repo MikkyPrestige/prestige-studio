@@ -1,10 +1,10 @@
 // Starter cue sheets. Each is built from real rigs and passes the validator
 // with no errors and no warnings (tests/templates.test.js checks that), so a
 // template is always a safe place to start from. Captions state only things
-// that are true of LUKSO's standards (LSP0, LSP1, LSP6, LSP7/8, LSP9, LSP15,
-// ERC725Y); the "Hook · Proof · CTA" captions are placeholders to rewrite.
+// that are true of LUKSO's standards (LSP0, LSP1, LSP4, LSP6, LSP7/8, LSP9,
+// LSP25, LSP26, ERC725Y); the "Hook · Proof · CTA" captions are placeholders to rewrite.
 
-import { DEFAULT_CUE_SHEET, BRAND_PALETTE } from "./schema.js";
+import { BRAND_PALETTE } from "./schema.js";
 
 const cue = (start, end, action, caption, params = {}) => ({ start, end, action, caption, params });
 const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -12,56 +12,77 @@ const clone = (v) => JSON.parse(JSON.stringify(v));
 export const TEMPLATES = [
   {
     id: "lukso-architecture",
-    name: "LUKSO Architecture",
-    description: "The default tour: network, Universal Profile, Key Manager, vaults.",
+    name: "LUKSO in 30 seconds",
+    description: "~30 s read-aloud intro: the network, Universal Profiles, keys, vaults, assets, followers.",
     group: "LUKSO",
-    sheet: clone(DEFAULT_CUE_SHEET),
+    sheet: {
+      title: "LUKSO IN 30 SECONDS",
+      accent: BRAND_PALETTE.pink,
+      duration: 30,
+      cues: [
+        cue(0, 5, "LUKSO_NETWORK", "LUKSO IS A BLOCKCHAIN BUILT FOR SOCIAL, CULTURE AND CREATORS.", { labels: ["LYX COIN", "LSP STANDARDS", "CREATORS"] }),
+        cue(5, 10, "UP_PROFILE_HUB", "YOUR ACCOUNT IS A UNIVERSAL PROFILE. A SMART CONTRACT, NOT JUST A KEY."),
+        cue(10, 15, "KEY_MANAGER_GATE", "KEYS ACT THROUGH A KEY MANAGER, WITH ONLY THE RIGHTS YOU GAVE THEM."),
+        cue(15, 20, "LSP9_VAULT_SPLIT", "KEEP A SEPARATE VAULT FOR ASSETS YOU WANT KEPT APART."),
+        cue(20, 25, "ASSET_RECEIVE_FLOW", "WHEN SOMETHING ARRIVES, YOUR PROFILE CAN SEE IT AND REACT."),
+        cue(25, 30, "SOCIAL_GRAPH_LINK", "WHO YOU FOLLOW IS ON-CHAIN TOO, SO IT TRAVELS WITH YOU.", { label: "ON-CHAIN FOLLOWS" }),
+      ],
+    },
   },
   {
     id: "gasless-in-3-beats",
-    name: "Gasless in 3 beats",
-    description: "Seed phrase vs Universal Profile, relayed transactions, batched calls.",
+    name: "Gasless explained",
+    description: "~30 s read-aloud: one key vs a profile, relayed transactions, batched calls.",
     group: "LUKSO",
     sheet: {
-      title: "02 GASLESS IN 3 BEATS",
+      title: "GASLESS EXPLAINED",
       accent: BRAND_PALETTE.pink,
-      duration: 10,
+      duration: 30,
       cues: [
-        cue(0, 3.5, "SEED_VS_UP_COMPARE", "A SEED PHRASE IS ONE KEY. A UNIVERSAL PROFILE IS AN ACCOUNT."),
-        cue(3.5, 7, "RELAY_GASLESS", "RELAYED TRANSACTIONS LET SOMEONE ELSE PAY THE GAS."),
-        cue(7, 10, "MULTICALL_BATCH", "BATCH SEVERAL CALLS INTO ONE TRANSACTION."),
+        cue(0, 5, "SEED_VS_UP_COMPARE", "MOST WALLETS ARE ONE KEY. LOSE IT AND YOU LOSE EVERYTHING."),
+        cue(5, 10, "KEY_MANAGER_GATE", "A PROFILE IS ONE ACCOUNT. YOU CAN ADD AND REMOVE KEYS.", { labels: ["ANY KEY YOU ADD", "YOUR PROFILE"] }),
+        cue(10, 15, "RELAY_GASLESS", "WITH A RELAY, YOU SIGN AND SOMEONE ELSE SENDS IT.", { labels: ["YOU SIGN", "SENT FOR YOU"] }),
+        cue(15, 20, "RELAY_GASLESS", "THEY PAY THE GAS. YOU KEEP CONTROL.", { label: "RELAYER PAYS GAS", labels: ["YOU KEEP CONTROL", "EXECUTED ON LUKSO"] }),
+        cue(20, 25, "MULTICALL_BATCH", "BATCH CALLS TOO: APPROVE, SWAP AND STAKE IN ONE TRANSACTION."),
+        cue(25, 30, "UP_PROFILE_HUB", "A RELAYER HAS TO SPONSOR IT, BUT THE ACCOUNT MAKES IT POSSIBLE."),
       ],
     },
   },
   {
     id: "permissions-explained",
     name: "Permissions explained",
-    description: "Controllers, the permission matrix, and a vault with its own rules.",
+    description: "~30 s read-aloud: controllers, scoped permissions, a vault, revoking an AI agent.",
     group: "LUKSO",
     sheet: {
-      title: "03 PERMISSIONS EXPLAINED",
+      title: "PERMISSIONS EXPLAINED",
       accent: BRAND_PALETTE.gold,
-      duration: 12,
+      duration: 30,
       cues: [
-        cue(0, 4, "KEY_MANAGER_GATE", "EVERY CONTROLLER GOES THROUGH THE LSP6 KEY MANAGER."),
-        cue(4, 8, "PERMISSION_MATRIX", "EACH CONTROLLER GETS ONLY THE PERMISSIONS IT NEEDS."),
-        cue(8, 12, "LSP9_VAULT_SPLIT", "KEEP EXPERIMENTS IN A SEPARATE LSP9 VAULT."),
+        cue(0, 5, "KEY_MANAGER_GATE", "A PROFILE CAN HAVE MANY KEYS. EACH ONE IS A CONTROLLER."),
+        cue(5, 10, "PERMISSION_MATRIX", "EACH CONTROLLER GETS ONLY WHAT IT NEEDS: SIGN, SET DATA, CALL, SEND."),
+        cue(10, 15, "PERMISSION_MATRIX", "A POSTING APP MAY SET DATA. IT NEVER NEEDS TO MOVE YOUR COINS.", { label: "POSTING APP" }),
+        cue(15, 20, "LSP9_VAULT_SPLIT", "PUT RISKY EXPERIMENTS IN A VAULT, AWAY FROM YOUR MAIN IDENTITY."),
+        cue(20, 25, "KEY_MANAGER_GATE", "GIVE AN AI AGENT A KEY WITH LIMITS. TAKE IT BACK IN ONE TRANSACTION.", { label: "AI AGENT, REVOCABLE", labels: ["AGENT KEY", "YOUR PROFILE"] }),
+        cue(25, 30, "UP_PROFILE_HUB", "YOU STAY IN CHARGE. THE PROFILE STAYS YOURS."),
       ],
     },
   },
   {
     id: "assets-and-social",
     name: "Assets & social",
-    description: "Receiving assets, following profiles, and reading on-chain data.",
+    description: "~30 s read-aloud: receiving assets, LSP7 vs LSP8, metadata, what you own, followers.",
     group: "LUKSO",
     sheet: {
-      title: "04 ASSETS & SOCIAL",
+      title: "ASSETS AND SOCIAL",
       accent: BRAND_PALETTE.pink,
-      duration: 12,
+      duration: 30,
       cues: [
-        cue(0, 4, "ASSET_RECEIVE_FLOW", "LSP7 AND LSP8 ASSETS CAN NOTIFY THE PROFILE THEY ARRIVE AT."),
-        cue(4, 8, "SOCIAL_GRAPH_LINK", "PROFILES CONNECT TO EACH OTHER."),
-        cue(8, 12, "ONCHAIN_REGISTRY", "PROFILE DATA LIVES ON-CHAIN AS ERC725Y KEYS."),
+        cue(0, 5, "ASSET_RECEIVE_FLOW", "SEND A TOKEN TO A PROFILE AND THE PROFILE GETS NOTIFIED."),
+        cue(5, 10, "ASSET_RECEIVE_FLOW", "LSP7 IS FOR COINS. LSP8 IS FOR UNIQUE ITEMS LIKE ART OR TICKETS.", { label: "LSP7 COINS", labels: ["LSP8 UNIQUE ITEM"] }),
+        cue(10, 15, "ONCHAIN_REGISTRY", "EVERY ASSET CARRIES ITS OWN METADATA: NAME, IMAGE, CREATOR.", { label: "LSP4: ASSET METADATA", labels: ["NAME + IMAGE", "CREATOR", "ERC725Y: STORAGE"] }),
+        cue(15, 20, "UP_PROFILE_HUB", "YOUR PROFILE LISTS WHAT YOU OWN AND WHAT YOU MADE."),
+        cue(20, 25, "SOCIAL_GRAPH_LINK", "FOLLOWS ARE ON-CHAIN, SO ANY APP CAN READ THEM.", { label: "ON-CHAIN FOLLOWS" }),
+        cue(25, 30, "LUKSO_NETWORK", "ONE PROFILE: YOUR ASSETS, YOUR AUDIENCE, YOUR DATA.", { labels: ["YOUR ASSETS", "YOUR AUDIENCE", "YOUR DATA"] }),
       ],
     },
   },
