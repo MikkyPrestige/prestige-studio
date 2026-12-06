@@ -134,6 +134,26 @@ body {
   color: var(--accent);
 }
 
+/* Lyric style (sheet "captionStyle": "lyric"): big text, no box, a dark
+   outline for legibility; words wait dimmed until they are sung. Sizes are the
+   export's (76 px / 92 px line) at the same 0.375 scale as the box caption. */
+.caption-box.lyric {
+  font-size: 28.5px;
+  font-weight: 800;
+  line-height: 1.21;
+}
+.caption-box.lyric .caption-text {
+  background: none;
+  padding: 0;
+  border-radius: 0;
+  -webkit-text-stroke: 4.5px rgba(5, 5, 7, 0.9);
+  paint-order: stroke fill;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+}
+.caption-box.lyric .cap-word.unsung {
+  opacity: 0.35;
+}
+
 .transport-bar {
   width: 100%;
   max-width: 360px;

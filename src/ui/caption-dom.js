@@ -28,6 +28,11 @@ export function paintCaption(el, layer) {
     }
   }
   if (highlighted) {
-    for (const span of el.children) span.classList.toggle("active", Number(span.dataset.i) === layer.active);
+    // "unsung" (a word still to come) is only dimmed by the lyric style's CSS.
+    for (const span of el.children) {
+      const i = Number(span.dataset.i);
+      span.classList.toggle("active", i === layer.active);
+      span.classList.toggle("unsung", i > layer.active);
+    }
   }
 }

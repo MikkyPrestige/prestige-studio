@@ -15,14 +15,25 @@ export const CAPTION_LIFT_EM = 0.5;
 // A sheet can override it with "captionY". Shorts, Reels and TikTok cover the
 // bottom of the frame with their own buttons and text, so lower than `safeMax`
 // risks the caption being hidden behind them.
-export const CAPTION_Y_PERCENT = { default: 86, min: 50, max: 92, safeMax: 86 };
+// The lyric style is taller (up to three big lines), so it defaults higher.
+export const CAPTION_Y_PERCENT = { default: 86, lyricDefault: 76, min: 50, max: 92, safeMax: 86 };
 
-/** The caption's vertical centre in percent, from a sheet's captionY (or the default). */
-export function resolveCaptionY(value) {
+// "box" is the default: a dark box under small text. "lyric" is big text with
+// no box, for songs: words wait dimmed until they are sung (when the cue has
+// wordStarts), the word being sung takes the accent colour.
+export const CAPTION_STYLES = ["box", "lyric"];
+
+/** "box" or "lyric", from a sheet's captionStyle; anything else is "box". */
+export function resolveCaptionStyle(value) {
+  return value === "lyric" ? "lyric" : "box";
+}
+
+/** The caption's vertical centre in percent, from a sheet's captionY (or the style's default). */
+export function resolveCaptionY(value, style = "box") {
   const L = CAPTION_Y_PERCENT;
   return typeof value === "number" && Number.isFinite(value)
     ? Math.min(L.max, Math.max(L.min, value))
-    : L.default;
+    : style === "lyric" ? L.lyricDefault : L.default;
 }
 
 // Layout in output pixels (1080 x 1920). The preview mirrors it in CSS.
@@ -34,6 +45,16 @@ export const CAPTION_STYLE = {
   padX: 28,
   padY: 14,
 };
+
+// The lyric style, in output pixels. The preview mirrors it in CSS (style.css).
+export const LYRIC_STYLE = {
+  fontSize: 76,
+  lineHeight: 92,
+  marginX: 84,
+  strokeWidth: 12, // dark outline under the letters, in place of the box
+  unsungAlpha: 0.35, // words not yet sung
+};
+export const LYRIC_CHARS_PER_LINE = 20;
 
 // Rough limits used by the validator. Real wrapping depends on the font, so
 // this is a guide, not a guarantee.
@@ -56,11 +77,11 @@ export function captionText(cue) {
 }
 
 /** Rough number of lines `text` will take on screen. */
-export function estimateCaptionLines(text) {
+export function estimateCaptionLines(text, charsPerLine = CAPTION_CHARS_PER_LINE) {
   if (!text) return 0;
   return text
     .split("\n")
-    .reduce((n, line) => n + Math.max(1, Math.ceil(line.length / CAPTION_CHARS_PER_LINE)), 0);
+    .reduce((n, line) => n + Math.max(1, Math.ceil(line.length / charsPerLine)), 0);
 }
 
 /** The words of a caption, as the highlight counts them (split on any whitespace). */
@@ -179,7 +200,11 @@ export function wrapCaptionWords(text, measure, maxWidth) {
  * `highlight`; without a `highlight` colour, or without `active`, the caption
  * is drawn plain, exactly as before.
  */
-export function drawCaptionLayers(ctx, layers, { color = "#F4F1EA", centerYPercent = null, highlight = null } = {}) {
+export function drawCaptionLayers(ctx, layers, { color = "#F4F1EA", centerYPercent = null, highlight = null, style = "box" } = {}) {
+  if (resolveCaptionStyle(style) === "lyric") {
+    drawLyricLayers(ctx, layers, { color, centerYPercent, highlight });
+    return;
+  }
   const S = CAPTION_STYLE;
   const baseY = centerYPercent === null ? S.centerY : (1920 * resolveCaptionY(centerYPercent)) / 100;
   const maxBox = OUTPUT_WIDTH - S.marginX * 2;
@@ -225,6 +250,50 @@ export function drawCaptionLayers(ctx, layers, { color = "#F4F1EA", centerYPerce
         ctx.fillText(line, OUTPUT_WIDTH / 2, top + S.padY + S.lineHeight * (i + 0.5));
       });
     }
+    ctx.restore();
+  }
+}
+
+/**
+ * The lyric style: big text, no box, a dark outline for legibility. A layer
+ * with `active` dims the words after it (not sung yet) and draws the active
+ * word in `highlight`; without `active` every word is drawn in full.
+ */
+function drawLyricLayers(ctx, layers, { color, centerYPercent, highlight }) {
+  const S = LYRIC_STYLE;
+  const baseY = (1920 * resolveCaptionY(centerYPercent, "lyric")) / 100;
+  const maxWidth = OUTPUT_WIDTH - S.marginX * 2;
+  for (const layer of layers || []) {
+    const alpha = Math.max(0, Math.min(1, layer.alpha));
+    if (!layer.text || alpha <= 0) continue;
+
+    ctx.save();
+    ctx.font = `800 ${S.fontSize}px system-ui, -apple-system, sans-serif`;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = S.strokeWidth;
+    ctx.strokeStyle = "rgba(5, 5, 7, 0.9)";
+
+    const measure = (str) => ctx.measureText(str).width;
+    const space = measure(" ");
+    const lines = wrapCaptionWords(layer.text, measure, maxWidth);
+    const centerY = baseY + layer.lift * S.fontSize * CAPTION_LIFT_EM;
+    const hasActive = typeof layer.active === "number";
+    lines.forEach((line, i) => {
+      const widths = line.map((tok) => measure(tok.text));
+      const total = widths.reduce((a, b) => a + b, 0) + space * (line.length - 1);
+      const y = centerY + (i - (lines.length - 1) / 2) * S.lineHeight;
+      let x = (OUTPUT_WIDTH - total) / 2;
+      line.forEach((tok, k) => {
+        const unsung = hasActive && tok.word > layer.active;
+        ctx.globalAlpha = alpha * (unsung ? S.unsungAlpha : 1);
+        ctx.fillStyle = hasActive && highlight && tok.word === layer.active ? highlight : color;
+        ctx.strokeText(tok.text, x, y);
+        ctx.fillText(tok.text, x, y);
+        x += widths[k] + space;
+      });
+    });
     ctx.restore();
   }
 }

@@ -17,6 +17,9 @@ import {
 import { OUTPUT_FPS } from "./stage-constants.js";
 import {
   CAPTION_SOFT_MAX_LINES,
+  CAPTION_STYLES,
+  CAPTION_CHARS_PER_LINE,
+  LYRIC_CHARS_PER_LINE,
   CAPTION_Y_PERCENT,
   captionText,
   captionWords,
@@ -28,7 +31,7 @@ const EPS = 1e-6;
 const FRAME_SEC = 1 / OUTPUT_FPS;
 const LONG_CLIP_SEC = 180;
 
-const TOP_LEVEL_KEYS = ["title", "accent", "duration", "transition", "captionY", "captionHighlight", "cues"];
+const TOP_LEVEL_KEYS = ["title", "accent", "duration", "transition", "captionY", "captionHighlight", "captionStyle", "cues"];
 const CUE_KEYS = ["start", "end", "action", "caption", "wordStarts", "params"];
 const SHARED_PARAM_KEYS = Object.keys(PARAM_LIMITS);
 const LABEL_KEYS = ["label", "labels"];
@@ -193,6 +196,15 @@ export function validateCueSheet(input) {
       }
     }
   }
+  let sheetCaptionStyle;
+  if (data.captionStyle !== undefined) {
+    if (typeof data.captionStyle === "string" && CAPTION_STYLES.includes(data.captionStyle)) {
+      if (data.captionStyle !== "box") sheetCaptionStyle = data.captionStyle;
+    } else {
+      add("warning", null, null, "captionStyle", `Unknown captionStyle ${JSON.stringify(data.captionStyle)}; the default "box" is used.${typeof data.captionStyle === "string" ? didYouMean(data.captionStyle, CAPTION_STYLES) : ""} Valid: ${CAPTION_STYLES.join(", ")}.`);
+    }
+  }
+  const lyricStyle = sheetCaptionStyle === "lyric";
   let highlightWords = true;
   if (data.captionHighlight !== undefined) {
     if (typeof data.captionHighlight !== "boolean") {
@@ -267,7 +279,8 @@ export function validateCueSheet(input) {
       E("caption", '"caption" must be a string.');
     } else if (typeof raw.caption === "string" && raw.caption !== "") {
       const text = captionText({ caption: raw.caption });
-      const lines = estimateCaptionLines(text);
+      const perLine = lyricStyle ? LYRIC_CHARS_PER_LINE : CAPTION_CHARS_PER_LINE;
+      const lines = estimateCaptionLines(text, perLine);
       if (!text) {
         W("caption", "The caption is only whitespace, so nothing will show.");
       } else if (lines > CAPTION_SOFT_MAX_LINES) {
@@ -396,6 +409,7 @@ export function validateCueSheet(input) {
     duration,
     transition: sheetTransition,
     captionY: sheetCaptionY,
+    captionStyle: sheetCaptionStyle,
     cues: cues.map(({ start, end, action, caption, wordStarts, params }) => ({
       start, end, action, caption, ...(wordStarts ? { wordStarts } : {}), params,
     })),
