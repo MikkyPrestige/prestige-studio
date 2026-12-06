@@ -4,7 +4,12 @@
 // worker. The model files come from Hugging Face's free hosting the first time
 // and are then kept in the browser's cache. Nothing about the audio is uploaded.
 
-export const LIB_VERSION = "4.3.2";
+// 3.0.2 on purpose. On iPhone, 4.3.2 gets the page closed by the browser while
+// listening (it uses a newer ONNX Runtime, which has known memory trouble on
+// Safari 26: https://github.com/microsoft/onnxruntime/issues/26827), and 3.0.2
+// finished the same file on the same phone. Test a newer version on the test
+// page (/asr-test.html) on an iPhone before moving this.
+export const LIB_VERSION = "3.0.2";
 export const LIB_URL = `https://cdn.jsdelivr.net/npm/@huggingface/transformers@${LIB_VERSION}`;
 
 export const MODELS = {

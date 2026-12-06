@@ -10,8 +10,8 @@ const safe = storage || { getItem: () => null, setItem: () => {} };
 
 const libChoices = [
   [`${LIB_VERSION} (what the studio uses)`, LIB_URL],
+  ["4.3.2 (newer; closes the page on iPhone)", "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2"],
   ["3.7.6", "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6"],
-  ["3.0.2", "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2"],
 ];
 for (const [label, url] of libChoices) $("lib").append(new Option(label, url));
 // ?lib=<address> adds and selects another build of the library (used by tests).

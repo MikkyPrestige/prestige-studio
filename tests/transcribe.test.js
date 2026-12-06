@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { MAX_SECONDS, MODELS, WORKER_SOURCE, explainTranscribeError, resampleTo16k, transcribe } from "../src/studio/transcribe.js";
+import { LIB_URL, LIB_VERSION, MAX_SECONDS, MODELS, WORKER_SOURCE, explainTranscribeError, resampleTo16k, transcribe } from "../src/studio/transcribe.js";
 
 const buf = (duration = 5) => ({ duration, numberOfChannels: 1, sampleRate: 44100 });
 const okResample = async () => new Float32Array(16000);
@@ -111,5 +111,12 @@ describe("worker source", () => {
     expect(WORKER_SOURCE).toContain('"word"');
     expect(WORKER_SOURCE).toContain("return_timestamps: true");
     expect(WORKER_SOURCE).toContain("progress_total");
+  });
+});
+
+describe("speech library version", () => {
+  it("stays on 3.0.2, the version that finished on an iPhone (4.3.2 gets the page closed)", () => {
+    expect(LIB_VERSION).toBe("3.0.2");
+    expect(LIB_URL).toBe("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2");
   });
 });

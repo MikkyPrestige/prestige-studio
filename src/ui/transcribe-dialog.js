@@ -22,7 +22,7 @@ const fmt = (t) => (Number.isFinite(t) ? t.toFixed(2) : "–");
  *   Phones: leave the studio and listen on a plain page instead. Resolves true
  *   when the page is on its way (nothing more to do here), false to listen here.
  */
-export function createTranscribeDialog({ lowMemoryDefault = false, getAudio, getText, replaceText, pausePlayback, setStatus, libUrl = LIB_URL, run = transcribe, crashStorage = null, sleepStage = () => {}, wakeStage = () => {}, handOff = null }) {
+export function createTranscribeDialog({ getAudio, getText, replaceText, pausePlayback, setStatus, libUrl = LIB_URL, run = transcribe, crashStorage = null, sleepStage = () => {}, wakeStage = () => {}, handOff = null }) {
   let audio = null;
   let sheet = null;
   let job = null;
@@ -35,12 +35,8 @@ export function createTranscribeDialog({ lowMemoryDefault = false, getAudio, get
   const fileInfo = h("p", { class: "dialog-note" });
   const modelSelect = h("select", { class: "name-input", "aria-label": "Speech model" },
     ...Object.entries(MODELS).map(([key, m]) => h("option", { value: key, text: m.label })));
-  const lowMemBox = h("input", { type: "checkbox", id: "tr-lowmem" });
-  lowMemBox.checked = lowMemoryDefault;
-  const lowMemLabel = h("label", { class: "vo-check", for: "tr-lowmem" }, lowMemBox,
-    h("span", { text: "Low-memory mode (for phones): times each line, not each word, so there is no word highlight." }));
   const startBtn = btn("Start", () => start(), "primary small");
-  const setup = h("div", { class: "tr-setup" }, fileInfo, modelSelect, lowMemLabel, h("div", { class: "dialog-actions" }, startBtn));
+  const setup = h("div", { class: "tr-setup" }, fileInfo, modelSelect, h("div", { class: "dialog-actions" }, startBtn));
 
   const progressText = h("p", { class: "dialog-note", role: "status" });
   const bar = h("progress", { class: "tr-bar", max: "100", value: "0" });
@@ -100,7 +96,7 @@ export function createTranscribeDialog({ lowMemoryDefault = false, getAudio, get
     if (handOff) {
       progressText.textContent = "Opening a clean page to listen on...";
       let away = false;
-      try { away = await handOff({ model: modelSelect.value, lowMemory: lowMemBox.checked }); } catch { away = false; }
+      try { away = await handOff({ model: modelSelect.value, lowMemory: false }); } catch { away = false; }
       if (away) return;
       progressText.textContent = "Preparing the audio...";
     }
@@ -109,7 +105,6 @@ export function createTranscribeDialog({ lowMemoryDefault = false, getAudio, get
     job = run({
       buffer: audio.buffer,
       model: modelSelect.value,
-      lowMemory: lowMemBox.checked,
       libUrl,
       onProgress: (p) => {
         progressText.textContent = p.message;
