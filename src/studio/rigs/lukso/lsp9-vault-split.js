@@ -8,7 +8,7 @@ function buildLsp9VaultSplit(rig) {
   const mainGeo = new THREE.IcosahedronGeometry(0.58, 0);
   rig.lsp9Main = new THREE.Mesh(mainGeo, rig.obsidianMat);
   rig.lsp9Main.add(
-    new THREE.LineSegments(new THREE.EdgesGeometry(mainGeo), rig.wireMat),
+    rig.bodyEdges(mainGeo),
   );
   rig.lsp9Main.position.set(-1.15, 0.35, 0);
   rig.lsp9Group.add(rig.lsp9Main);
@@ -24,10 +24,7 @@ function buildLsp9VaultSplit(rig) {
   rig.lsp9Group.add(rig.lsp9Divider);
 
   const vaultCageGeo = new THREE.BoxGeometry(1.35, 1.35, 1.1);
-  rig.lsp9VaultCage = new THREE.LineSegments(
-    new THREE.EdgesGeometry(vaultCageGeo),
-    rig.wireMat,
-  );
+  rig.lsp9VaultCage = rig.bodyEdges(vaultCageGeo);
   rig.lsp9VaultCage.position.set(1.15, 0.35, 0);
 
   const vaultCore = new THREE.Mesh(
@@ -35,10 +32,7 @@ function buildLsp9VaultSplit(rig) {
     rig.obsidianMat,
   );
   vaultCore.add(
-    new THREE.LineSegments(
-      new THREE.EdgesGeometry(vaultCore.geometry),
-      rig.wireMat,
-    ),
+    rig.bodyEdges(vaultCore.geometry),
   );
   rig.lsp9VaultCage.add(vaultCore);
   rig.lsp9Group.add(rig.lsp9VaultCage);

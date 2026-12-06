@@ -13,10 +13,7 @@ function buildMulticallBatch(rig) {
       rig.obsidianMat,
     );
     box.add(
-      new THREE.LineSegments(
-        new THREE.EdgesGeometry(box.geometry),
-        rig.wireMat,
-      ),
+      rig.bodyEdges(box.geometry),
     );
     box.position.set(-1.15, y, 0);
 
@@ -29,7 +26,7 @@ function buildMulticallBatch(rig) {
   const targetGeo = new THREE.OctahedronGeometry(0.65, 0);
   rig.mcTarget = new THREE.Mesh(targetGeo, rig.obsidianMat);
   rig.mcTarget.add(
-    new THREE.LineSegments(new THREE.EdgesGeometry(targetGeo), rig.wireMat),
+    rig.bodyEdges(targetGeo),
   );
   rig.mcTarget.position.set(1.1, 0.55, 0);
   rig.multicallGroup.add(rig.mcTarget);

@@ -29,10 +29,7 @@ function buildPermissionMatrix(rig) {
       row.allowed ? rig.permActiveMat : rig.obsidianMat,
     );
     indicator.add(
-      new THREE.LineSegments(
-        new THREE.EdgesGeometry(boxGeo),
-        row.allowed ? rig.wireMat : rig.mutedWireMat,
-      ),
+      rig.bodyEdges(boxGeo, !row.allowed),
     );
     indicator.position.set(-1.35, row.y, 0);
 

@@ -8,7 +8,7 @@ function buildKeyManagerGate(rig) {
   const ctrlGeo = new THREE.OctahedronGeometry(0.38, 0);
   rig.kmController = new THREE.Mesh(ctrlGeo, rig.obsidianMat);
   rig.kmController.add(
-    new THREE.LineSegments(new THREE.EdgesGeometry(ctrlGeo), rig.wireMat),
+    rig.bodyEdges(ctrlGeo),
   );
   rig.kmController.position.set(0, 1.55, 0);
   rig.keyManagerGroup.add(rig.kmController);
@@ -21,7 +21,7 @@ function buildKeyManagerGate(rig) {
   rig.kmShield = new THREE.Mesh(gateGeo, rig.obsidianMat);
   rig.kmShield.rotation.x = Math.PI / 2;
   rig.kmShield.add(
-    new THREE.LineSegments(new THREE.EdgesGeometry(gateGeo), rig.wireMat),
+    rig.bodyEdges(gateGeo),
   );
   rig.keyManagerGroup.add(rig.kmShield);
 
@@ -32,7 +32,7 @@ function buildKeyManagerGate(rig) {
   const upGeo = new THREE.IcosahedronGeometry(0.45, 0);
   rig.kmTarget = new THREE.Mesh(upGeo, rig.obsidianMat);
   rig.kmTarget.add(
-    new THREE.LineSegments(new THREE.EdgesGeometry(upGeo), rig.wireMat),
+    rig.bodyEdges(upGeo),
   );
   rig.kmTarget.position.set(0, -1.55, 0);
   rig.keyManagerGroup.add(rig.kmTarget);

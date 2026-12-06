@@ -17,7 +17,7 @@ function buildOnchainRegistry(rig) {
     const slabGeo = new THREE.BoxGeometry(2.35, 0.42, 0.35);
     const slab = new THREE.Mesh(slabGeo, rig.obsidianMat);
     slab.add(
-      new THREE.LineSegments(new THREE.EdgesGeometry(slabGeo), rig.wireMat),
+      rig.bodyEdges(slabGeo),
     );
     slab.position.set(0, y, 0);
 

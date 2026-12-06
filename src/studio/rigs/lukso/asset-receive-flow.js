@@ -16,10 +16,7 @@ function buildAssetReceiveFlow(rig) {
   const receiverGeo = new THREE.IcosahedronGeometry(0.68, 0);
   rig.flowReceiver = new THREE.Mesh(receiverGeo, rig.obsidianMat);
   rig.flowReceiver.add(
-    new THREE.LineSegments(
-      new THREE.EdgesGeometry(receiverGeo),
-      rig.wireMat,
-    ),
+    rig.bodyEdges(receiverGeo),
   );
   rig.flowReceiver.position.set(1.1, -0.35, 0);
 

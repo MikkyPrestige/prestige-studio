@@ -16,6 +16,8 @@ import { PARTS } from "./modules.js";
  * by that module's registry `entries`; modules.js lists them in order.
  */
 const FAT_LINE_PX = 4; // thickness of fat edges, in pixels of the 1080-wide frame
+export const BODY_LINE_PX = 3; // edges of dark solid bodies (the LUKSO shapes)
+export const BAR_LINE_PX = 2; // edges of many small bars (waveform, ripple columns)
 
 export class ActionRig {
   constructor(scene, accentColor) {
@@ -52,6 +54,9 @@ export class ActionRig {
     });
     this.fatWireMat.resolution.set(OUTPUT_WIDTH, OUTPUT_HEIGHT);
 
+    // Other widths and the grey "muted" version are made on first use.
+    this._fatMats = new Map();
+
     this.mutedWireMat = new THREE.LineBasicMaterial({
       color: 0x6b7280,
       transparent: true,
@@ -70,14 +75,43 @@ export class ActionRig {
 
   }
 
-  /** The edges of `geometry` as thick lines in the accent colour. */
-  fatEdges(geometry) {
+  /** The material for thick lines of a width, in the accent colour or the muted grey. */
+  fatMaterial(width = FAT_LINE_PX, muted = false) {
+    if (width === FAT_LINE_PX && !muted) return this.fatWireMat;
+    const key = `${width}${muted ? "m" : ""}`;
+    let entry = this._fatMats.get(key);
+    if (!entry) {
+      const material = new LineMaterial({
+        color: muted ? new THREE.Color(0x8b93a1) : this.accentColor.clone().multiplyScalar(1.8),
+        linewidth: width,
+        transparent: true,
+        opacity: muted ? 0.8 : 0.95,
+      });
+      material.resolution.set(OUTPUT_WIDTH, OUTPUT_HEIGHT);
+      entry = { material, muted };
+      this._fatMats.set(key, entry);
+    }
+    return entry.material;
+  }
+
+  /** The edges of `geometry` as thick lines in the accent colour (or muted grey). */
+  fatEdges(geometry, { width = FAT_LINE_PX, muted = false } = {}) {
     const lines = new LineSegments2(
       new LineSegmentsGeometry().fromEdgesGeometry(new THREE.EdgesGeometry(geometry)),
-      this.fatWireMat,
+      this.fatMaterial(width, muted),
     );
     lines.frustumCulled = false;
     return lines;
+  }
+
+  /** Edges for a dark solid body: thick enough to read on a phone, light enough for small shapes. */
+  bodyEdges(geometry, muted = false) {
+    return this.fatEdges(geometry, { width: BODY_LINE_PX, muted });
+  }
+
+  /** Edges for many small bars side by side, thinner so they do not run together. */
+  barEdges(geometry) {
+    return this.fatEdges(geometry, { width: BAR_LINE_PX });
   }
 
   _registerBadge(text, variant = "primary") {
@@ -92,6 +126,9 @@ export class ActionRig {
     this.glowMat.color.copy(this.accentColor).multiplyScalar(2.4);
     this.wireMat.color.copy(this.accentColor).multiplyScalar(1.8);
     this.fatWireMat.color.copy(this.accentColor).multiplyScalar(1.8);
+    for (const { material, muted } of this._fatMats.values()) {
+      if (!muted) material.color.copy(this.accentColor).multiplyScalar(1.8);
+    }
     if (this.signalPulseMat)
       this.signalPulseMat.color.copy(this.accentColor).multiplyScalar(3.0);
     if (this.scanPlaneMat)

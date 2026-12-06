@@ -7,7 +7,7 @@ function buildUpProfileHub(rig) {
   const hubGeo = new THREE.OctahedronGeometry(0.72, 0);
   rig.upHubCore = new THREE.Mesh(hubGeo, rig.obsidianMat);
   rig.upHubCore.add(
-    new THREE.LineSegments(new THREE.EdgesGeometry(hubGeo), rig.wireMat),
+    rig.bodyEdges(hubGeo),
   );
   rig.upHubGroup.add(rig.upHubCore);
 
@@ -28,10 +28,7 @@ function buildUpProfileHub(rig) {
       rig.obsidianMat,
     );
     node.add(
-      new THREE.LineSegments(
-        new THREE.EdgesGeometry(node.geometry),
-        rig.wireMat,
-      ),
+      rig.bodyEdges(node.geometry),
     );
     const badge = rig._registerBadge(lbl, "secondary");
     rig.upHubGroup.add(node, badge.sprite);

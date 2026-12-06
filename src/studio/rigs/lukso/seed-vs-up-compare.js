@@ -12,10 +12,7 @@ function buildSeedVsUpCompare(rig) {
       rig.obsidianMat,
     );
     box.add(
-      new THREE.LineSegments(
-        new THREE.EdgesGeometry(box.geometry),
-        rig.mutedWireMat,
-      ),
+      rig.bodyEdges(box.geometry, true),
     );
     box.position.set(-1.15, 0.9 - i * 0.7, 0);
     rig.seedCompareGroup.add(box);
@@ -28,7 +25,7 @@ function buildSeedVsUpCompare(rig) {
   const smartGeo = new THREE.IcosahedronGeometry(0.68, 0);
   rig.smartCore = new THREE.Mesh(smartGeo, rig.obsidianMat);
   rig.smartCore.add(
-    new THREE.LineSegments(new THREE.EdgesGeometry(smartGeo), rig.wireMat),
+    rig.bodyEdges(smartGeo),
   );
   rig.smartCore.position.set(1.15, 0.25, 0);
   rig.seedCompareGroup.add(rig.smartCore);

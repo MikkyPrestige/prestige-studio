@@ -20,7 +20,7 @@ function buildPendulumSwing(rig) {
       idx === 1 ? rig.glowMat : rig.obsidianMat,
     );
     bob.add(
-      new THREE.LineSegments(new THREE.EdgesGeometry(bobGeo), rig.wireMat),
+      rig.bodyEdges(bobGeo),
     );
     bob.position.y = -2.1;
 

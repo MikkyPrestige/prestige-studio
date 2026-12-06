@@ -12,7 +12,7 @@ function buildWaveformPulse(rig) {
     const barGeo = new THREE.BoxGeometry(0.16, 1.6, 0.24);
     const bar = new THREE.Mesh(barGeo, rig.obsidianMat);
     bar.add(
-      new THREE.LineSegments(new THREE.EdgesGeometry(barGeo), rig.wireMat),
+      rig.barEdges(barGeo),
     );
 
     const tip = new THREE.Mesh(

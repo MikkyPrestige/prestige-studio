@@ -7,7 +7,6 @@ function buildGridRipple(rig) {
   const spacing = 0.48;
   const offset = ((gridSize - 1) * spacing) / 2;
   const columnGeo = new THREE.BoxGeometry(0.22, 0.6, 0.22);
-  const columnEdgesGeo = new THREE.EdgesGeometry(columnGeo);
   const capGeo = new THREE.BoxGeometry(0.24, 0.04, 0.24);
 
   for (let gx = 0; gx < gridSize; gx++) {
@@ -20,7 +19,7 @@ function buildGridRipple(rig) {
       const mesh = new THREE.Group();
       mesh.add(
         new THREE.Mesh(columnGeo, rig.obsidianMat),
-        new THREE.LineSegments(columnEdgesGeo, rig.wireMat),
+        rig.barEdges(columnGeo),
       );
       const cap = new THREE.Mesh(capGeo, rig.glowMat);
       cap.position.y = 0.3;

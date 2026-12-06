@@ -9,7 +9,7 @@ function buildLuksoNetwork(rig) {
   const coreGeo = new THREE.IcosahedronGeometry(0.75, 0);
   rig.luksoCore = new THREE.Mesh(coreGeo, rig.obsidianMat);
   rig.luksoCore.add(
-    new THREE.LineSegments(new THREE.EdgesGeometry(coreGeo), rig.wireMat),
+    rig.bodyEdges(coreGeo),
   );
   rig.luksoGroup.add(rig.luksoCore);
 

@@ -18,10 +18,7 @@ function buildRelayGasless(rig) {
     rig.obsidianMat,
   );
   relayNode.add(
-    new THREE.LineSegments(
-      new THREE.EdgesGeometry(relayNode.geometry),
-      rig.wireMat,
-    ),
+    rig.bodyEdges(relayNode.geometry),
   );
   relayNode.position.set(0, 0, 0);
   const relayBadge = rig._registerBadge("RELAYER SERVICE", "primary");
@@ -32,10 +29,7 @@ function buildRelayGasless(rig) {
     rig.obsidianMat,
   );
   chainNode.add(
-    new THREE.LineSegments(
-      new THREE.EdgesGeometry(chainNode.geometry),
-      rig.wireMat,
-    ),
+    rig.bodyEdges(chainNode.geometry),
   );
   chainNode.position.set(0, -1.65, 0);
   const chainBadge = rig._registerBadge("EXECUTED ON LUKSO", "secondary");
