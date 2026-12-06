@@ -137,6 +137,8 @@ export class ActionRig {
       this.atomCoreMat.color.copy(this.accentColor).multiplyScalar(2.6);
     if (this.matrixCellMat) this.matrixCellMat.emissive.copy(this.accentColor);
     if (this.permActiveMat) this.permActiveMat.emissive.copy(this.accentColor);
+    // the node network's per-node materials were built with the accent of the moment
+    if (this.nodeItems) for (const item of this.nodeItems) item.mat.emissive.copy(this.accentColor);
 
     this.badges.forEach((b) => b.redraw(b.text, this.accentHex));
   }

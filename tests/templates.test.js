@@ -81,3 +81,31 @@ describe("music templates", () => {
     for (const w of ["nigeria", "nigerian", "lagos", "africa", "african", "naija"]) expect(text).not.toContain(w);
   });
 });
+
+describe("every template is its own thing", () => {
+  const GROUP_COLOR = { LUKSO: BRAND_PALETTE.pink, Music: BRAND_PALETTE.gold, General: BRAND_PALETTE.cyan };
+  it("colour belongs to the group: LUKSO pink, Music gold, General cyan, nothing else shared", () => {
+    for (const t of TEMPLATES) expect(t.sheet.accent, t.id).toBe(GROUP_COLOR[t.group]);
+    expect(new Set(Object.values(GROUP_COLOR)).size).toBe(3);
+  });
+  it("no rig appears in two templates (repeats inside one template are fine)", () => {
+    const owner = new Map();
+    for (const t of TEMPLATES) {
+      for (const a of new Set(t.sheet.cues.map((c) => c.action))) {
+        expect(owner.has(a), `${a} is in both ${owner.get(a)} and ${t.id}`).toBe(false);
+        owner.set(a, t.id);
+      }
+    }
+  });
+  it("no two templates share a title, and the LUKSO ones use only LUKSO rigs", () => {
+    expect(new Set(TEMPLATES.map((t) => t.sheet.title)).size).toBe(TEMPLATES.length);
+    for (const t of TEMPLATES.filter((x) => x.group === "LUKSO")) {
+      for (const c of t.sheet.cues) expect(ACTION_REGISTRY[c.action].category, `${t.id} ${c.action}`).toBe("lukso");
+    }
+  });
+  it("the General templates use only motion rigs", () => {
+    for (const t of TEMPLATES.filter((x) => x.group === "General")) {
+      for (const c of t.sheet.cues) expect(ACTION_REGISTRY[c.action].category, `${t.id} ${c.action}`).toBe("motion");
+    }
+  });
+});

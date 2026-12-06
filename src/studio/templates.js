@@ -3,6 +3,8 @@
 // template is always a safe place to start from. Captions state only things
 // that are true of LUKSO's standards (LSP0, LSP1, LSP4, LSP6, LSP7/8, LSP9,
 // LSP25, LSP26, ERC725Y); the Music templates use gold and music rigs and have TRACK TITLE / lyric placeholders;
+// colour belongs to the group (LUKSO pink, Music gold, General cyan) and no rig appears in two templates
+// (tests/templates.test.js checks both);
 // the "Hook · Proof · CTA" captions are placeholders to rewrite.
 
 import { BRAND_PALETTE } from "./schema.js";
@@ -14,7 +16,7 @@ export const TEMPLATES = [
   {
     id: "lukso-architecture",
     name: "LUKSO in 30 seconds",
-    description: "~30 s read-aloud intro: the network, Universal Profiles, keys, vaults, assets, followers.",
+    description: "~30 s read-aloud intro: what LUKSO is, what a Universal Profile holds, on-chain follows. Uses the network, profile hub and social graph rigs.",
     group: "LUKSO",
     sheet: {
       title: "LUKSO IN 30 SECONDS",
@@ -22,68 +24,68 @@ export const TEMPLATES = [
       duration: 30,
       cues: [
         cue(0, 5, "LUKSO_NETWORK", "LUKSO IS A BLOCKCHAIN BUILT FOR SOCIAL, CULTURE AND CREATORS.", { labels: ["LYX COIN", "LSP STANDARDS", "CREATORS"] }),
-        cue(5, 10, "UP_PROFILE_HUB", "YOUR ACCOUNT IS A UNIVERSAL PROFILE. A SMART CONTRACT, NOT JUST A KEY."),
-        cue(10, 15, "KEY_MANAGER_GATE", "KEYS ACT THROUGH A KEY MANAGER, WITH ONLY THE RIGHTS YOU GAVE THEM."),
-        cue(15, 20, "LSP9_VAULT_SPLIT", "KEEP A SEPARATE VAULT FOR ASSETS YOU WANT KEPT APART."),
-        cue(20, 25, "ASSET_RECEIVE_FLOW", "WHEN SOMETHING ARRIVES, YOUR PROFILE CAN SEE IT AND REACT."),
-        cue(25, 30, "SOCIAL_GRAPH_LINK", "WHO YOU FOLLOW IS ON-CHAIN TOO, SO IT TRAVELS WITH YOU.", { label: "ON-CHAIN FOLLOWS" }),
+        cue(5, 10, "LUKSO_NETWORK", "ITS COIN IS LYX. ITS BUILDING BLOCKS ARE CALLED LSP STANDARDS.", { label: "LYX + LSPS" }),
+        cue(10, 15, "UP_PROFILE_HUB", "YOUR ACCOUNT IS A UNIVERSAL PROFILE. A SMART CONTRACT, NOT JUST A KEY."),
+        cue(15, 20, "UP_PROFILE_HUB", "IT HOLDS YOUR PROFILE DATA, YOUR ASSETS AND YOUR CONNECTIONS."),
+        cue(20, 25, "SOCIAL_GRAPH_LINK", "WHO YOU FOLLOW IS ON-CHAIN TOO, SO ANY APP CAN READ IT.", { label: "ON-CHAIN FOLLOWS" }),
+        cue(25, 30, "SOCIAL_GRAPH_LINK", "ONE PROFILE, AND IT TRAVELS WITH YOU.", { label: "YOUR PROFILE, ANYWHERE" }),
       ],
     },
   },
   {
     id: "gasless-in-3-beats",
     name: "Gasless explained",
-    description: "~30 s read-aloud: one key vs a profile, relayed transactions, batched calls.",
+    description: "~30 s read-aloud: one key vs a profile, relayed transactions, batched calls. Uses the seed-vs-profile, relay and multicall rigs.",
     group: "LUKSO",
     sheet: {
       title: "GASLESS EXPLAINED",
       accent: BRAND_PALETTE.pink,
       duration: 30,
       cues: [
-        cue(0, 5, "SEED_VS_UP_COMPARE", "MOST WALLETS ARE ONE KEY. LOSE IT AND YOU LOSE EVERYTHING."),
-        cue(5, 10, "KEY_MANAGER_GATE", "A PROFILE IS ONE ACCOUNT. YOU CAN ADD AND REMOVE KEYS.", { labels: ["ANY KEY YOU ADD", "YOUR PROFILE"] }),
+        cue(0, 5, "SEED_VS_UP_COMPARE", "MOST WALLETS ARE ONE KEY. LOSE IT AND YOU LOSE EVERYTHING.", { label: "ONE ACCOUNT", labels: ["SINGLE-KEY WALLETS"] }),
+        cue(5, 10, "SEED_VS_UP_COMPARE", "A PROFILE IS ONE ACCOUNT. YOU CAN ADD AND REMOVE KEYS.", { label: "UNIVERSAL PROFILE", labels: ["MANY KEYS, ONE ACCOUNT"] }),
         cue(10, 15, "RELAY_GASLESS", "WITH A RELAY, YOU SIGN AND SOMEONE ELSE SENDS IT.", { labels: ["YOU SIGN", "SENT FOR YOU"] }),
         cue(15, 20, "RELAY_GASLESS", "THEY PAY THE GAS. YOU KEEP CONTROL.", { label: "RELAYER PAYS GAS", labels: ["YOU KEEP CONTROL", "EXECUTED ON LUKSO"] }),
         cue(20, 25, "MULTICALL_BATCH", "BATCH CALLS TOO: APPROVE, SWAP AND STAKE IN ONE TRANSACTION."),
-        cue(25, 30, "UP_PROFILE_HUB", "A RELAYER HAS TO SPONSOR IT, BUT THE ACCOUNT MAKES IT POSSIBLE."),
+        cue(25, 30, "MULTICALL_BATCH", "FEWER STEPS, FEWER CLICKS. A RELAYER MUST SPONSOR THE GAS.", { label: "ONE TRANSACTION" }),
       ],
     },
   },
   {
     id: "permissions-explained",
     name: "Permissions explained",
-    description: "~30 s read-aloud: controllers, scoped permissions, a vault, revoking an AI agent.",
+    description: "~30 s read-aloud: controllers, scoped permissions, revoking an AI agent, a vault. Uses the key manager, permission list and vault rigs.",
     group: "LUKSO",
     sheet: {
       title: "PERMISSIONS EXPLAINED",
-      accent: BRAND_PALETTE.gold,
+      accent: BRAND_PALETTE.pink,
       duration: 30,
       cues: [
         cue(0, 5, "KEY_MANAGER_GATE", "A PROFILE CAN HAVE MANY KEYS. EACH ONE IS A CONTROLLER."),
         cue(5, 10, "PERMISSION_MATRIX", "EACH CONTROLLER GETS ONLY WHAT IT NEEDS: SIGN, SET DATA, CALL, SEND."),
         cue(10, 15, "PERMISSION_MATRIX", "A POSTING APP MAY SET DATA. IT NEVER NEEDS TO MOVE YOUR COINS.", { label: "POSTING APP" }),
-        cue(15, 20, "LSP9_VAULT_SPLIT", "PUT RISKY EXPERIMENTS IN A VAULT, AWAY FROM YOUR MAIN IDENTITY."),
-        cue(20, 25, "KEY_MANAGER_GATE", "GIVE AN AI AGENT A KEY WITH LIMITS. TAKE IT BACK IN ONE TRANSACTION.", { label: "AI AGENT, REVOCABLE", labels: ["AGENT KEY", "YOUR PROFILE"] }),
-        cue(25, 30, "UP_PROFILE_HUB", "YOU STAY IN CHARGE. THE PROFILE STAYS YOURS."),
+        cue(15, 20, "KEY_MANAGER_GATE", "GIVE AN AI AGENT A KEY WITH LIMITS. TAKE IT BACK IN ONE TRANSACTION.", { label: "AI AGENT, REVOCABLE", labels: ["AGENT KEY", "YOUR PROFILE"] }),
+        cue(20, 25, "LSP9_VAULT_SPLIT", "PUT RISKY EXPERIMENTS IN A VAULT, AWAY FROM YOUR MAIN IDENTITY."),
+        cue(25, 30, "LSP9_VAULT_SPLIT", "YOU STAY IN CHARGE. THE PROFILE STAYS YOURS.", { label: "YOU STAY IN CHARGE" }),
       ],
     },
   },
   {
-    id: "assets-and-social",
-    name: "Assets & social",
-    description: "~30 s read-aloud: receiving assets, LSP7 vs LSP8, metadata, what you own, followers.",
+    id: "assets-explained",
+    name: "Assets explained",
+    description: "~30 s read-aloud: receiving tokens, LSP7 vs LSP8, token metadata, what a profile lists. Uses the asset-receive and registry rigs.",
     group: "LUKSO",
     sheet: {
-      title: "ASSETS AND SOCIAL",
+      title: "ASSETS EXPLAINED",
       accent: BRAND_PALETTE.pink,
       duration: 30,
       cues: [
         cue(0, 5, "ASSET_RECEIVE_FLOW", "SEND A TOKEN TO A PROFILE AND THE PROFILE GETS NOTIFIED."),
         cue(5, 10, "ASSET_RECEIVE_FLOW", "LSP7 IS FOR COINS. LSP8 IS FOR UNIQUE ITEMS LIKE ART OR TICKETS.", { label: "LSP7 COINS", labels: ["LSP8 UNIQUE ITEM"] }),
-        cue(10, 15, "ONCHAIN_REGISTRY", "EVERY ASSET CARRIES ITS OWN METADATA: NAME, IMAGE, CREATOR.", { label: "LSP4: ASSET METADATA", labels: ["NAME + IMAGE", "CREATOR", "ERC725Y: STORAGE"] }),
-        cue(15, 20, "UP_PROFILE_HUB", "YOUR PROFILE LISTS WHAT YOU OWN AND WHAT YOU MADE."),
-        cue(20, 25, "SOCIAL_GRAPH_LINK", "FOLLOWS ARE ON-CHAIN, SO ANY APP CAN READ THEM.", { label: "ON-CHAIN FOLLOWS" }),
-        cue(25, 30, "LUKSO_NETWORK", "ONE PROFILE: YOUR ASSETS, YOUR AUDIENCE, YOUR DATA.", { labels: ["YOUR ASSETS", "YOUR AUDIENCE", "YOUR DATA"] }),
+        cue(10, 15, "ONCHAIN_REGISTRY", "EVERY TOKEN CARRIES ITS OWN METADATA: NAME, IMAGE, CREATOR.", { label: "LSP4: TOKEN METADATA", labels: ["NAME + IMAGE", "CREATOR", "ERC725Y: STORAGE"] }),
+        cue(15, 20, "ONCHAIN_REGISTRY", "THE PROFILE KEEPS A LIST OF WHAT IT MADE AND WHAT IT RECEIVED.", { label: "LSP5: RECEIVED ASSETS", labels: ["LSP12: ISSUED ASSETS", "LSP3: PROFILE DATA", "ERC725Y: STORAGE"] }),
+        cue(20, 25, "ASSET_RECEIVE_FLOW", "A PROFILE CAN REACT WHEN SOMETHING ARRIVES.", { label: "LSP1 REACTS", labels: ["ASSET ARRIVES"] }),
+        cue(25, 30, "ONCHAIN_REGISTRY", "ALL OF IT IS STORED ON-CHAIN, SO ANY APP CAN READ IT.", { label: "ON-CHAIN DATA", labels: ["LSP4: TOKEN METADATA", "LSP12: ISSUED ASSETS", "ERC725Y: STORAGE"] }),
       ],
     },
   },
@@ -147,7 +149,7 @@ export const TEMPLATES = [
     group: "General",
     sheet: {
       title: "YOUR TITLE HERE",
-      accent: BRAND_PALETTE.pink,
+      accent: BRAND_PALETTE.cyan,
       duration: 15,
       cues: [
         cue(0, 4, "PORTAL_TUNNEL", "THE HOOK: ONE LINE THAT MAKES THEM STAY."),
@@ -163,7 +165,7 @@ export const TEMPLATES = [
     group: "General",
     sheet: {
       title: "CAMERA SHOWCASE",
-      accent: BRAND_PALETTE.gold,
+      accent: BRAND_PALETTE.cyan,
       duration: 14,
       cues: [
         cue(0, 5, "CARTOGRAPHY_TRACE", "TRACE THE MAP."),
@@ -179,7 +181,7 @@ export const TEMPLATES = [
     group: "General",
     sheet: {
       title: "UNTITLED",
-      accent: BRAND_PALETTE.pink,
+      accent: BRAND_PALETTE.cyan,
       duration: 6,
       cues: [cue(0, 6, "MONOLITH_RISE", "YOUR CAPTION HERE.")],
     },

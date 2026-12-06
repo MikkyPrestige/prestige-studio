@@ -5,6 +5,7 @@ export const BRAND_PALETTE = {
   void: "#050507",
   pink: "#FF2975",
   gold: "#D4AF37",
+  cyan: "#3DD6F5", // the General templates; pink is LUKSO, gold is music
   ivory: "#F4F1EA",
 };
 
