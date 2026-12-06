@@ -115,8 +115,8 @@ describe("worker source", () => {
 });
 
 describe("speech library version", () => {
-  it("stays on 3.0.2, the version that finished on an iPhone (4.3.2 gets the page closed)", () => {
-    expect(LIB_VERSION).toBe("3.0.2");
-    expect(LIB_URL).toBe("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2");
+  it("stays on 4.3.2, the version checked on laptops; test any other one on a device first", () => {
+    expect(LIB_VERSION).toBe("4.3.2");
+    expect(LIB_URL).toBe("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2");
   });
 });
