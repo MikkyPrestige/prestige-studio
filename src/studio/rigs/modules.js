@@ -3,7 +3,7 @@
 //
 // ORDER MATTERS. Parts are built in this order, and object creation order breaks
 // render ties, so reordering existing modules can change pixels. Add new rigs
-// at the end of their section. The same order is used for the generated docs.
+// at the end of the list (a new category goes after the last one). The same order is used for the generated docs.
 
 import * as monolith from "./motion/monolith.js";
 import * as cartography from "./motion/cartography.js";
@@ -33,6 +33,12 @@ import * as assetReceiveFlow from "./lukso/asset-receive-flow.js";
 import * as socialGraphLink from "./lukso/social-graph-link.js";
 import * as seedVsUpCompare from "./lukso/seed-vs-up-compare.js";
 import * as onchainRegistry from "./lukso/onchain-registry.js";
+import * as vinyl from "./music/vinyl.js";
+import * as eqLedBars from "./music/eq-led-bars.js";
+import * as radialEqHalo from "./music/radial-eq-halo.js";
+import * as subwooferCone from "./music/subwoofer-cone.js";
+import * as drumPadMatrix from "./music/drum-pad-matrix.js";
+import * as cassetteReels from "./music/cassette-reels.js";
 
 export const RIG_MODULES = [
   monolith,
@@ -63,6 +69,12 @@ export const RIG_MODULES = [
   socialGraphLink,
   seedVsUpCompare,
   onchainRegistry,
+  vinyl,
+  eqLedBars,
+  radialEqHalo,
+  subwooferCone,
+  drumPadMatrix,
+  cassetteReels,
 ];
 
 // Construction order for ActionRig: every part of every module.

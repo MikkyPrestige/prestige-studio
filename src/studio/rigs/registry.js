@@ -11,7 +11,7 @@ import { RIG_MODULES } from "./modules.js";
  * - scripts/gen-rigs-doc.mjs generates rigs_and_shapes_reference.md from it.
  *
  * Each entry:
- *   category - "motion" | "lukso"
+ *   category - "motion" | "lukso" | "music"
  *   summary  - one line describing what the viewer sees
  *   params   - rig-specific params, as text for the generated docs
  *   keys     - optional: the rig-specific param keys it reads (besides the

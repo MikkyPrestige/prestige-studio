@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **31 action rigs** (20 motion, 11 LUKSO / Universal Profile) accepted in a cue sheet.
+All **37 action rigs** (20 motion, 11 LUKSO / Universal Profile, 6 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 11 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs have no text, so `label` and `labels` do nothing there.
+The 11 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 6 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -98,6 +98,19 @@ Text is uppercased automatically.
 | `SOCIAL_GRAPH_LINK` | Linked profile nodes pulsing as a social graph. | label only. label: "LSP26 SOCIAL GRAPH" (no secondary badges) |
 | `SEED_VS_UP_COMPARE` | Fragmented EOA boxes next to a single smart-account core. | label, labels. label: "SMART ACCOUNT"; labels: "FRAGMENTED EOAS" |
 | `ONCHAIN_REGISTRY` | Four registry key slabs slide up in sequence. | label, labels. label: first slab "LSP3: PROFILE DATA"; labels: "LSP4: TOKEN METADATA", "LSP12: ISSUED ASSETS", "ERC725Y: STORAGE" |
+
+## Music rigs (6)
+
+Built to sit under a song. With a track loaded in the voiceover slot they follow its loudness (`react` sets how much; `react: 0` uses the built-in pattern). Without audio they still move.
+
+| Action ID | What you see | Rig-specific `params` |
+| :--- | :--- | :--- |
+| `VINYL_RECORD` | A record spinning on a turntable. The vinyl look has grooves and a tonearm that settles on the record; the disc look is a CD with a mirror band. The spin kicks with the audio. | style: "vinyl" (default) or "disc" |
+| `EQ_LED_BARS` | Ten columns of LED segments that fill from the bottom, each with a bright peak segment that falls back slowly. With audio loaded they follow its loudness; without, they run a synthetic pattern. | none |
+| `RADIAL_EQ_HALO` | Forty-eight bars around a ring, mirrored left and right, that grow outward with the loudness while the whole halo turns slowly. Without audio they run a synthetic wave. | none |
+| `SUBWOOFER_CONE` | A speaker cone that pushes toward the camera on every hit, with rings spreading out from it. Hits follow the loudness of the audio; without audio they land on a steady beat. | none |
+| `DRUM_PAD_MATRIX` | A 4x4 drum machine: a playhead steps through sixteen pads and the armed ones light up and pop. With audio loaded, harder hits pop higher. | bpm: 40 to 200 (default 96) |
+| `CASSETTE_REELS` | A cassette with turning reels. The tape winds from the left reel to the right over the length of the cue, so the left spool shrinks and the right one grows. | none |
 
 ---
 

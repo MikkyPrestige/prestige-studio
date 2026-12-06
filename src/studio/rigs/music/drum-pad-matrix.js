@@ -1,0 +1,48 @@
+import * as THREE from "three";
+
+// A 4x4 drum machine. A playhead steps through the pads; armed pads pop when it lands.
+const N = 4;
+const GAP = 0.82;
+const ARMED = [0, 3, 4, 7, 8, 10, 12, 13, 15]; // the pattern (pad index, row by row from the top)
+
+function buildDrumPadMatrix(rig) {
+  rig.drumGroup.visible = false;
+  const geo = new THREE.BoxGeometry(0.7, 0.7, 0.2);
+  const pads = [];
+  for (let i = 0; i < N * N; i++) {
+    const armed = ARMED.includes(i);
+    const m = new THREE.Mesh(geo, rig.obsidianMat);
+    m.add(rig.bodyEdges(geo, !armed));
+    m.position.set((i % N - (N - 1) / 2) * GAP, ((N - 1) / 2 - Math.floor(i / N)) * GAP, 0);
+    rig.drumGroup.add(m);
+    pads.push({ m, armed });
+  }
+  rig.drum = { pads };
+}
+
+export const parts = [{ name: "DrumPadMatrix", group: "drumGroup", build: buildDrumPadMatrix }];
+
+export const entries = {
+  DRUM_PAD_MATRIX: {
+    category: "music",
+    summary: "A 4x4 drum machine: a playhead steps through sixteen pads and the armed ones light up and pop. With audio loaded, harder hits pop higher.",
+    params: ["bpm: 40 to 200 (default 96)"],
+    keys: ["bpm"],
+    update(rig, { t, time, energyAt, params }) {
+      rig.drumGroup.visible = true;
+      const bpm = Math.min(200, Math.max(40, Number(params.bpm) || 96));
+      const steps = t * (bpm / 60) * 4; // sixteenth notes
+      const head = Math.floor(steps) % (N * N);
+      const gain = energyAt ? 0.6 + 0.8 * energyAt(time) : 1;
+      rig.drum.pads.forEach(({ m, armed }, i) => {
+        // steps since the playhead was last here, 0..16
+        const since = (((head - i) % 16) + 16) % 16 + (steps % 1);
+        const hit = armed ? Math.exp(-since * 1.4) * gain : 0;
+        const onHead = i === head;
+        m.material = armed && (hit > 0.35 || onHead) ? rig.glowMat : rig.obsidianMat;
+        m.scale.z = 1 + hit * 1.6;
+        m.position.z = hit * 0.18 + (onHead ? 0.04 : 0);
+      });
+    },
+  },
+};

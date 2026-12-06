@@ -5,14 +5,14 @@ import { ActionRig } from "../src/studio/actions.js";
 import { PARTS, RIG_MODULES } from "../src/studio/rigs/modules.js";
 
 const rigsDir = new URL("../src/studio/rigs/", import.meta.url);
-const moduleFiles = ["motion", "lukso"].flatMap((dir) =>
+const moduleFiles = ["motion", "lukso", "music"].flatMap((dir) =>
   readdirSync(new URL(`${dir}/`, rigsDir)).filter((f) => f.endsWith(".js")).map((f) => `${dir}/${f}`),
 );
 const source = (rel) => readFileSync(new URL(rel, rigsDir), "utf8");
 
 describe("rig modules", () => {
   it("modules.js lists every rig file exactly once, and nothing else", () => {
-    const listed = [...source("modules.js").matchAll(/from "\.\/((?:motion|lukso)\/[\w-]+\.js)"/g)].map((m) => m[1]);
+    const listed = [...source("modules.js").matchAll(/from "\.\/((?:motion|lukso|music)\/[\w-]+\.js)"/g)].map((m) => m[1]);
     expect(listed.length).toBe(RIG_MODULES.length);
     expect(new Set(listed).size).toBe(listed.length);
     expect([...listed].sort()).toEqual([...moduleFiles].sort());
@@ -29,7 +29,7 @@ describe("rig modules", () => {
       }
       for (const [id, e] of Object.entries(m.entries)) {
         expect(id, id).toMatch(/^[A-Z][A-Z0-9_]+$/);
-        expect(["motion", "lukso"], id).toContain(e.category);
+        expect(["motion", "lukso", "music"], id).toContain(e.category);
         expect(typeof e.summary, id).toBe("string");
         expect(Array.isArray(e.params), id).toBe(true);
         expect(typeof e.update, id).toBe("function");

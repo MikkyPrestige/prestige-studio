@@ -32,7 +32,9 @@ const TOP_LEVEL_KEYS = ["title", "accent", "duration", "transition", "captionY",
 const CUE_KEYS = ["start", "end", "action", "caption", "wordStarts", "params"];
 const SHARED_PARAM_KEYS = Object.keys(PARAM_LIMITS);
 const LABEL_KEYS = ["label", "labels"];
-const OTHER_RIG_KEYS = ["shape", "count"];
+const OTHER_RIG_KEYS = ["shape", "count", "style", "bpm"];
+const VINYL_STYLES = ["vinyl", "disc"]; // VINYL_RECORD params.style
+const BPM_RANGE = [40, 200]; // DRUM_PAD_MATRIX params.bpm
 // Every param key the renderer reads. A test scans src/studio/rigs/, stage.js and
 // timeline.js so this list can't fall behind the code.
 export const ALL_KNOWN_PARAM_KEYS = [
@@ -449,6 +451,16 @@ function validateParams(params, action, entry, E, W) {
         W(f, `"count" should be a whole number; ${value} is not.`);
       } else if (value < 1 || value > MONOLITH_MAX_COUNT) {
         W(f, `"count" must be between 1 and ${MONOLITH_MAX_COUNT}; ${value} is clamped.`);
+      }
+    } else if (key === "style") {
+      if (typeof value !== "string" || !VINYL_STYLES.includes(value)) {
+        W(f, `Unknown style ${JSON.stringify(value)}; the default "vinyl" is used.${typeof value === "string" ? didYouMean(value, VINYL_STYLES) : ""} Valid: ${VINYL_STYLES.join(", ")}.`);
+      }
+    } else if (key === "bpm") {
+      if (!isNumber(value)) {
+        E(f, '"bpm" must be a number.');
+      } else if (value < BPM_RANGE[0] || value > BPM_RANGE[1]) {
+        W(f, `"bpm" must be between ${BPM_RANGE[0]} and ${BPM_RANGE[1]}; ${value} is clamped.`);
       }
     } else if (key === "label") {
       if (typeof value !== "string") E(f, '"label" must be a string.');

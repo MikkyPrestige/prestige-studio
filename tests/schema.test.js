@@ -15,7 +15,7 @@ describe("schema", () => {
 
   it("every registry entry is complete", () => {
     for (const [id, e] of Object.entries(ACTION_REGISTRY)) {
-      expect(["motion", "lukso"], id).toContain(e.category);
+      expect(["motion", "lukso", "music"], id).toContain(e.category);
       expect(e.summary, id).toBeTruthy();
       expect(Array.isArray(e.params), id).toBe(true);
       expect(typeof e.update, id).toBe("function");

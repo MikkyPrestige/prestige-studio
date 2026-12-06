@@ -1,0 +1,56 @@
+import * as THREE from "three";
+
+// Classic LED equaliser: columns of segments that light up from the bottom.
+const COLS = 10;
+const ROWS = 8;
+const GAP_X = 0.34;
+const GAP_Y = 0.4;
+
+function buildEqLedBars(rig) {
+  rig.eqLedGroup.visible = false;
+  const geo = new THREE.BoxGeometry(0.26, 0.3, 0.2);
+  const cols = [];
+  for (let c = 0; c < COLS; c++) {
+    const segs = [];
+    for (let r = 0; r < ROWS; r++) {
+      const m = new THREE.Mesh(geo, rig.obsidianMat);
+      m.add(rig.barEdges(geo));
+      m.position.set((c - (COLS - 1) / 2) * GAP_X, (r - (ROWS - 1) / 2) * GAP_Y, 0);
+      rig.eqLedGroup.add(m);
+      segs.push(m);
+    }
+    cols.push(segs);
+  }
+  rig.eqLed = { cols };
+}
+
+export const parts = [{ name: "EqLedBars", group: "eqLedGroup", build: buildEqLedBars }];
+
+export const entries = {
+  EQ_LED_BARS: {
+    category: "music",
+    summary: "Ten columns of LED segments that fill from the bottom, each with a bright peak segment that falls back slowly. With audio loaded they follow its loudness; without, they run a synthetic pattern.",
+    params: [],
+    update(rig, { t, time, energyAt }) {
+      rig.eqLedGroup.visible = true;
+      const level = (c, tm) => {
+        // one loudness for every column, so give each its own movement on top
+        const sway = 0.55 + 0.45 * Math.abs(Math.sin(tm * (2.1 + c * 0.37) + c * 1.9));
+        return energyAt
+          ? Math.min(1, energyAt(tm - Math.abs(c - (COLS - 1) / 2) * 0.03) * 1.15 * sway)
+          : Math.abs(Math.sin(tm * (2.6 + c * 0.41) + c * 0.9)) * sway;
+      };
+      rig.eqLed.cols.forEach((segs, c) => {
+        const now = level(c, energyAt ? time : t);
+        const lit = Math.round(now * ROWS);
+        // peak: the highest recent level, dropping a little for each older sample
+        let peak = now;
+        for (let k = 1; k <= 8; k++) peak = Math.max(peak, level(c, (energyAt ? time : t) - k * 0.07) - k * 0.07);
+        const peakRow = Math.min(ROWS - 1, Math.round(peak * ROWS));
+        segs.forEach((m, r) => {
+          m.material = r < lit || r === peakRow ? rig.glowMat : rig.obsidianMat;
+        });
+      });
+    },
+  },
+};

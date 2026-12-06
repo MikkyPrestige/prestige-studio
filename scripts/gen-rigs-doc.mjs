@@ -14,6 +14,7 @@ const outPath = resolve(root, "rigs_and_shapes_reference.md");
 const entries = Object.entries(ACTION_REGISTRY);
 const motion = entries.filter(([, e]) => e.category === "motion");
 const lukso = entries.filter(([, e]) => e.category === "lukso");
+const music = entries.filter(([, e]) => e.category === "music");
 
 const range = (key) => {
   const l = PARAM_LIMITS[key];
@@ -40,7 +41,7 @@ const doc = `# ZERO PRESTIGE STUDIO: Rigs & Shapes Reference
 
 > Generated from \`ACTION_REGISTRY\` in \`src/studio/rigs/registry.js\` by \`npm run docs:rigs\`. Do not edit by hand.
 
-All **${entries.length} action rigs** (${motion.length} motion, ${lukso.length} LUKSO / Universal Profile) accepted in a cue sheet.
+All **${entries.length} action rigs** (${motion.length} motion, ${lukso.length} LUKSO / Universal Profile, ${music.length} music) accepted in a cue sheet.
 
 ---
 
@@ -85,7 +86,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The ${lukso.length} LUKSO / Universal Profile rigs draw text badges. The ${motion.length} motion rigs have no text, so \`label\` and \`labels\` do nothing there.
+The ${lukso.length} LUKSO / Universal Profile rigs draw text badges. The ${motion.length} motion rigs and ${music.length} music rigs have no text, so \`label\` and \`labels\` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -103,6 +104,12 @@ ${table(motion)}
 ## LUKSO & Universal Profile rigs (${lukso.length})
 
 ${table(lukso)}
+
+## Music rigs (${music.length})
+
+Built to sit under a song. With a track loaded in the voiceover slot they follow its loudness (\`react\` sets how much; \`react: 0\` uses the built-in pattern). Without audio they still move.
+
+${table(music)}
 
 ---
 

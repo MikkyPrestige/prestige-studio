@@ -1,0 +1,138 @@
+import { describe, expect, it } from "vitest";
+import * as THREE from "three";
+import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
+import { ActionRig, ACTION_REGISTRY } from "../src/studio/actions.js";
+import { validateCueSheet } from "../src/studio/validate.js";
+import { OUTPUT_HEIGHT, OUTPUT_WIDTH } from "../src/studio/stage-constants.js";
+
+const MUSIC = Object.entries(ACTION_REGISTRY).filter(([, e]) => e.category === "music").map(([id]) => id);
+
+function mount(id, t = 2.2, params = {}, audio = null, end = 4) {
+  const scene = new THREE.Scene();
+  const rig = new ActionRig(scene, new THREE.Color("#FF2975"));
+  const camera = new THREE.PerspectiveCamera(42, 9 / 16, 0.1, 100);
+  rig.applyCue({ action: id, start: 0, end, params }, t / end, t, camera, audio);
+  scene.updateMatrixWorld(true);
+  return { scene, rig, camera };
+}
+
+const state = (ctx) => {
+  const out = [];
+  ctx.scene.traverseVisible((o) => out.push(`${o.type}:${o.matrixWorld.elements.map((v) => v.toFixed(5)).join(",")}:${o.material?.uuid ?? ""}`));
+  return out.join("|");
+};
+
+function visibleLines(scene) {
+  const thin = [];
+  const fat = [];
+  scene.traverse((o) => {
+    for (let n = o; n; n = n.parent) if (!n.visible) return;
+    if (o instanceof LineSegments2) fat.push(o);
+    else if (o.isLine || o.isLineSegments) thin.push(o);
+  });
+  return { thin, fat };
+}
+
+// The size of everything on screen, in world units on the 9:16 frame at z = 0
+// (the camera sees about 3.8 wide and 6.8 tall there).
+function extent(scene) {
+  const box = new THREE.Box3();
+  const v = new THREE.Vector3();
+  scene.traverseVisible((o) => {
+    if (!o.isMesh || o instanceof LineSegments2) return;
+    const pos = o.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) box.expandByPoint(v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld));
+  });
+  return box;
+}
+
+describe("music rigs", () => {
+  it("there are six, all with the music category", () => {
+    expect(MUSIC.sort()).toEqual(
+      ["CASSETTE_REELS", "DRUM_PAD_MATRIX", "EQ_LED_BARS", "RADIAL_EQ_HALO", "SUBWOOFER_CONE", "VINYL_RECORD"].sort(),
+    );
+  });
+
+  it.each(MUSIC)("%s draws thick outlines only, sized to the output frame", (id) => {
+    const { scene } = mount(id);
+    const { thin, fat } = visibleLines(scene);
+    expect(fat.length, id).toBeGreaterThan(0);
+    expect(thin.map((o) => o.type), id).toEqual([]);
+    for (const f of fat) {
+      expect(f.material.resolution.x).toBe(OUTPUT_WIDTH);
+      expect(f.material.resolution.y).toBe(OUTPUT_HEIGHT);
+      expect(f.material.linewidth).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it.each(MUSIC)("%s fits inside the frame (about 3.6 wide) at every point of a cue", (id) => {
+    for (const t of [0.1, 1, 2, 3, 3.9]) {
+      const box = extent(mount(id, t).scene);
+      expect(box.max.x - box.min.x, `${id} width at ${t}`).toBeLessThanOrEqual(3.7);
+      expect(box.max.y - box.min.y, `${id} height at ${t}`).toBeLessThanOrEqual(6.0);
+    }
+  });
+
+  it.each(MUSIC)("%s moves over time and passes the validator with no params", (id) => {
+    expect(state(mount(id, 1))).not.toBe(state(mount(id, 1.3)));
+    const r = validateCueSheet({ title: "T", accent: "#FF2975", duration: 4, cues: [{ start: 0, end: 4, action: id, caption: "TEST." }] });
+    expect(r.errors).toEqual([]);
+  });
+
+  it.each(["VINYL_RECORD", "EQ_LED_BARS", "RADIAL_EQ_HALO", "SUBWOOFER_CONE", "DRUM_PAD_MATRIX"])(
+    "%s follows the loudness of the audio",
+    (id) => {
+      const loud = state(mount(id, 1.7, {}, { energyAt: () => 1 }));
+      const quiet = state(mount(id, 1.7, {}, { energyAt: () => 0 }));
+      expect(loud).not.toBe(quiet);
+    },
+  );
+
+  it("SUBWOOFER_CONE waves stay inside the frame width", () => {
+    for (const t of [0.1, 1, 2, 3, 3.9]) {
+      for (const w of mount("SUBWOOFER_CONE", t).rig.sub.waves) expect(w.scale.x * 2).toBeLessThanOrEqual(3.7);
+    }
+  });
+
+  it("VINYL_RECORD switches between the vinyl and disc looks", () => {
+    const a = mount("VINYL_RECORD", 2, { style: "vinyl" });
+    const b = mount("VINYL_RECORD", 2, { style: "disc" });
+    expect(a.rig.vinyl.vinyl.visible).toBe(true);
+    expect(a.rig.vinyl.arm.visible).toBe(true);
+    expect(b.rig.vinyl.disc.visible).toBe(true);
+    expect(b.rig.vinyl.vinyl.visible).toBe(false);
+    expect(b.rig.vinyl.arm.visible).toBe(false);
+  });
+
+  it("DRUM_PAD_MATRIX lights armed pads, and bpm changes the pattern timing", () => {
+    const slow = state(mount("DRUM_PAD_MATRIX", 1.9, { bpm: 60 }));
+    const fast = state(mount("DRUM_PAD_MATRIX", 1.9, { bpm: 160 }));
+    expect(slow).not.toBe(fast);
+    const { rig } = mount("DRUM_PAD_MATRIX", 0.01);
+    const armedLit = rig.drum.pads.filter((p) => p.armed && p.m.material === rig.glowMat);
+    expect(armedLit.length).toBeGreaterThan(0);
+    expect(rig.drum.pads.filter((p) => !p.armed && p.m.material === rig.glowMat)).toEqual([]);
+  });
+
+  it("EQ_LED_BARS fills more segments when it is loud", () => {
+    const count = (e) => {
+      const { rig } = mount("EQ_LED_BARS", 1.7, {}, { energyAt: () => e });
+      return rig.eqLed.cols.flat().filter((m) => m.material === rig.glowMat).length;
+    };
+    expect(count(1)).toBeGreaterThan(count(0.3));
+    expect(count(0.3)).toBeGreaterThan(count(0));
+  });
+
+  it("CASSETTE_REELS winds the tape from the left spool to the right over the cue", () => {
+    const early = mount("CASSETTE_REELS", 0.2).rig.cassette.reels;
+    const late = mount("CASSETTE_REELS", 3.8).rig.cassette.reels;
+    expect(late[0].spool.scale.x).toBeLessThan(early[0].spool.scale.x);
+    expect(late[1].spool.scale.x).toBeGreaterThan(early[1].spool.scale.x);
+  });
+
+  it("bpm is accepted by the validator on DRUM_PAD_MATRIX and flagged elsewhere", () => {
+    const sheet = (action, params) => ({ title: "T", accent: "#FF2975", duration: 4, cues: [{ start: 0, end: 4, action, caption: "TEST.", params }] });
+    expect(validateCueSheet(sheet("DRUM_PAD_MATRIX", { bpm: 120 })).warnings).toEqual([]);
+    expect(validateCueSheet(sheet("EQ_LED_BARS", { bpm: 120 })).warnings.length).toBeGreaterThan(0);
+  });
+});
