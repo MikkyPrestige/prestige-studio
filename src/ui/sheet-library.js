@@ -3,6 +3,8 @@
 
 import { btn, h, makeDialog } from "./dom.js";
 import { TEMPLATES, templateText } from "../studio/templates.js";
+import { isStarterText, loadedNote } from "../studio/loadNote.js";
+import { DEFAULT_CUE_SHEET } from "../studio/schema.js";
 import { cleanName, createLibrary, formatAgo, pickStorage, previewCues } from "../studio/library.js";
 
 const DRAFT_DELAY_MS = 400;
@@ -78,11 +80,15 @@ export function createSheetUI({ editor, bar, apply, setStatus, storage }) {
     const before = { text: editor.value, ...current };
     // Work that would be lost is kept as a "Recovered" sheet.
     // Untouched starter text (the default sheet or any template) is not work.
-    const untouched = TEMPLATES.some((t) => templateText(t.id) === before.text)
-      || lib.templates().templates.some((t) => t.text === before.text);
+    const untouched = isStarterText(before.text, [
+      JSON.stringify(DEFAULT_CUE_SHEET, null, 2),
+      ...TEMPLATES.map((t) => templateText(t.id)),
+      ...lib.templates().templates.map((t) => t.text),
+    ]);
     const unsavedWork = isDirty() || (!current.id && before.text.trim() && !untouched);
+    let kept = false; // true only if a Recovered copy was really saved
     if (unsavedWork && before.text !== text) {
-      lib.stashRecovered({ name: current.name || "Untitled", text: before.text });
+      kept = lib.stashRecovered({ name: current.name || "Untitled", text: before.text }).ok === true;
     }
     undoState = before;
     current = next;
@@ -90,7 +96,7 @@ export function createSheetUI({ editor, bar, apply, setStatus, storage }) {
     flushDraft();
     const applied = apply();
     refreshBar();
-    if (applied && message) setStatus(message);
+    if (applied && message) setStatus(typeof message === "function" ? message(kept) : message);
     return applied;
   }
 
@@ -217,7 +223,7 @@ export function createSheetUI({ editor, bar, apply, setStatus, storage }) {
       actions: [btn("Use template", () => {
         tplDialog.close();
         replaceEditor(templateText(t.id), { id: null, name: null, savedText: null },
-          `Loaded template "${t.name}". Your previous text is kept under My sheets → Recovered, and Undo replace brings it back.`);
+          (kept) => loadedNote(`Loaded template "${t.name}".`, kept));
       }, "primary small")],
     }));
   }
@@ -251,7 +257,7 @@ export function createSheetUI({ editor, bar, apply, setStatus, storage }) {
             tplDialog.close();
             // A new sheet that starts from the template: saving it does not change the template.
             replaceEditor(t.text, { id: null, name: null, savedText: null },
-              `Loaded your template "${t.name}". Your previous text is kept under My sheets → Recovered, and Undo replace brings it back.`);
+              (kept) => loadedNote(`Loaded your template "${t.name}".`, kept));
           }, "primary small"),
           btn("Remove", () => { lib.setTemplate(t.id, false); renderYourTemplates(); }, "secondary small",
             { title: "Take it off this list. The sheet stays in My sheets." }),

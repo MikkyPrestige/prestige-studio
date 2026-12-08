@@ -1,0 +1,103 @@
+// What can be set on a cue, per rig, described as data so the edit panel can
+// build its fields from it. No DOM.
+//
+// The list of settings comes from the registry (`entry.keys`, the shared
+// params and the LUKSO badge labels) and the ranges from the same constants the
+// validator and the rigs use, so a rig that is added later shows up with the
+// right fields. Two tests keep this honest: every key a rig reads has a field
+// here, and the badge defaults below match what the rigs really draw.
+
+import { ACTION_REGISTRY } from "./actions.js";
+import { PARAM_LIMITS } from "./rigs/limits.js";
+import { MONOLITH_MAX_COUNT, MONOLITH_SHAPES, NODE_SHAPES } from "./rigs/shapes.js";
+import { BPM_RANGE, VINYL_STYLES } from "./validate.js";
+
+export const MAX_BADGE_TEXT = 40;
+export const DEFAULT_BPM = 96;
+export const DEFAULT_COUNT = 3;
+
+// What each LUKSO rig's badges say when no label is given. `label` is the main
+// badge, `labels` the others in the order the rig takes them. Text is
+// upper-cased by the rig. tests/paramSpecs.test.js builds every rig and compares.
+export const BADGE_DEFAULTS = {
+  LUKSO_NETWORK: { label: "LUKSO NETWORK", labels: ["LYX NATIVE", "LSP STANDARDS", "CREATIVE ECONOMY"] },
+  UP_PROFILE_HUB: { label: "UNIVERSAL PROFILE", labels: ["LSP3 METADATA", "LSP7 / LSP8 ASSETS", "SOCIAL GRAPH"] },
+  SOCIAL_GRAPH_LINK: { label: "LSP26 SOCIAL GRAPH", labels: [] },
+  SEED_VS_UP_COMPARE: { label: "SMART ACCOUNT", labels: ["FRAGMENTED EOAS"] },
+  RELAY_GASLESS: { label: "RELAYER SERVICE", labels: ["USER (0 LYX GAS)", "EXECUTED ON LUKSO"] },
+  MULTICALL_BATCH: { label: "1-CLICK MULTICALL", labels: ["1. APPROVE", "2. SWAP", "3. STAKE"] },
+  KEY_MANAGER_GATE: { label: "LSP6 KEY MANAGER", labels: ["CONTROLLER KEY", "UNIVERSAL PROFILE"] },
+  PERMISSION_MATRIX: {
+    label: "LSP6 PERMISSIONS",
+    labels: ["SIGN MESSAGES", "SET DATA KEYS", "CALL CONTRACTS", "TRANSFER VALUE"],
+    note: "Each of these gets \": ON\" or \": LOCKED\" added after it automatically.",
+  },
+  LSP9_VAULT_SPLIT: { label: "MAIN IDENTITY", labels: ["LSP9 VAULT"] },
+  ASSET_RECEIVE_FLOW: { label: "LSP1 UNIVERSAL RECEIVER", labels: ["LSP7 / LSP8 ASSET"] },
+  ONCHAIN_REGISTRY: { label: "LSP3: PROFILE DATA", labels: ["LSP4: TOKEN METADATA", "LSP12: ISSUED ASSETS", "ERC725Y: STORAGE"] },
+};
+
+// Plain-language names for the settings every rig takes.
+const SHARED = [
+  { key: "speed", label: "Speed", hint: "1 is normal", step: 0.1 },
+  { key: "scale", label: "Size", hint: "1 is normal", step: 0.05 },
+  { key: "intensity", label: "Intensity", hint: "How strong the glow and motion are", step: 0.05 },
+  { key: "react", label: "Audio reaction", hint: "How much it follows a loaded song or voiceover. 0 is not at all", step: 0.05 },
+  { key: "transition", label: "Camera ease (s)", hint: "Seconds the camera takes to move into this cue. 0 is a hard cut", step: 0.1 },
+];
+
+// The settings only some rigs read.
+const OWN = {
+  shape: (action) => ({
+    kind: "choice",
+    key: "shape",
+    label: "Shape",
+    choices: action === "MONOLITH_RISE" ? MONOLITH_SHAPES : NODE_SHAPES,
+  }),
+  style: () => ({ kind: "choice", key: "style", label: "Style", choices: VINYL_STYLES }),
+  count: () => ({ kind: "int", key: "count", label: "How many", min: 1, max: MONOLITH_MAX_COUNT, step: 1, default: DEFAULT_COUNT }),
+  bpm: () => ({ kind: "int", key: "bpm", label: "Tempo (BPM)", min: BPM_RANGE[0], max: BPM_RANGE[1], step: 1, default: DEFAULT_BPM }),
+};
+
+/**
+ * The fields for one rig, in the order the panel shows them: badge text (LUKSO
+ * rigs), the rig's own settings, then the shared ones. Null for an unknown rig.
+ *
+ * Field kinds:
+ *   number  key, label, hint, min, max, step, default
+ *   int     the same, whole numbers
+ *   choice  key, label, choices (the first is the default)
+ *   text    key "label": the main badge; default is what it says now
+ *   texts   key "labels": one entry per other badge, `slots` of { default }
+ */
+export function paramSpecs(action) {
+  if (typeof action !== "string" || !Object.hasOwn(ACTION_REGISTRY, action)) return null;
+  const entry = ACTION_REGISTRY[action];
+  const fields = [];
+
+  const badges = BADGE_DEFAULTS[action];
+  if (entry.category === "lukso" && badges) {
+    fields.push({ kind: "text", key: "label", label: "Main badge", default: badges.label, max: MAX_BADGE_TEXT });
+    if (badges.labels.length > 0) {
+      fields.push({
+        kind: "texts",
+        key: "labels",
+        label: "Other badges",
+        slots: badges.labels.map((d) => ({ default: d })),
+        note: badges.note || null,
+        max: MAX_BADGE_TEXT,
+      });
+    }
+  }
+
+  for (const key of entry.keys || []) {
+    const make = OWN[key];
+    if (make) fields.push(make(action));
+  }
+
+  for (const s of SHARED) {
+    const L = PARAM_LIMITS[s.key];
+    fields.push({ kind: "number", key: s.key, label: s.label, hint: s.hint, min: L.min, max: L.max, step: s.step, default: L.default });
+  }
+  return { action, fields };
+}

@@ -36,8 +36,8 @@ const CUE_KEYS = ["start", "end", "action", "caption", "wordStarts", "params"];
 const SHARED_PARAM_KEYS = Object.keys(PARAM_LIMITS);
 const LABEL_KEYS = ["label", "labels"];
 const OTHER_RIG_KEYS = ["shape", "count", "style", "bpm"];
-const VINYL_STYLES = ["vinyl", "disc"]; // VINYL_RECORD params.style
-const BPM_RANGE = [40, 200]; // DRUM_PAD_MATRIX params.bpm
+export const VINYL_STYLES = ["vinyl", "disc"]; // VINYL_RECORD params.style
+export const BPM_RANGE = [40, 200]; // DRUM_PAD_MATRIX params.bpm
 // Every param key the renderer reads. A test scans src/studio/rigs/, stage.js and
 // timeline.js so this list can't fall behind the code.
 export const ALL_KNOWN_PARAM_KEYS = [

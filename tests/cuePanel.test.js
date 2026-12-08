@@ -11,6 +11,7 @@ class FakeEl {
   getAttribute(k) { return this.attrs[k] ?? null; }
   addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
   append(...kids) { this.children.push(...kids); }
+  replaceChildren(...kids) { this.children = kids; }
   fire(type) { for (const fn of this.listeners[type] || []) fn({ target: this }); }
 }
 const walk = (el, out = []) => { out.push(el); for (const c of el.children) if (c instanceof FakeEl) walk(c, out); return out; };
@@ -45,16 +46,17 @@ describe("cue panel", () => {
     globalThis.document = realDoc;
   });
 
-  function setup({ sheet = baseSheet(), onSheet = () => true, onCue = () => true } = {}) {
+  function setup({ sheet = baseSheet(), onSheet = () => true, onCue = () => true, onParam = () => true } = {}) {
     const container = new FakeEl("div");
     const state = { sheet };
-    const calls = { sheet: [], cue: [] };
+    const calls = { sheet: [], cue: [], param: [] };
     const panel = createCuePanel({
       container,
       actions: ACTIONS,
       getState: () => state,
       onSheet: (f, v) => { calls.sheet.push([f, v]); return onSheet(f, v); },
       onCue: (i, f, v) => { calls.cue.push([i, f, v]); return onCue(i, f, v); },
+      onParam: (i, k, v) => { calls.param.push([i, k, v]); return onParam(i, k, v); },
     });
     panel.refresh();
     return { panel, container, state, calls, e: panel.els };
@@ -250,6 +252,154 @@ describe("cue panel", () => {
       expect(e.noteEl.hidden).toBe(false);
       panel.setActive(1);
       expect(e.noteEl.hidden).toBe(true);
+    });
+  });
+
+  describe("settings", () => {
+    const find = (root, label) => walk(root).find((n) => n.attrs?.["aria-label"] === label);
+    const withParams = (action, params, extra = {}) => ({ ...baseSheet(), ...extra, cues: [{ start: 0, end: 4, action, caption: "", params }] });
+    const open = (action, params = {}, extra = {}, opts = {}) => {
+      const r = setup({ sheet: withParams(action, params, extra), ...opts });
+      r.panel.setActive(0);
+      return r;
+    };
+
+    it("a LUKSO rig gets badge rows and the five shared sliders", () => {
+      const { e } = open("LUKSO_NETWORK");
+      expect(e.settingsBody.children).toHaveLength(2 + 5);
+      expect(find(e.settingsBody, "Main badge").attrs.placeholder).toBe("LUKSO NETWORK");
+      expect([1, 2, 3].map((i) => find(e.settingsBody, `Other badge ${i}`).attrs.placeholder)).toEqual(["LYX NATIVE", "LSP STANDARDS", "CREATIVE ECONOMY"]);
+      expect(find(e.settingsBody, "Other badge 4")).toBeUndefined();
+      expect(["Speed", "Size", "Intensity", "Audio reaction", "Camera ease (s)"].every((l) => find(e.settingsBody, l))).toBe(true);
+    });
+    it("a plain motion rig gets only the shared sliders", () => {
+      const { e } = open("PORTAL_TUNNEL");
+      expect(e.settingsBody.children).toHaveLength(5);
+    });
+    it("the settings are closed to start with", () => {
+      const { e } = open("PORTAL_TUNNEL");
+      expect(e.settings.attrs.open).toBeUndefined();
+    });
+    it("shows what the cue has set, and the default for the rest", () => {
+      const { e } = open("LUKSO_NETWORK", { speed: 2, label: "MY BADGE", labels: ["A", "", "C"] });
+      const speed = find(e.settingsBody, "Speed");
+      expect(speed.value).toBe("2");
+      const out = walk(e.settingsBody).filter((n) => n.tag === "output");
+      expect(out[0].textContent).toBe("2");
+      expect(out[1].textContent).toBe("1 (default)"); // size
+      expect(find(e.settingsBody, "Main badge").value).toBe("MY BADGE");
+      expect([1, 2, 3].map((i) => find(e.settingsBody, `Other badge ${i}`).value)).toEqual(["A", "", "C"]);
+    });
+    it("Reset shows only for a setting the cue has set", () => {
+      const { e } = open("PORTAL_TUNNEL", { speed: 2 });
+      const resets = walk(e.settingsBody).filter((n) => n.tag === "button");
+      expect(resets.map((b) => b.hidden)).toEqual([false, true, true, true, true]);
+    });
+    it("counts the settings that are set in the summary", () => {
+      expect(open("LUKSO_NETWORK").e.settingsSummary.textContent).toBe("Settings");
+      expect(open("LUKSO_NETWORK", { speed: 2, label: "X", labels: ["A"] }).e.settingsSummary.textContent).toBe("Settings · 3 changed");
+      expect(open("LUKSO_NETWORK", { label: "  ", labels: ["", ""] }).e.settingsSummary.textContent).toBe("Settings");
+    });
+    it("the sheet's own camera ease is the default shown for the cue", () => {
+      const { e } = open("PORTAL_TUNNEL", {}, { transition: 1.5 });
+      const out = walk(e.settingsBody).filter((n) => n.tag === "output");
+      expect(out[4].textContent).toBe("1.5 (default)");
+      expect(find(e.settingsBody, "Camera ease (s)").value).toBe("1.5");
+    });
+    it("dragging a slider only updates its number; letting go sends the value", () => {
+      const { e, calls } = open("PORTAL_TUNNEL");
+      const speed = find(e.settingsBody, "Speed");
+      speed.value = "3.5";
+      speed.fire("input");
+      expect(calls.param).toEqual([]);
+      expect(walk(e.settingsBody).filter((n) => n.tag === "output")[0].textContent).toBe("3.5");
+      speed.fire("change");
+      expect(calls.param).toEqual([[0, "speed", 3.5]]);
+    });
+    it("Reset sends null for that setting", () => {
+      const { e, calls } = open("PORTAL_TUNNEL", { scale: 2 });
+      walk(e.settingsBody).filter((n) => n.tag === "button")[1].fire("click");
+      expect(calls.param).toEqual([[0, "scale", null]]);
+    });
+    it("a choice sends its value, and Default sends null", () => {
+      const { e, calls } = open("MONOLITH_RISE", { shape: "blade" });
+      const shape = find(e.settingsBody, "Shape");
+      expect(shape.value).toBe("blade");
+      shape.value = "pillar";
+      shape.fire("change");
+      shape.value = "";
+      shape.fire("change");
+      expect(calls.param).toEqual([[0, "shape", "pillar"], [0, "shape", null]]);
+      expect(shape.children.map((o) => o.textContent)).toEqual(["Default (slab)", "slab", "pillar", "hexagon", "blade"]);
+    });
+    it("a choice with a value the rig does not know shows Default", () => {
+      expect(find(open("MONOLITH_RISE", { shape: "sphere" }).e.settingsBody, "Shape").value).toBe("");
+    });
+    it("count and bpm are sliders with the rig's ranges", () => {
+      const m = find(open("MONOLITH_RISE").e.settingsBody, "How many");
+      expect(m.attrs).toMatchObject({ type: "range", min: "1", max: "5", step: "1" });
+      const d = find(open("DRUM_PAD_MATRIX").e.settingsBody, "Tempo (BPM)");
+      expect(d.attrs).toMatchObject({ min: "40", max: "200" });
+      expect(d.value).toBe("96");
+    });
+    it("the main badge sends what was typed", () => {
+      const { e, calls } = open("LUKSO_NETWORK");
+      const badge = find(e.settingsBody, "Main badge");
+      badge.value = "Hello";
+      badge.fire("change");
+      expect(calls.param).toEqual([[0, "label", "Hello"]]);
+    });
+    it("editing one other badge sends all of them, in order", () => {
+      const { e, calls } = open("LUKSO_NETWORK", { labels: ["A", "B"] });
+      const third = find(e.settingsBody, "Other badge 3");
+      third.value = "C";
+      third.fire("change");
+      expect(calls.param).toEqual([[0, "labels", ["A", "B", "C"]]]);
+    });
+    it("the permission matrix shows its note about ON and LOCKED", () => {
+      const { e } = open("PERMISSION_MATRIX");
+      const hints = walk(e.settingsBody).filter((n) => n.className === "setting-hint").map((n) => n.textContent);
+      expect(hints.some((t) => /ON/.test(t) && /LOCKED/.test(t))).toBe(true);
+    });
+    it("the rows are kept for the same rig, so focus is not lost, and rebuilt for another", () => {
+      const { panel, state, e } = open("PORTAL_TUNNEL");
+      const before = [...e.settingsBody.children];
+      state.sheet = withParams("PORTAL_TUNNEL", { speed: 3 });
+      panel.refresh();
+      expect(e.settingsBody.children).toEqual(before);
+      expect(find(e.settingsBody, "Speed").value).toBe("3");
+      state.sheet = withParams("MONOLITH_RISE", {});
+      panel.refresh();
+      expect(e.settingsBody.children).not.toEqual(before);
+      expect(e.settingsBody.children).toHaveLength(2 + 5);
+    });
+    it("a refused setting puts the slider back and shows why", () => {
+      const { e } = open("PORTAL_TUNNEL", { speed: 2 }, {}, { onParam: () => "Speed must be between 0.1 and 5." });
+      const speed = find(e.settingsBody, "Speed");
+      speed.value = "4";
+      speed.fire("change");
+      expect(e.noteEl.textContent).toBe("Speed must be between 0.1 and 5.");
+      expect(speed.value).toBe("2");
+    });
+    it("an other-badge box being typed in keeps its text, while the others follow the sheet", () => {
+      const { panel, state, e } = open("LUKSO_NETWORK", { labels: ["A", "B"] });
+      const second = find(e.settingsBody, "Other badge 2");
+      doc.activeElement = second;
+      second.value = "half typed";
+      state.sheet = withParams("LUKSO_NETWORK", { labels: ["X", "Y", "Z"] });
+      panel.refresh();
+      expect(second.value).toBe("half typed");
+      expect(find(e.settingsBody, "Other badge 1").value).toBe("X");
+      expect(find(e.settingsBody, "Other badge 3").value).toBe("Z");
+    });
+    it("a badge box being typed in keeps its text", () => {
+      const { panel, state, e } = open("LUKSO_NETWORK");
+      const badge = find(e.settingsBody, "Main badge");
+      doc.activeElement = badge;
+      badge.value = "half typed";
+      state.sheet = withParams("LUKSO_NETWORK", { label: "FROM SHEET" });
+      panel.refresh();
+      expect(badge.value).toBe("half typed");
     });
   });
 });

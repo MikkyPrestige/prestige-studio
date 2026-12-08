@@ -10,6 +10,7 @@ import { ACTION_REGISTRY } from "./actions.js";
 import { PARAM_LIMITS } from "./rigs/limits.js";
 import { CAPTION_STYLES, captionText, captionWords, readWordStarts } from "./captions.js";
 import { inSync, insertKey } from "./cueOps.js";
+import { MAX_BADGE_TEXT, paramSpecs } from "./paramSpecs.js";
 import { formatProblem, validateCueSheet } from "./validate.js";
 
 export const MAX_TITLE = 80;
@@ -160,4 +161,61 @@ export function applyCueField(text, snapshot, index, field, value) {
     return { error: "That field cannot be changed here." };
   }
   return finish(parsed, text, message);
+}
+
+const tidy = (v) => v.trim().replace(/\s+/g, " ");
+
+/**
+ * Sets one setting of one cue (a key of its `params`), or puts it back to the
+ * default when `value` is null. Which keys a cue accepts, and their ranges and
+ * choices, come from paramSpecs. Out-of-range values are refused, not clamped.
+ * An empty text, or a list of badge texts that are all empty, removes the key.
+ * @param {object[]} snapshot  the cues the screen is showing
+ */
+export function applyCueParam(text, snapshot, index, key, value) {
+  const parsed = parse(text);
+  if (!parsed) return { error: NOT_JSON };
+  if (!inSync(parsed, snapshot)) return { error: OUT_OF_SYNC };
+  const cue = parsed.cues[index];
+  if (!Number.isInteger(index) || !cue) return { error: OUT_OF_SYNC };
+  const field = paramSpecs(cue.action)?.fields.find((f) => f.key === key);
+  if (!field) return { error: `${cue.action} does not use "${key}".` };
+  const n = index + 1;
+
+  let next; // undefined means "take the key out"
+  let shown = "";
+  if (value !== null && value !== undefined) {
+    if (field.kind === "number" || field.kind === "int") {
+      const num = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+      if (typeof num !== "number" || !Number.isFinite(num)) return { error: `${field.label} must be a number.` };
+      if (num < field.min || num > field.max) return { error: `${field.label} must be between ${field.min} and ${field.max}.` };
+      if (field.kind === "int" && !Number.isInteger(num)) return { error: `${field.label} must be a whole number.` };
+      next = field.kind === "int" ? num : Math.round(num * 100) / 100;
+      shown = String(next);
+    } else if (field.kind === "choice") {
+      if (!field.choices.includes(value)) return { error: `${field.label} must be one of: ${field.choices.join(", ")}.` };
+      next = value;
+      shown = value;
+    } else if (field.kind === "text") {
+      if (typeof value !== "string") return { error: `${field.label} must be text.` };
+      const t = tidy(value);
+      if (t.length > MAX_BADGE_TEXT) return { error: `${field.label} can be at most ${MAX_BADGE_TEXT} characters.` };
+      if (t !== "") { next = t; shown = `"${t}"`; }
+    } else if (field.kind === "texts") {
+      if (!Array.isArray(value) || value.some((v) => typeof v !== "string")) return { error: `${field.label} must be a list of text.` };
+      if (value.length > field.slots.length) return { error: `This rig has only ${field.slots.length} other badge${field.slots.length === 1 ? "" : "s"}.` };
+      const list = value.map(tidy);
+      if (list.some((t) => t.length > MAX_BADGE_TEXT)) return { error: `A badge can be at most ${MAX_BADGE_TEXT} characters.` };
+      while (list.length && list[list.length - 1] === "") list.pop(); // trailing blanks mean "default"
+      if (list.length) { next = list; shown = list.map((t) => (t ? `"${t}"` : "default")).join(", "); }
+    }
+  }
+
+  if (next === undefined) {
+    if (isObject(cue.params)) delete cue.params[key];
+    return finish(parsed, text, `Cue ${n}: ${field.label} is back to its default.`);
+  }
+  if (!isObject(cue.params)) cue.params = {};
+  cue.params[key] = next;
+  return finish(parsed, text, `Cue ${n}: ${field.label} set to ${shown}.`);
 }

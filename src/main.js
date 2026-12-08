@@ -11,9 +11,10 @@ import { createCueStrip } from "./ui/cue-strip.js";
 import { applyEdits } from "./studio/cueDrag.js";
 import { applyCueOp } from "./studio/cueOps.js";
 import { ACTION_REGISTRY } from "./studio/actions.js";
+import { readyNote } from "./studio/loadNote.js";
 import { createCueTools } from "./ui/cue-tools.js";
 import { createCuePanel } from "./ui/cue-panel.js";
-import { applyCueField, applySheetField } from "./studio/sheetEdit.js";
+import { applyCueField, applyCueParam, applySheetField } from "./studio/sheetEdit.js";
 import { paintCaption } from "./ui/caption-dom.js";
 import { createVoiceoverTiming } from "./ui/voiceover-timing.js";
 import { btn } from "./ui/dom.js";
@@ -82,6 +83,9 @@ function setStatus(message, isError = false) {
   statusBarEl.textContent = message;
   statusBarEl.classList.toggle("error", isError);
 }
+
+// Anything that reports later replaces this.
+setStatus(readyNote(Object.keys(ACTION_REGISTRY).length));
 
 function getActiveCue(t) {
   return timeline.cueAt(t);
@@ -246,6 +250,7 @@ cuePanel = createCuePanel({
   getState: () => ({ sheet: cueSheet }),
   onSheet: (field, value) => commitEdit(applySheetField(cueEditorEl.value, field, value)),
   onCue: (index, field, value) => commitEdit(applyCueField(cueEditorEl.value, cueSheet.cues, index, field, value)),
+  onParam: (index, key, value) => commitEdit(applyCueParam(cueEditorEl.value, cueSheet.cues, index, key, value)),
 });
 cuePanel.refresh();
 cuePanel.setActive(cueSheet.cues.indexOf(getActiveCue(currentTime)));

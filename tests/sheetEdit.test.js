@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DURATION_RANGE, MAX_CAPTION, MAX_TITLE, applyCueField, applySheetField, normalizeHex } from "../src/studio/sheetEdit.js";
+import { DURATION_RANGE, MAX_CAPTION, MAX_TITLE, applyCueField, applyCueParam, applySheetField, normalizeHex } from "../src/studio/sheetEdit.js";
 import { validateCueSheet } from "../src/studio/validate.js";
 
 const sheet = (extra = {}, cues) => ({
@@ -226,5 +226,164 @@ describe("applyCueField: safety", () => {
   it("what it writes always validates", () => {
     expect(validateCueSheet(cueRun(sheet(), 1, "action", "PORTAL_TUNNEL").text).ok).toBe(true);
     expect(validateCueSheet(cueRun(sheet(), 1, "caption", "x").text).ok).toBe(true);
+  });
+});
+
+// ---- applyCueParam ----
+const pSheet = () => ({
+  title: "T",
+  accent: "#FF2975",
+  duration: 20,
+  cues: [
+    { start: 0, end: 4, action: "LUKSO_NETWORK", caption: "ONE", params: { speed: 2, labels: ["A", "B"] } },
+    { start: 4, end: 8, action: "PORTAL_TUNNEL" },
+    { start: 8, end: 12, action: "DRUM_PAD_MATRIX", params: { bpm: 120 } },
+    { start: 12, end: 16, action: "MONOLITH_RISE" },
+    { start: 16, end: 20, action: "VINYL_RECORD", params: {} },
+  ],
+});
+const prun = (i, key, value, o = pSheet()) => applyCueParam(text(o), snap(o), i, key, value);
+
+describe("applyCueParam: numbers", () => {
+  it("sets a shared setting, rounded to 10 ms", () => {
+    const r = prun(1, "speed", 1.2345);
+    expect(read(r).cues[1].params).toEqual({ speed: 1.23 });
+    expect(r.message).toBe("Cue 2: Speed set to 1.23.");
+  });
+  it("creates params on a cue that had none, and keeps the other settings on one that had", () => {
+    expect(read(prun(1, "scale", 1.5)).cues[1].params).toEqual({ scale: 1.5 });
+    expect(read(prun(0, "intensity", 2)).cues[0].params).toEqual({ speed: 2, labels: ["A", "B"], intensity: 2 });
+  });
+  it("accepts a number typed as text", () => {
+    expect(read(prun(1, "react", "0.5")).cues[1].params.react).toBe(0.5);
+  });
+  it("refuses a value outside the range and says the range", () => {
+    expect(prun(1, "speed", 0.05).error).toMatch(/Speed must be between 0\.1 and 5/);
+    expect(prun(1, "speed", 6).error).toMatch(/between 0\.1 and 5/);
+    expect(prun(1, "react", -1).error).toMatch(/between 0 and 3/);
+  });
+  it("accepts the ends of the range, and react 0", () => {
+    expect(read(prun(1, "react", 0)).cues[1].params.react).toBe(0);
+    expect(read(prun(1, "speed", 5)).cues[1].params.speed).toBe(5);
+    expect(read(prun(1, "speed", 0.1)).cues[1].params.speed).toBe(0.1);
+  });
+  it("refuses text and blanks that are not numbers", () => {
+    expect(prun(1, "speed", "fast").error).toMatch(/must be a number/);
+    expect(prun(1, "speed", "").error).toMatch(/must be a number/);
+    expect(prun(1, "speed", NaN).error).toMatch(/must be a number/);
+    expect(prun(1, "speed", true).error).toMatch(/must be a number/);
+  });
+  it("a value equal to the default is still written (the sheet may set a different default)", () => {
+    expect(read(prun(1, "transition", 0.5)).cues[1].params.transition).toBe(0.5);
+  });
+});
+
+describe("applyCueParam: whole numbers and choices", () => {
+  it("sets bpm within 40 to 200 and refuses outside or fractions", () => {
+    expect(read(prun(2, "bpm", 140)).cues[2].params.bpm).toBe(140);
+    expect(prun(2, "bpm", 39).error).toMatch(/between 40 and 200/);
+    expect(prun(2, "bpm", 201).error).toMatch(/between 40 and 200/);
+    expect(prun(2, "bpm", 100.5).error).toMatch(/whole number/);
+  });
+  it("count is 1 to 5 on the monolith", () => {
+    expect(read(prun(3, "count", 5)).cues[3].params.count).toBe(5);
+    expect(prun(3, "count", 6).error).toMatch(/between 1 and 5/);
+    expect(prun(3, "count", 0).error).toMatch(/between 1 and 5/);
+  });
+  it("shape must be one this rig knows", () => {
+    expect(read(prun(3, "shape", "blade")).cues[3].params.shape).toBe("blade");
+    expect(prun(3, "shape", "sphere").error).toMatch(/must be one of: slab, pillar, hexagon, blade/);
+  });
+  it("style is vinyl or disc", () => {
+    expect(read(prun(4, "style", "disc")).cues[4].params).toEqual({ style: "disc" });
+    expect(prun(4, "style", "cd").error).toMatch(/vinyl, disc/);
+  });
+});
+
+describe("applyCueParam: badge text", () => {
+  it("sets the main badge, tidied", () => {
+    const r = prun(0, "label", "  My   badge ");
+    expect(read(r).cues[0].params.label).toBe("My badge");
+    expect(r.message).toBe('Cue 1: Main badge set to "My badge".');
+  });
+  it("an empty main badge removes it", () => {
+    const o = pSheet();
+    o.cues[0].params.label = "X";
+    expect(read(prun(0, "label", "   ", o)).cues[0].params).not.toHaveProperty("label");
+  });
+  it("sets the other badges in order, keeping a blank in the middle as the default", () => {
+    const r = prun(0, "labels", ["ONE", "", "THREE"]);
+    expect(read(r).cues[0].params.labels).toEqual(["ONE", "", "THREE"]);
+    expect(r.message).toBe('Cue 1: Other badges set to "ONE", default, "THREE".');
+  });
+  it("drops blanks at the end, and removes the key when nothing is left", () => {
+    expect(read(prun(0, "labels", ["ONE", "", ""])).cues[0].params.labels).toEqual(["ONE"]);
+    expect(read(prun(0, "labels", ["", "  "])).cues[0].params).not.toHaveProperty("labels");
+  });
+  it("refuses more badges than the rig has, text that is too long, and the wrong types", () => {
+    expect(prun(0, "labels", ["a", "b", "c", "d"]).error).toMatch(/only 3 other badges/);
+    expect(prun(0, "label", "x".repeat(41)).error).toMatch(/at most 40/);
+    expect(prun(0, "labels", ["x".repeat(41)]).error).toMatch(/at most 40/);
+    expect(prun(0, "labels", "A").error).toMatch(/list of text/);
+    expect(prun(0, "labels", [1]).error).toMatch(/list of text/);
+    expect(prun(0, "label", 5).error).toMatch(/must be text/);
+  });
+  it("a rig with no other badges refuses 'labels', and a non-LUKSO rig refuses both", () => {
+    const o = pSheet();
+    o.cues[1] = { start: 4, end: 8, action: "SOCIAL_GRAPH_LINK" };
+    expect(prun(1, "labels", ["A"], o).error).toMatch(/does not use "labels"/);
+    expect(read(prun(1, "label", "A", o)).cues[1].params.label).toBe("A");
+    expect(prun(2, "label", "A").error).toMatch(/does not use "label"/);
+  });
+});
+
+describe("applyCueParam: back to default", () => {
+  it("null takes the key out and leaves the rest", () => {
+    const r = prun(0, "speed", null);
+    expect(read(r).cues[0].params).toEqual({ labels: ["A", "B"] });
+    expect(r.message).toBe("Cue 1: Speed is back to its default.");
+  });
+  it("on a cue with no params it is unchanged and does not create an empty params object", () => {
+    const r = prun(1, "speed", null);
+    expect(r.unchanged).toBe(true);
+    expect(read(r).cues[1]).not.toHaveProperty("params");
+  });
+  it("on a cue that never had that key it is unchanged", () => {
+    expect(prun(0, "intensity", null).unchanged).toBe(true);
+  });
+  it("undefined works like null", () => {
+    expect(read(prun(0, "speed", undefined)).cues[0].params).not.toHaveProperty("speed");
+  });
+});
+
+describe("applyCueParam: safety", () => {
+  it("refuses a key the rig does not use, and unknown keys", () => {
+    expect(prun(1, "bpm", 100).error).toMatch(/PORTAL_TUNNEL does not use "bpm"/);
+    expect(prun(0, "nope", 1).error).toMatch(/does not use "nope"/);
+    expect(prun(0, "constructor", 1).error).toMatch(/does not use/);
+  });
+  it("refuses when the editor no longer matches the timeline, a bad index, or invalid JSON", () => {
+    const o = pSheet();
+    const stale = snap(o);
+    const changed = { ...o, cues: o.cues.slice(0, 4) };
+    expect(applyCueParam(text(changed), stale, 0, "speed", 1).error).toMatch(/no longer matches/);
+    expect(prun(9, "speed", 1).error).toBeTruthy();
+    expect(prun(-1, "speed", 1).error).toBeTruthy();
+    expect(applyCueParam("{nope", [], 0, "speed", 1).error).toMatch(/not valid JSON/);
+  });
+  it("changes nothing else about the cue or sheet", () => {
+    const o = pSheet();
+    const out = read(prun(0, "speed", 3, o));
+    expect(out.cues[0]).toEqual({ ...o.cues[0], params: { ...o.cues[0].params, speed: 3 } });
+    expect(out.cues.slice(1)).toEqual(o.cues.slice(1));
+    expect(out.title).toBe("T");
+  });
+  it("what it writes validates with no new warnings about that setting", () => {
+    for (const [i, k, v] of [[0, "speed", 2.5], [2, "bpm", 90], [3, "count", 2], [3, "shape", "pillar"], [4, "style", "disc"], [0, "labels", ["A", "", "C"]]]) {
+      const r = prun(i, k, v);
+      const check = validateCueSheet(r.text);
+      expect(check.ok).toBe(true);
+      expect(check.warnings.filter((w) => w.field === `params.${k}`)).toEqual([]);
+    }
   });
 });

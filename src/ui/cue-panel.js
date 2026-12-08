@@ -5,10 +5,11 @@
 // whatever the sheet says afterwards. Text from people or the registry is set
 // with textContent or value.
 
-import { h } from "./dom.js";
+import { btn, h } from "./dom.js";
 import { createInlineNote } from "./inline-note.js";
 import { BRAND_PALETTE } from "../studio/schema.js";
 import { DURATION_RANGE, MAX_CAPTION, MAX_TITLE } from "../studio/sheetEdit.js";
+import { paramSpecs } from "../studio/paramSpecs.js";
 
 const SWATCHES = [
   { hex: BRAND_PALETTE.pink, name: "Pink", hint: "LUKSO" },
@@ -23,6 +24,7 @@ const STYLES = [
 
 const sameHex = (a, b) => typeof a === "string" && typeof b === "string" && a.toLowerCase() === b.toLowerCase();
 const num = (n) => String(Math.round(n * 100) / 100);
+const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
 /**
  * @param {object} o
@@ -32,8 +34,9 @@ const num = (n) => String(Math.round(n * 100) / 100);
  *   the sheet on the stage
  * @param {(field: string, value: any) => true | string} o.onSheet  true if written, otherwise the reason
  * @param {(index: number, field: string, value: any) => true | string} o.onCue
+ * @param {(index: number, key: string, value: any) => true | string} o.onParam  one setting of the cue's params; null puts it back to the default
  */
-export function createCuePanel({ container, actions, getState, onSheet, onCue }) {
+export function createCuePanel({ container, actions, getState, onSheet, onCue, onParam }) {
   let active = -1; // index of the cue at the playhead, -1 for none
 
   // ---- sheet group ----
@@ -86,7 +89,102 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue })
   const caption = h("textarea", { class: "name-input", rows: "2", maxlength: String(MAX_CAPTION), placeholder: "Caption (optional)", "aria-label": "Caption for this cue" });
   rig.addEventListener("change", () => commit(onCue(active, "action", rig.value)));
   caption.addEventListener("change", () => commit(onCue(active, "caption", caption.value)));
-  const cueBody = h("div", { class: "panel-body" }, field("Rig", rig), rigSummary, field("Caption", caption));
+  // Settings: one row per thing the rig reads, built from paramSpecs. The rows
+  // are made once per rig and then only have their values updated, so a slider
+  // keeps focus after it is used.
+  const settingsSummary = h("summary", { text: "Settings" });
+  const settingsBody = h("div", { class: "settings-body" });
+  const settings = h("details", { class: "settings" }, settingsSummary, settingsBody);
+  let built = null; // { action, rows }
+
+  const hintLine = (text) => (text ? h("p", { class: "setting-hint", text }) : null);
+
+  function sliderRow(f) {
+    const out = h("output", { class: "setting-value" });
+    const range = h("input", { type: "range", class: "setting-range", min: String(f.min), max: String(f.max), step: String(f.step), "aria-label": f.label });
+    const reset = btn("Reset", () => commit(onParam(active, f.key, null)), "secondary small", { title: `Put ${f.label} back to its default` });
+    reset.hidden = true;
+    range.addEventListener("input", () => { out.textContent = num(Number(range.value)); });
+    range.addEventListener("change", () => commit(onParam(active, f.key, Number(range.value))));
+    const el = h("div", { class: "setting" },
+      h("div", { class: "setting-head" }, h("span", { class: "panel-label", text: f.label }), out, reset),
+      range,
+      hintLine(f.hint));
+    return {
+      el,
+      update(params, sheet) {
+        const raw = params?.[f.key];
+        const set = isNum(raw);
+        // The sheet can set its own camera ease, which is then the default for every cue.
+        const def = f.key === "transition" && isNum(sheet.transition) ? sheet.transition : f.default;
+        const shown = set ? raw : def;
+        setValue(range, String(shown));
+        out.textContent = set ? num(shown) : `${num(shown)} (default)`;
+        reset.hidden = !set;
+      },
+      isSet: (params) => isNum(params?.[f.key]),
+    };
+  }
+
+  function choiceRow(f) {
+    const select = h("select", { class: "name-input", "aria-label": f.label });
+    select.append(h("option", { value: "", text: `Default (${f.choices[0]})` }), ...f.choices.map((c) => h("option", { value: c, text: c })));
+    select.addEventListener("change", () => commit(onParam(active, f.key, select.value === "" ? null : select.value)));
+    return {
+      el: h("div", { class: "setting" }, field(f.label, select)),
+      update(params) {
+        const raw = params?.[f.key];
+        setValue(select, typeof raw === "string" && f.choices.includes(raw) ? raw : "");
+      },
+      isSet: (params) => typeof params?.[f.key] === "string",
+    };
+  }
+
+  function textRow(f) {
+    const input = h("input", { type: "text", class: "name-input", maxlength: String(f.max), placeholder: f.default, "aria-label": f.label });
+    input.addEventListener("change", () => commit(onParam(active, f.key, input.value)));
+    return {
+      el: h("div", { class: "setting" }, field(f.label, input), hintLine("Leave empty to keep the default text.")),
+      update(params) {
+        const raw = params?.[f.key];
+        setValue(input, typeof raw === "string" ? raw : "");
+      },
+      isSet: (params) => typeof params?.[f.key] === "string" && params[f.key].trim() !== "",
+    };
+  }
+
+  function textsRow(f) {
+    const inputs = f.slots.map((slot, i) =>
+      h("input", { type: "text", class: "name-input", maxlength: String(f.max), placeholder: slot.default, "aria-label": `Other badge ${i + 1}` }));
+    for (const input of inputs) input.addEventListener("change", () => commit(onParam(active, f.key, inputs.map((x) => x.value))));
+    return {
+      el: h("div", { class: "setting" }, field(f.label, ...inputs), hintLine(f.note || "In the order they appear. Leave one empty to keep its default text.")),
+      update(params) {
+        const raw = Array.isArray(params?.[f.key]) ? params[f.key] : [];
+        inputs.forEach((input, i) => setValue(input, typeof raw[i] === "string" ? raw[i] : ""));
+      },
+      isSet: (params) => Array.isArray(params?.[f.key]) && params[f.key].some((t) => typeof t === "string" && t.trim() !== ""),
+    };
+  }
+
+  const ROW = { number: sliderRow, int: sliderRow, choice: choiceRow, text: textRow, texts: textsRow };
+
+  function paintSettings(cue, sheet) {
+    const specs = paramSpecs(cue.action);
+    if (!specs) return;
+    if (!built || built.action !== cue.action) {
+      built = { action: cue.action, rows: specs.fields.map((f) => ROW[f.kind](f)) };
+      settingsBody.replaceChildren(...built.rows.map((r) => r.el));
+    }
+    let changed = 0;
+    for (const row of built.rows) {
+      row.update(cue.params, sheet);
+      if (row.isSet(cue.params)) changed += 1;
+    }
+    settingsSummary.textContent = changed ? `Settings · ${changed} changed` : "Settings";
+  }
+
+  const cueBody = h("div", { class: "panel-body" }, field("Rig", rig), rigSummary, field("Caption", caption), settings);
   const cueGroup = h("div", { class: "panel-group" }, cueHeading, noCue, cueBody);
 
   const noteEl = h("p", { class: "cue-panel-note", role: "alert", hidden: "" });
@@ -121,6 +219,7 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue })
     const entry = actions.find((a) => a.id === cue.action);
     rigSummary.textContent = entry?.summary || "";
     setValue(caption, cue.caption || "");
+    paintSettings(cue, sheet);
   }
 
   function commit(result) {
@@ -146,6 +245,6 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue })
     },
     clearNote: note.clear,
     // For tests and callers that want the pieces.
-    els: { title, duration, rig, caption, swatchBtns, styleBtns, custom, noteEl, cueHeading, noCue, cueBody, rigSummary },
+    els: { title, duration, rig, caption, swatchBtns, styleBtns, custom, noteEl, cueHeading, noCue, cueBody, rigSummary, settings, settingsSummary, settingsBody },
   };
 }
