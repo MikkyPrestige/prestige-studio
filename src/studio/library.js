@@ -83,6 +83,29 @@ export function summarizeText(text) {
   return info;
 }
 
+/**
+ * The cues of a sheet's text as [{ action, length }] for a small preview strip.
+ * Reads defensively: a saved sheet may be half-finished, so anything that is not
+ * a cue with a name and a positive length is left out. Never throws.
+ */
+export function previewCues(text, max = 40) {
+  try {
+    const parsed = JSON.parse(text);
+    if (!isPlainObject(parsed) || !Array.isArray(parsed.cues)) return [];
+    const out = [];
+    for (const c of parsed.cues) {
+      if (!isPlainObject(c) || typeof c.action !== "string") continue;
+      const length = Number(c.end) - Number(c.start);
+      if (!Number.isFinite(length) || length <= 0) continue;
+      out.push({ action: c.action, length });
+      if (out.length >= max) break;
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
 function defaultMakeId() {
   if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -123,14 +146,15 @@ export function pickStorage(candidate) {
  * else is kept as text so nothing is lost.
  */
 export function buildExport(records, { now = Date.now } = {}) {
-  const sheets = records.map(({ name, text }) => {
+  const sheets = records.map(({ name, text, template }) => {
+    const flag = template === true ? { template: true } : {};
     try {
       const parsed = JSON.parse(text);
-      if (isPlainObject(parsed)) return { name, sheet: parsed };
+      if (isPlainObject(parsed)) return { name, ...flag, sheet: parsed };
     } catch {
       // fall through: keep the raw text
     }
-    return { name, text };
+    return { name, ...flag, text };
   });
   const body = {
     format: FORMAT,
@@ -148,10 +172,10 @@ export function buildExport(records, { now = Date.now } = {}) {
 
 /**
  * Reads an exported file, or a bare cue sheet (an object with a "cues" list),
- * into [{ name, text }]. Anything that is JSON and shaped like a sheet is
+ * into [{ name, text, template }]. Anything that is JSON and shaped like a sheet is
  * accepted, even with validation errors: the editor shows what to fix, and
  * refusing would lose the person's work.
- * @returns {{ ok: true, sheets: {name:string,text:string}[], skipped: {name:string,reason:string}[] } | { ok: false, error: string }}
+ * @returns {{ ok: true, sheets: {name:string,text:string,template:boolean}[], skipped: {name:string,reason:string}[] } | { ok: false, error: string }}
  */
 export function parseImport(text, { fileName = "" } = {}) {
   if (typeof text !== "string") return fail("That file could not be read.");
@@ -169,7 +193,7 @@ export function parseImport(text, { fileName = "" } = {}) {
   const skipped = [];
   const sheets = [];
 
-  const take = (rawName, sheetValue, index) => {
+  const take = (rawName, sheetValue, index, template = false) => {
     const label = cleanName(rawName) || `Imported sheet ${index + 1}`;
     if (!isPlainObject(sheetValue) || !Array.isArray(sheetValue.cues)) {
       skipped.push({ name: label, reason: 'it has no "cues" list' });
@@ -180,7 +204,7 @@ export function parseImport(text, { fileName = "" } = {}) {
       skipped.push({ name: label, reason: "it is too large" });
       return;
     }
-    sheets.push({ name: label, text: body });
+    sheets.push({ name: label, text: body, template });
   };
 
   if (data.format === FORMAT) {
@@ -200,9 +224,9 @@ export function parseImport(text, { fileName = "" } = {}) {
         // A sheet that was saved while it was not valid JSON.
         let parsed = null;
         try { parsed = JSON.parse(item.text); } catch { /* reported below */ }
-        take(item.name, parsed, i);
+        take(item.name, parsed, i, item.template === true);
       } else {
-        take(item.name, item.sheet, i);
+        take(item.name, item.sheet, i, item.template === true);
       }
     });
   } else if (Array.isArray(data.cues)) {
@@ -242,6 +266,7 @@ export function createLibrary(storage, { now = Date.now, makeId = defaultMakeId 
         createdAt: Number(rec.createdAt) || 0,
         updatedAt: Number(rec.updatedAt) || 0,
         recovered: rec.recovered === true,
+        template: rec.template === true && rec.recovered !== true,
       };
     } catch {
       return null;
@@ -259,6 +284,7 @@ export function createLibrary(storage, { now = Date.now, makeId = defaultMakeId 
         createdAt: rec.createdAt,
         updatedAt: rec.updatedAt,
         ...(rec.recovered ? { recovered: true } : {}),
+        ...(rec.template ? { template: true } : {}),
       }),
     );
   }
@@ -298,6 +324,7 @@ export function createLibrary(storage, { now = Date.now, makeId = defaultMakeId 
             createdAt: rec.createdAt,
             updatedAt: rec.updatedAt,
             recovered: rec.recovered,
+            template: rec.template,
             ...summarizeText(rec.text),
           });
         }
@@ -321,8 +348,10 @@ export function createLibrary(storage, { now = Date.now, makeId = defaultMakeId 
      * Saves a sheet. With an `id` of an existing sheet it is overwritten (and
      * a name clash with another sheet is an error); otherwise a new sheet is
      * created, with " (2)" etc. added to the name if it is taken.
+     * `template` true or false sets whether the sheet is listed under Templates;
+     * left out, an overwrite keeps what the sheet had and a new sheet is not one.
      */
-    save({ id = null, name, text }) {
+    save({ id = null, name, text, template }) {
       const clean = cleanName(name);
       if (!clean) return fail("Give the sheet a name.");
       const bad = checkText(text);
@@ -349,9 +378,10 @@ export function createLibrary(storage, { now = Date.now, makeId = defaultMakeId 
           createdAt: existing ? existing.createdAt : t,
           updatedAt: t,
           recovered: false,
+          template: typeof template === "boolean" ? template : existing ? existing.template : false,
         };
         writeRecord(rec);
-        return { ok: true, id: rec.id, name: rec.name, created: !existing };
+        return { ok: true, id: rec.id, name: rec.name, created: !existing, template: rec.template };
       } catch {
         return storageError();
       }
@@ -385,11 +415,38 @@ export function createLibrary(storage, { now = Date.now, makeId = defaultMakeId 
           createdAt: t,
           updatedAt: t,
           recovered: false,
+          template: false, // a copy is a sheet to work on, not a second entry under Templates
         };
         writeRecord(copy);
         return { ok: true, id: copy.id, name: copy.name };
       } catch {
         return storageError();
+      }
+    },
+
+    /** Lists a saved sheet under Templates (or takes it off). The sheet itself is not changed. */
+    setTemplate(id, flag) {
+      try {
+        const rec = readRecord(keyOf(id));
+        if (!rec) return fail("That sheet no longer exists.");
+        if (rec.recovered) return fail("A recovered copy cannot be a template. Open it and save it under a name first.");
+        writeRecord({ ...rec, template: flag === true });
+        return { ok: true, id, name: rec.name, template: flag === true };
+      } catch {
+        return storageError();
+      }
+    },
+
+    /** The sheets listed under Templates, by name, with their text. */
+    templates() {
+      try {
+        const templates = allRecords()
+          .filter((r) => r.template && !r.recovered)
+          .sort((a, b) => a.name.localeCompare(b.name))
+          .map((r) => ({ id: r.id, name: r.name, text: r.text, ...summarizeText(r.text) }));
+        return { ok: true, templates };
+      } catch {
+        return { ok: false, templates: [], error: "The browser's storage could not be read." };
       }
     },
 
@@ -490,7 +547,7 @@ export function createLibrary(storage, { now = Date.now, makeId = defaultMakeId 
       const added = [];
       const skipped = [...parsed.skipped];
       for (const item of parsed.sheets) {
-        const saved = api.save({ name: item.name, text: item.text });
+        const saved = api.save({ name: item.name, text: item.text, template: item.template === true });
         if (!saved.ok) {
           skipped.push({ name: item.name, reason: saved.error });
           if (/storage/.test(saved.error)) break; // no point trying the rest

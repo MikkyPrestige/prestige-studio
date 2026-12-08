@@ -3,7 +3,7 @@
 
 import { btn, h, makeDialog } from "./dom.js";
 import { TEMPLATES, templateText } from "../studio/templates.js";
-import { cleanName, createLibrary, formatAgo, pickStorage } from "../studio/library.js";
+import { cleanName, createLibrary, formatAgo, pickStorage, previewCues } from "../studio/library.js";
 
 const DRAFT_DELAY_MS = 400;
 
@@ -78,7 +78,8 @@ export function createSheetUI({ editor, bar, apply, setStatus, storage }) {
     const before = { text: editor.value, ...current };
     // Work that would be lost is kept as a "Recovered" sheet.
     // Untouched starter text (the default sheet or any template) is not work.
-    const untouched = TEMPLATES.some((t) => templateText(t.id) === before.text);
+    const untouched = TEMPLATES.some((t) => templateText(t.id) === before.text)
+      || lib.templates().templates.some((t) => t.text === before.text);
     const unsavedWork = isDirty() || (!current.id && before.text.trim() && !untouched);
     if (unsavedWork && before.text !== text) {
       lib.stashRecovered({ name: current.name || "Untitled", text: before.text });
@@ -136,13 +137,15 @@ export function createSheetUI({ editor, bar, apply, setStatus, storage }) {
       title: "Save as",
       initial: current.name || safeTitle() || "My sheet",
       action: "Save",
-      onSubmit: (name) => {
-        const r = lib.save({ name, text: editor.value });
+      withTemplate: true,
+      onSubmit: (name, asTemplate) => {
+        const r = lib.save({ name, text: editor.value, template: asTemplate });
         if (!r.ok) return r.error;
         current = { id: r.id, name: r.name, savedText: editor.value };
         flushDraft();
         refreshBar();
-        setStatus(`Saved "${r.name}".${persistent ? "" : " This browser blocks storage, so it is kept only until you close the tab. Use Export to keep a copy."}`);
+        const listed = r.template ? " It is listed under Templates." : "";
+        setStatus(`Saved "${r.name}".${listed}${persistent ? "" : " This browser blocks storage, so it is kept only until you close the tab. Use Export to keep a copy."}`);
         return null;
       },
     });
@@ -162,49 +165,102 @@ export function createSheetUI({ editor, bar, apply, setStatus, storage }) {
   const nameError = h("p", { class: "dialog-error", role: "alert", hidden: "" });
   let nameSubmit = null;
   const nameOk = btn("Save", () => submitName(), "primary small");
-  const nameDialog = makeDialog("Name", nameInput, nameError, h("div", { class: "dialog-actions" }, nameOk));
+  // Only Save as shows this; Rename does not.
+  const tplCheck = h("input", { type: "checkbox", "aria-label": "Also show in Templates" });
+  const tplRow = h("label", { class: "check-row", hidden: "" }, tplCheck, h("span", { text: "Also show in Templates" }));
+  const nameDialog = makeDialog("Name", nameInput, tplRow, nameError, h("div", { class: "dialog-actions" }, nameOk));
   nameDialog.classList.add("name-dialog");
   nameInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submitName(); } });
   function submitName() {
     const name = cleanName(nameInput.value);
     if (!name) { nameError.textContent = "Give the sheet a name."; nameError.hidden = false; return; }
-    const err = nameSubmit(name);
+    const err = nameSubmit(name, tplCheck.checked);
     if (err) { nameError.textContent = err; nameError.hidden = false; return; }
     nameDialog.close();
   }
-  function askName({ title, initial, action, onSubmit }) {
+  function askName({ title, initial, action, onSubmit, withTemplate = false }) {
     nameDialog.querySelector("h2").textContent = title;
     nameOk.textContent = action;
     nameInput.value = initial;
+    tplRow.hidden = !withTemplate;
+    tplCheck.checked = false;
     nameError.hidden = true;
     nameSubmit = onSubmit;
     nameDialog.showModal();
     nameInput.select();
   }
 
-  // ---- templates dialog ----
-  const tplGrid = h("div", { class: "template-grid" });
-  for (const t of TEMPLATES) {
-    const total = t.sheet.duration;
+  // ---- templates dialog: your own first, then the built-in ones ----
+  // One card layout for both. `cues` is [{ action, length }] for the little strip.
+  function templateCard({ group, name, description, cues, meta, warning = null, actions }) {
     const strip = h("div", { class: "mini-timeline", "aria-hidden": "true" },
-      t.sheet.cues.map((c, i) =>
-        h("span", { class: "mini-cue", style: `flex:${c.end - c.start};opacity:${1 - i * 0.18}`, title: c.action, text: c.action.replace(/_/g, " ").toLowerCase() })));
-    tplGrid.append(h("div", { class: "template-card" },
-      h("div", { class: "card-group", text: t.group }),
-      h("h3", { text: t.name }),
-      h("p", { text: t.description }),
+      cues.map((c, i) =>
+        h("span", { class: "mini-cue", style: `flex:${c.length};opacity:${Math.max(0.3, 1 - i * 0.18)}`, title: c.action, text: c.action.replace(/_/g, " ").toLowerCase() })));
+    return h("div", { class: "template-card" },
+      h("div", { class: "card-group", text: group }),
+      h("h3", { text: name }),
+      h("p", { text: description }),
       strip,
-      h("div", { class: "card-foot" },
-        h("span", { class: "card-meta", text: `${total}s · ${t.sheet.cues.length} cue${t.sheet.cues.length === 1 ? "" : "s"}` }),
-        btn("Use template", () => {
-          tplDialog.close();
-          replaceEditor(templateText(t.id), { id: null, name: null, savedText: null },
-            `Loaded template "${t.name}". Your previous text is kept under My sheets → Recovered, and Undo replace brings it back.`);
-        }, "primary small")),
-    ));
+      warning ? h("span", { class: "needs-fixes", text: warning }) : null,
+      h("div", { class: "card-foot" }, h("span", { class: "card-meta", text: meta }), h("div", { class: "card-actions" }, ...actions)));
   }
-  const tplDialog = makeDialog("Templates", h("p", { class: "dialog-note", text: "Starting points built from the real rigs. Pick one, then edit the JSON." }), tplGrid);
-  function openTemplates() { tplDialog.showModal(); }
+  const cueWord = (n) => `${n} cue${n === 1 ? "" : "s"}`;
+
+  const builtinGrid = h("div", { class: "template-grid" });
+  for (const t of TEMPLATES) {
+    builtinGrid.append(templateCard({
+      group: t.group,
+      name: t.name,
+      description: t.description,
+      cues: t.sheet.cues.map((c) => ({ action: c.action, length: c.end - c.start })),
+      meta: `${t.sheet.duration}s · ${cueWord(t.sheet.cues.length)}`,
+      actions: [btn("Use template", () => {
+        tplDialog.close();
+        replaceEditor(templateText(t.id), { id: null, name: null, savedText: null },
+          `Loaded template "${t.name}". Your previous text is kept under My sheets → Recovered, and Undo replace brings it back.`);
+      }, "primary small")],
+    }));
+  }
+  const yoursBox = h("div", { class: "template-section" });
+  const tplDialog = makeDialog("Templates",
+    h("p", { class: "dialog-note", text: "Starting points. Pick one, then edit the JSON." }),
+    yoursBox,
+    h("h3", { class: "template-heading", text: "Built-in" }),
+    builtinGrid);
+
+  function renderYourTemplates() {
+    const res = lib.templates();
+    const head = h("h3", { class: "template-heading", text: "Your templates" });
+    if (!res.ok) { yoursBox.replaceChildren(head, h("p", { class: "dialog-error", text: res.error })); return; }
+    if (res.templates.length === 0) {
+      yoursBox.replaceChildren(head, h("p", { class: "empty", text: "Nothing here yet. In Save as…, tick “Also show in Templates”, or press Add to Templates on a sheet in My sheets." }));
+      return;
+    }
+    const grid = h("div", { class: "template-grid" });
+    for (const t of res.templates) {
+      const parts = [t.duration !== null ? `${t.duration}s` : null, t.cueCount !== null ? cueWord(t.cueCount) : null].filter(Boolean);
+      grid.append(templateCard({
+        group: "Yours",
+        name: t.name,
+        description: t.title ? `Title: ${t.title}` : "Saved from My sheets.",
+        cues: previewCues(t.text),
+        meta: parts.join(" · "),
+        warning: t.errors ? `needs fixes (${t.errors})` : null,
+        actions: [
+          btn("Use template", () => {
+            tplDialog.close();
+            // A new sheet that starts from the template: saving it does not change the template.
+            replaceEditor(t.text, { id: null, name: null, savedText: null },
+              `Loaded your template "${t.name}". Your previous text is kept under My sheets → Recovered, and Undo replace brings it back.`);
+          }, "primary small"),
+          btn("Remove", () => { lib.setTemplate(t.id, false); renderYourTemplates(); }, "secondary small",
+            { title: "Take it off this list. The sheet stays in My sheets." }),
+        ],
+      }));
+    }
+    yoursBox.replaceChildren(head, grid);
+  }
+  function openTemplates() { renderYourTemplates(); tplDialog.showModal(); }
 
   // ---- my sheets dialog ----
   const listEl = h("div", { class: "sheet-list" });
@@ -253,6 +309,7 @@ export function createSheetUI({ editor, bar, apply, setStatus, storage }) {
     for (const s of res.sheets) {
       const meta = [
         s.recovered ? "recovered copy" : null,
+        s.template ? "template" : null,
         s.cueCount !== null ? `${s.cueCount} cue${s.cueCount === 1 ? "" : "s"}` : null,
         s.duration !== null ? `${s.duration}s` : null,
         formatAgo(now, s.updatedAt),
@@ -287,6 +344,11 @@ export function createSheetUI({ editor, bar, apply, setStatus, storage }) {
           libDialog.close();
           replaceEditor(r.sheet.text, { id: s.id, name: r.sheet.name, savedText: r.sheet.text }, `Opened "${r.sheet.name}".`);
         }, "primary small"),
+        s.recovered ? null : btn(s.template ? "Remove from Templates" : "Add to Templates", () => {
+          const r = lib.setTemplate(s.id, !s.template);
+          say(r.ok ? (r.template ? `"${r.name}" is now listed under Templates.` : `"${r.name}" is no longer under Templates. The sheet is still here.`) : r.error, !r.ok);
+          renderList();
+        }),
         btn("Duplicate", () => { const r = lib.duplicate(s.id); say(r.ok ? `Created "${r.name}".` : r.error, !r.ok); renderList(); }),
         btn("Rename", () => askName({
           title: "Rename", initial: s.name, action: "Rename",
