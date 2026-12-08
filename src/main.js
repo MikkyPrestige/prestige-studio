@@ -172,6 +172,7 @@ cueEditorEl.value = JSON.stringify(DEFAULT_CUE_SHEET, null, 2);
 const cueStrip = createCueStrip({
   container: document.getElementById("cue-strip"),
   onSeek(t) {
+    cueTools.clearNote(); // the playhead moved, so "move the playhead" is out of date
     pausePlayback();
     audioCtrl.seek(t);
     renderFrameAt(t);
@@ -201,7 +202,7 @@ renderFrameAt(0);
 requestAnimationFrame(tick);
 
 // Add / split / delete at the playhead. Writes through the editor like a drag does.
-createCueTools({
+const cueTools = createCueTools({
   container: document.getElementById("cue-tools"),
   actions: Object.entries(ACTION_REGISTRY).map(([id, e]) => ({ id, category: e.category, summary: e.summary })),
   // Pausing first means the playhead the plan is made at is the one still there when it is written.
@@ -209,20 +210,15 @@ createCueTools({
     pausePlayback();
     return { cues: cueSheet.cues, duration: cueSheet.duration, time: currentTime };
   },
-  setStatus,
+  // A refused button shows its reason under the buttons and pulses the playhead.
+  onBlocked: () => cueStrip.flashPlayhead(),
   onChange(plan) {
     pausePlayback();
     const r = applyCueOp(cueEditorEl.value, plan, cueSheet.cues);
-    if (r.error) {
-      setStatus(r.error, true);
-      return false;
-    }
+    if (r.error) return r.error;
     const keep = currentTime;
     const ok = sheetUI.editText(r.text);
-    if (!ok) {
-      setStatus("That change was not accepted by the validator. See the errors under the editor.", true);
-      return false;
-    }
+    if (!ok) return "That change was not accepted by the validator. See the errors under the editor.";
     audioCtrl.seek(keep);
     renderFrameAt(keep);
     setStatus(r.message);
@@ -237,6 +233,7 @@ btnPlayEl.addEventListener("click", () => {
 });
 
 scrubberEl.addEventListener("input", (e) => {
+  cueTools.clearNote();
   pausePlayback();
   const nextT = Number(e.target.value);
   audioCtrl.seek(nextT);

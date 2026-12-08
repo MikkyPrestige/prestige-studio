@@ -3,6 +3,7 @@
 // in the editor. Text from people or the registry is set with textContent.
 
 import { btn, h, makeDialog } from "./dom.js";
+import { createInlineNote } from "./inline-note.js";
 import { planAdd, planDelete, planSplit, suggestAction } from "../studio/cueOps.js";
 
 /**
@@ -10,23 +11,31 @@ import { planAdd, planDelete, planSplit, suggestAction } from "../studio/cueOps.
  * @param {HTMLElement} o.container
  * @param {{ id: string, category?: string, summary?: string }[]} o.actions  rigs to choose from
  * @param {() => { cues: object[], duration: number, time: number }} o.getState  the sheet on the stage and the playhead
- * @param {(plan: object) => boolean} o.onChange  writes a plan; true if it was accepted
- * @param {(msg: string, isError?: boolean) => void} o.setStatus
+ * @param {(plan: object) => true | string} o.onChange  writes a plan; true if it was accepted, otherwise the reason
+ * @param {() => void} [o.onBlocked]  called when a button is refused, so the page can point at the playhead
  */
-export function createCueTools({ container, actions, getState, onChange, setStatus }) {
+export function createCueTools({ container, actions, getState, onChange, onBlocked = () => {} }) {
   const addBtn = btn("Add cue", () => openAdd(), "secondary small", { title: "Add a cue at the playhead" });
   const splitBtn = btn("Split", () => run(planSplit), "secondary small", { title: "Cut the cue at the playhead in two" });
   const delBtn = btn("Delete", () => run(planDelete), "secondary small danger", { title: "Delete the cue at the playhead" });
-  container.append(addBtn, splitBtn, delBtn);
+  // The reason a button was refused sits right under the buttons, where the eye already is.
+  const noteEl = h("p", { class: "cue-tools-note", role: "alert", hidden: "" });
+  container.append(addBtn, splitBtn, delBtn, noteEl);
+  const note = createInlineNote(noteEl);
+
+  // One place for every refusal: say why next to the buttons and point at the playhead.
+  function refuse(reason) {
+    note.show(reason);
+    onBlocked();
+  }
 
   function run(planner) {
+    note.clear();
     const { cues, duration, time } = getState();
     const plan = planner({ cues, duration, time });
-    if (!plan.ok) {
-      setStatus(plan.reason, true);
-      return;
-    }
-    onChange(plan);
+    if (!plan.ok) return refuse(plan.reason);
+    const result = onChange(plan);
+    if (result !== true) refuse(result);
   }
 
   // ---- add dialog: pick the rig, optional caption ----
@@ -52,10 +61,10 @@ export function createCueTools({ container, actions, getState, onChange, setStat
 
   const submit = () => {
     if (!pending) return;
-    const ok = onChange({ ...pending, action: select.value, caption: caption.value });
-    if (ok) dialog.close();
+    const result = onChange({ ...pending, action: select.value, caption: caption.value });
+    if (result === true) dialog.close();
     else {
-      error.textContent = "That cue was not accepted. See the status message.";
+      error.textContent = result;
       error.hidden = false;
     }
   };
@@ -65,12 +74,10 @@ export function createCueTools({ container, actions, getState, onChange, setStat
   dialog.addEventListener("close", () => { pending = null; });
 
   function openAdd() {
+    note.clear();
     const { cues, duration, time } = getState();
     const plan = planAdd({ cues, time, duration });
-    if (!plan.ok) {
-      setStatus(plan.reason, true);
-      return;
-    }
+    if (!plan.ok) return refuse(plan.reason);
     pending = plan;
     const wanted = suggestAction(cues, time, actions[0]?.id);
     if (actions.some((a) => a.id === wanted)) select.value = wanted;
@@ -82,5 +89,5 @@ export function createCueTools({ container, actions, getState, onChange, setStat
     select.focus();
   }
 
-  return { addBtn, splitBtn, delBtn };
+  return { addBtn, splitBtn, delBtn, clearNote: note.clear };
 }

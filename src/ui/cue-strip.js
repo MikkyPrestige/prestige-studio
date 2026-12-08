@@ -3,6 +3,7 @@
 
 import { layoutCues, rulerTicks, timeFromX, transitionSpans } from "../studio/cueLayout.js";
 import { dragEdge, nudgeEdge } from "../studio/cueDrag.js";
+import { createClassFlash } from "./inline-note.js";
 
 const LANE_PX = 26;
 
@@ -229,5 +230,8 @@ export function createCueStrip({ container, onSeek, onEdit = null, getTime = () 
     }
   }
 
-  return { update, setTime };
+  /** Pulses the playhead so the person can see where it is (used when Add cue is refused). */
+  const flashPlayhead = createClassFlash(playhead, "flash");
+
+  return { update, setTime, flashPlayhead };
 }
