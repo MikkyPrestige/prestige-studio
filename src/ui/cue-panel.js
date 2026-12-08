@@ -10,6 +10,7 @@ import { createInlineNote } from "./inline-note.js";
 import { BRAND_PALETTE } from "../studio/schema.js";
 import { DURATION_RANGE, MAX_CAPTION, MAX_TITLE } from "../studio/sheetEdit.js";
 import { paramSpecs } from "../studio/paramSpecs.js";
+import { captionText, captionWords, cueWordStarts } from "../studio/captions.js";
 
 const SWATCHES = [
   { hex: BRAND_PALETTE.pink, name: "Pink", hint: "LUKSO" },
@@ -35,8 +36,11 @@ const isNum = (v) => typeof v === "number" && Number.isFinite(v);
  * @param {(field: string, value: any) => true | string} o.onSheet  true if written, otherwise the reason
  * @param {(index: number, field: string, value: any) => true | string} o.onCue
  * @param {(index: number, key: string, value: any) => true | string} o.onParam  one setting of the cue's params; null puts it back to the default
+ * @param {(index: number, word: number, seconds: number) => true | string} o.onWord  when one word of the caption starts
+ * @param {(index: number) => true | string} o.onSpread  spread the caption's words evenly across the cue
+ * @param {() => number} o.getTime  the playhead, in seconds (for the Here button)
  */
-export function createCuePanel({ container, actions, getState, onSheet, onCue, onParam }) {
+export function createCuePanel({ container, actions, getState, onSheet, onCue, onParam, onWord, onSpread, getTime }) {
   let active = -1; // index of the cue at the playhead, -1 for none
 
   // ---- sheet group ----
@@ -184,7 +188,56 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
     settingsSummary.textContent = changed ? `Settings · ${changed} changed` : "Settings";
   }
 
-  const cueBody = h("div", { class: "panel-body" }, field("Rig", rig), rigSummary, field("Caption", caption), settings);
+  // Word timing: one row per caption word with its start time. Built again only
+  // when the words change, so a time field keeps focus while it is used.
+  const NUDGE = 0.05;
+  const wtSummary = h("summary", { text: "Word timing" });
+  const wtHint = h("p", { class: "setting-hint" });
+  const wtList = h("div", { class: "word-list" });
+  const spreadBtn = btn("Spread evenly", () => commit(onSpread(active)), "secondary small", { title: "Give every word a start time, spread across the cue by word length. Replaces the current timing." });
+  const wtBody = h("div", { class: "settings-body" }, wtHint, wtList, spreadBtn);
+  const wtDetails = h("details", { class: "settings word-timing" }, wtSummary, wtBody);
+  let wtBuilt = null; // { key, rows }
+
+  function wordRow(word, i) {
+    let time = 0;
+    const input = h("input", { type: "number", class: "name-input word-time", step: "0.01", inputmode: "decimal", "aria-label": `Start time of word ${i + 1}, ${word}` });
+    input.addEventListener("change", () => commit(onWord(active, i, input.value)));
+    const move = (by) => () => commit(onWord(active, i, Math.round((time + by) * 100) / 100));
+    const el = h("div", { class: "word-row" },
+      h("span", { class: "word-text", text: word }),
+      input,
+      h("div", { class: "word-btns" },
+        btn("\u2212", move(-NUDGE), "secondary small", { title: `${word}: ${NUDGE}s earlier`, "aria-label": `Word ${i + 1} earlier` }),
+        btn("+", move(NUDGE), "secondary small", { title: `${word}: ${NUDGE}s later`, "aria-label": `Word ${i + 1} later` }),
+        btn("Here", () => commit(onWord(active, i, getTime())), "secondary small", { title: "Start this word at the playhead", "aria-label": `Word ${i + 1} starts here` })));
+    return { el, update(t) { time = t; setValue(input, num(t)); } };
+  }
+
+  function paintWordTiming(cue) {
+    const words = captionWords(captionText(cue));
+    const times = words.length ? cueWordStarts(cue) : null;
+    spreadBtn.hidden = words.length === 0;
+    if (!times) {
+      wtBuilt = null;
+      wtList.replaceChildren();
+      wtSummary.textContent = words.length ? "Word timing \u00b7 not set" : "Word timing";
+      wtHint.textContent = words.length
+        ? "The words are not highlighted: this cue has no timing that fits its words. Spread evenly gives each word a start you can then fix by hand."
+        : "Add a caption to time its words.";
+      return;
+    }
+    const key = words.join("\u0001");
+    if (!wtBuilt || wtBuilt.key !== key) {
+      wtBuilt = { key, rows: words.map(wordRow) };
+      wtList.replaceChildren(...wtBuilt.rows.map((r) => r.el));
+    }
+    wtBuilt.rows.forEach((r, i) => r.update(times[i]));
+    wtSummary.textContent = `Word timing \u00b7 ${words.length} word${words.length === 1 ? "" : "s"}`;
+    wtHint.textContent = `Move the playhead to where a word starts and press Here, or type a time. \u2212 and + move a word by ${NUDGE}s. A word cannot pass the ones next to it.`;
+  }
+
+  const cueBody = h("div", { class: "panel-body" }, field("Rig", rig), rigSummary, field("Caption", caption), wtDetails, settings);
   const cueGroup = h("div", { class: "panel-group" }, cueHeading, noCue, cueBody);
 
   const noteEl = h("p", { class: "cue-panel-note", role: "alert", hidden: "" });
@@ -219,6 +272,7 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
     const entry = actions.find((a) => a.id === cue.action);
     rigSummary.textContent = entry?.summary || "";
     setValue(caption, cue.caption || "");
+    paintWordTiming(cue);
     paintSettings(cue, sheet);
   }
 
@@ -245,6 +299,6 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
     },
     clearNote: note.clear,
     // For tests and callers that want the pieces.
-    els: { title, duration, rig, caption, swatchBtns, styleBtns, custom, noteEl, cueHeading, noCue, cueBody, rigSummary, settings, settingsSummary, settingsBody },
+    els: { title, duration, rig, caption, swatchBtns, styleBtns, custom, noteEl, cueHeading, noCue, cueBody, rigSummary, settings, settingsSummary, settingsBody, wtDetails, wtSummary, wtHint, wtList, spreadBtn },
   };
 }

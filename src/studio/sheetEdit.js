@@ -9,6 +9,7 @@
 import { ACTION_REGISTRY } from "./actions.js";
 import { PARAM_LIMITS } from "./rigs/limits.js";
 import { CAPTION_STYLES, captionText, captionWords, readWordStarts } from "./captions.js";
+import { spreadWordStarts } from "./transcript.js";
 import { inSync, insertKey } from "./cueOps.js";
 import { MAX_BADGE_TEXT, paramSpecs } from "./paramSpecs.js";
 import { formatProblem, validateCueSheet } from "./validate.js";
@@ -218,4 +219,76 @@ export function applyCueParam(text, snapshot, index, key, value) {
   if (!isObject(cue.params)) cue.params = {};
   cue.params[key] = next;
   return finish(parsed, text, `Cue ${n}: ${field.label} set to ${shown}.`);
+}
+
+// ---- word timing ----
+
+const round2 = (v) => Math.round(v * 100) / 100;
+const END_GAP = 0.01; // the last word must start a little before the cue ends
+
+// The cue's word times when it has a usable set: one per caption word, going up.
+function usableTimes(cue, wordCount) {
+  const times = cue.wordStarts === undefined ? null : readWordStarts(cue.wordStarts);
+  if (!times || times.length !== wordCount) return null;
+  for (let i = 1; i < times.length; i++) if (times[i] < times[i - 1]) return null;
+  return times;
+}
+
+// Written the way the cue already has them (a list stays a list); a new set is the short string form Auto-captions writes.
+const asStored = (before, times) => (Array.isArray(before) ? times : times.map(String).join(" "));
+
+/**
+ * Sets when one word of a cue's caption starts. The cue must already have a
+ * usable timing (one time per word, going up); otherwise use applyWordSpread.
+ * A time outside the cue, or past the neighbouring words, is refused, not moved.
+ * @param {object[]} snapshot  the cues the screen is showing
+ */
+export function applyWordTime(text, snapshot, index, wordIndex, value) {
+  const parsed = parse(text);
+  if (!parsed) return { error: NOT_JSON };
+  if (!inSync(parsed, snapshot)) return { error: OUT_OF_SYNC };
+  const cue = parsed.cues[index];
+  if (!Number.isInteger(index) || !cue) return { error: OUT_OF_SYNC };
+  const words = captionWords(captionText(cue));
+  const times = usableTimes(cue, words.length);
+  if (!times) return { error: "This cue has no usable word timing yet. Press Spread evenly first." };
+  if (!Number.isInteger(wordIndex) || wordIndex < 0 || wordIndex >= words.length) return { error: "That word is not in the caption." };
+  const n = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+  if (typeof n !== "number" || !Number.isFinite(n)) return { error: "A word time must be a number of seconds." };
+  const t = round2(n);
+  const lo = wordIndex === 0 ? cue.start : times[wordIndex - 1];
+  const hi = wordIndex === words.length - 1 ? round2(cue.end - END_GAP) : times[wordIndex + 1];
+  if (t < lo - EPS || t > hi + EPS) {
+    return { error: `"${words[wordIndex]}" must start between ${round2(lo)}s and ${round2(hi)}s: after the word before it and before the word after it, inside the cue.` };
+  }
+  const next = times.slice();
+  next[wordIndex] = t;
+  cue.wordStarts = asStored(cue.wordStarts, next);
+  return finish(parsed, text, `Cue ${index + 1}: "${words[wordIndex]}" now starts at ${t}s.`);
+}
+
+/**
+ * Builds a fresh word timing for a cue: the words spread across the cue in
+ * proportion to their length. Replaces any timing it has (Undo replace brings
+ * it back). Meant as a starting point to fix by hand.
+ * @param {object[]} snapshot  the cues the screen is showing
+ */
+export function applyWordSpread(text, snapshot, index) {
+  let parsed = parse(text);
+  if (!parsed) return { error: NOT_JSON };
+  if (!inSync(parsed, snapshot)) return { error: OUT_OF_SYNC };
+  const cue = parsed.cues[index];
+  if (!Number.isInteger(index) || !cue) return { error: OUT_OF_SYNC };
+  const words = captionWords(captionText(cue));
+  if (words.length === 0) return { error: "Add a caption first. There are no words to time." };
+  let prev = cue.start;
+  const times = spreadWordStarts(words, cue.start, cue.end).map((t) => {
+    prev = Math.max(prev, Math.min(t, cue.end - END_GAP));
+    return round2(prev);
+  });
+  const had = cue.wordStarts !== undefined;
+  const stored = asStored(cue.wordStarts, times);
+  if (had) cue.wordStarts = stored;
+  else parsed.cues[index] = insertKey(cue, "params", "wordStarts", stored); // sits after the caption
+  return finish(parsed, text, `Cue ${index + 1}: ${words.length} word${words.length === 1 ? "" : "s"} spread evenly across the cue.${had ? " Undo replace brings the old timing back." : ""} Fix the times by hand where it is off.`);
 }

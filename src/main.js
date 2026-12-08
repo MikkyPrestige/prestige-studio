@@ -14,7 +14,7 @@ import { ACTION_REGISTRY } from "./studio/actions.js";
 import { readyNote } from "./studio/loadNote.js";
 import { createCueTools } from "./ui/cue-tools.js";
 import { createCuePanel } from "./ui/cue-panel.js";
-import { applyCueField, applyCueParam, applySheetField } from "./studio/sheetEdit.js";
+import { applyCueField, applyCueParam, applySheetField, applyWordSpread, applyWordTime } from "./studio/sheetEdit.js";
 import { paintCaption } from "./ui/caption-dom.js";
 import { createVoiceoverTiming } from "./ui/voiceover-timing.js";
 import { btn } from "./ui/dom.js";
@@ -251,6 +251,10 @@ cuePanel = createCuePanel({
   onSheet: (field, value) => commitEdit(applySheetField(cueEditorEl.value, field, value)),
   onCue: (index, field, value) => commitEdit(applyCueField(cueEditorEl.value, cueSheet.cues, index, field, value)),
   onParam: (index, key, value) => commitEdit(applyCueParam(cueEditorEl.value, cueSheet.cues, index, key, value)),
+  // Here stamps the playhead as it is when the button is pressed; commitEdit then pauses and keeps it there.
+  getTime: () => currentTime,
+  onWord: (index, word, seconds) => commitEdit(applyWordTime(cueEditorEl.value, cueSheet.cues, index, word, seconds)),
+  onSpread: (index) => commitEdit(applyWordSpread(cueEditorEl.value, cueSheet.cues, index)),
 });
 cuePanel.refresh();
 cuePanel.setActive(cueSheet.cues.indexOf(getActiveCue(currentTime)));

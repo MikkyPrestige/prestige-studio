@@ -1208,6 +1208,49 @@ h1 {
   color: var(--muted);
 }
 
+/* Word timing: one row per caption word */
+.word-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.word-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.2em auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.word-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: var(--ivory);
+}
+
+.word-time {
+  min-width: 0;
+  font-family: var(--mono, ui-monospace, monospace);
+}
+
+.word-btns {
+  display: flex;
+  gap: 4px;
+}
+
+.word-btns .btn {
+  min-width: 36px;
+}
+
+.word-timing .btn {
+  align-self: flex-start;
+}
+
+.word-timing .btn[hidden] {
+  display: none;
+}
+
 /* Why a panel change was refused */
 .cue-panel-note {
   margin: 0;
