@@ -84,7 +84,7 @@ export function suggestAction(cues, time, fallback = "") {
 // The editor text must still be the sheet the strip is showing: same number of
 // cues, and the same action and times in every slot. Otherwise the indexes the
 // plan was made with would point at the wrong cues.
-function inSync(parsed, snapshot) {
+export function inSync(parsed, snapshot) {
   if (!isObject(parsed) || !Array.isArray(parsed.cues) || parsed.cues.length !== snapshot.length) return false;
   return snapshot.every((s, i) => {
     const c = parsed.cues[i];
@@ -94,7 +94,7 @@ function inSync(parsed, snapshot) {
 
 // Puts `key` just before `beforeKey` so a pinned duration sits with the other
 // top-level settings and not after the cue list.
-function insertKey(obj, beforeKey, key, value) {
+export function insertKey(obj, beforeKey, key, value) {
   const out = {};
   for (const [k, v] of Object.entries(obj)) {
     if (k === beforeKey) out[key] = value;

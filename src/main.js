@@ -12,6 +12,8 @@ import { applyEdits } from "./studio/cueDrag.js";
 import { applyCueOp } from "./studio/cueOps.js";
 import { ACTION_REGISTRY } from "./studio/actions.js";
 import { createCueTools } from "./ui/cue-tools.js";
+import { createCuePanel } from "./ui/cue-panel.js";
+import { applyCueField, applySheetField } from "./studio/sheetEdit.js";
 import { paintCaption } from "./ui/caption-dom.js";
 import { createVoiceoverTiming } from "./ui/voiceover-timing.js";
 import { btn } from "./ui/dom.js";
@@ -73,6 +75,9 @@ let audioEnv = null; // loudness envelope, shared by preview and export
 let audioLoadId = 0;
 let exportAbort = null;
 
+// The edit panel under the timeline. Made further down; null until then.
+let cuePanel = null;
+
 function setStatus(message, isError = false) {
   statusBarEl.textContent = message;
   statusBarEl.classList.toggle("error", isError);
@@ -119,6 +124,7 @@ function renderFrameAt(t) {
   syncOverlay(currentTime);
 
   cueStrip.setTime(currentTime, activeCue);
+  cuePanel?.setActive(activeCue ? cueSheet.cues.indexOf(activeCue) : -1);
   scrubberEl.max = String(cueSheet.duration);
   scrubberEl.value = String(currentTime);
   timeReadoutEl.textContent = `${currentTime.toFixed(2)}s / ${cueSheet.duration.toFixed(2)}s`;
@@ -201,10 +207,28 @@ cueStrip.update(cueSheet, timeline);
 renderFrameAt(0);
 requestAnimationFrame(tick);
 
+// Writes an edit into the editor (from the buttons under the timeline or the
+// panel below it) and keeps the playhead where it was. Returns true, or the
+// reason it was refused.
+function commitEdit(r) {
+  pausePlayback();
+  if (r.error) return r.error;
+  if (r.unchanged) return true;
+  const keep = currentTime;
+  const ok = sheetUI.editText(r.text);
+  if (!ok) return "That change was not accepted by the validator. See the errors under the editor.";
+  audioCtrl.seek(keep);
+  renderFrameAt(keep);
+  setStatus(r.message);
+  return true;
+}
+
+const RIG_CHOICES = Object.entries(ACTION_REGISTRY).map(([id, e]) => ({ id, category: e.category, summary: e.summary }));
+
 // Add / split / delete at the playhead. Writes through the editor like a drag does.
 const cueTools = createCueTools({
   container: document.getElementById("cue-tools"),
-  actions: Object.entries(ACTION_REGISTRY).map(([id, e]) => ({ id, category: e.category, summary: e.summary })),
+  actions: RIG_CHOICES,
   // Pausing first means the playhead the plan is made at is the one still there when it is written.
   getState: () => {
     pausePlayback();
@@ -212,19 +236,19 @@ const cueTools = createCueTools({
   },
   // A refused button shows its reason under the buttons and pulses the playhead.
   onBlocked: () => cueStrip.flashPlayhead(),
-  onChange(plan) {
-    pausePlayback();
-    const r = applyCueOp(cueEditorEl.value, plan, cueSheet.cues);
-    if (r.error) return r.error;
-    const keep = currentTime;
-    const ok = sheetUI.editText(r.text);
-    if (!ok) return "That change was not accepted by the validator. See the errors under the editor.";
-    audioCtrl.seek(keep);
-    renderFrameAt(keep);
-    setStatus(r.message);
-    return true;
-  },
+  onChange: (plan) => commitEdit(applyCueOp(cueEditorEl.value, plan, cueSheet.cues)),
 });
+
+// Title, accent, clip length, caption style, and the rig and caption of the cue at the playhead.
+cuePanel = createCuePanel({
+  container: document.getElementById("cue-panel"),
+  actions: RIG_CHOICES,
+  getState: () => ({ sheet: cueSheet }),
+  onSheet: (field, value) => commitEdit(applySheetField(cueEditorEl.value, field, value)),
+  onCue: (index, field, value) => commitEdit(applyCueField(cueEditorEl.value, cueSheet.cues, index, field, value)),
+});
+cuePanel.refresh();
+cuePanel.setActive(cueSheet.cues.indexOf(getActiveCue(currentTime)));
 
 // Event Listeners
 btnPlayEl.addEventListener("click", () => {
@@ -354,6 +378,7 @@ function applyCueEditor() {
   cueSheet = result.sheet;
   timeline = makeTimeline(cueSheet);
   cueStrip.update(cueSheet, timeline);
+  cuePanel?.refresh();
   audioCtrl.seek(0);
   renderFrameAt(0);
   const warn = result.warnings.length
