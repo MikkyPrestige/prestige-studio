@@ -7,6 +7,7 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { BRAND_PALETTE } from "./schema.js";
 import { ActionRig, PARAM_LIMITS, clampParam, clampRange } from "./actions.js";
 import { cueProgress } from "./cues.js";
+import { EXPOSURE, GLOW_BASE, glowStrength } from "./glow.js";
 
 import { OUTPUT_WIDTH, OUTPUT_HEIGHT, OUTPUT_FPS } from "./stage-constants.js";
 
@@ -46,7 +47,7 @@ export class PrestigeStage {
     this.renderer.setSize(this.width, this.height, false);
     this.renderer.setPixelRatio(1);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = EXPOSURE;
 
     // 4. Post-Processing Bloom
     this.composer = new EffectComposer(this.renderer);
@@ -89,7 +90,7 @@ export class PrestigeStage {
 
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(this.width, this.height),
-      0.55,
+      GLOW_BASE,
       0.4,
       0.82,
     );
@@ -150,7 +151,7 @@ export class PrestigeStage {
       const intensity = clampParam(c?.params?.intensity, I.default, I.min, I.max);
       const react = clampRange(c?.params?.react, R.default, R.min, R.max);
       const energy = audio && react > 0 ? audio.energyAt(timeSec) : 0;
-      return (0.55 + energy * 0.4 * react) * intensity;
+      return glowStrength(energy, react, intensity);
     };
     const layer = (c) =>
       this.actionRig.applyCue(c, cueProgress(c, timeSec), timeSec, this.camera, audio, pose);
