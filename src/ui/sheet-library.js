@@ -4,6 +4,7 @@
 import { btn, h, makeDialog } from "./dom.js";
 import { TEMPLATES, templateText } from "../studio/templates.js";
 import { isStarterText, loadedNote } from "../studio/loadNote.js";
+import { newTemplateText } from "../studio/newSheet.js";
 import { DEFAULT_CUE_SHEET } from "../studio/schema.js";
 import { cleanName, createLibrary, formatAgo, pickStorage, previewCues } from "../studio/library.js";
 
@@ -76,12 +77,18 @@ export function createSheetUI({ editor, bar, apply, setStatus, storage }) {
   addEventListener("pagehide", flushDraft);
 
   // ---- replacing the editor's content, without losing anything ----
+  // True from "Add template" until the sheet is saved or replaced: Save as then
+  // has "Also show in Templates" ticked already.
+  let templateDraft = false;
+
   function replaceEditor(text, next, message) {
+    templateDraft = false;
     const before = { text: editor.value, ...current };
     // Work that would be lost is kept as a "Recovered" sheet.
     // Untouched starter text (the default sheet or any template) is not work.
     const untouched = isStarterText(before.text, [
       JSON.stringify(DEFAULT_CUE_SHEET, null, 2),
+      newTemplateText(),
       ...TEMPLATES.map((t) => templateText(t.id)),
       ...lib.templates().templates.map((t) => t.text),
     ]);
@@ -144,9 +151,11 @@ export function createSheetUI({ editor, bar, apply, setStatus, storage }) {
       initial: current.name || safeTitle() || "My sheet",
       action: "Save",
       withTemplate: true,
+      ticked: templateDraft,
       onSubmit: (name, asTemplate) => {
         const r = lib.save({ name, text: editor.value, template: asTemplate });
         if (!r.ok) return r.error;
+        templateDraft = false;
         current = { id: r.id, name: r.name, savedText: editor.value };
         flushDraft();
         refreshBar();
@@ -184,12 +193,12 @@ export function createSheetUI({ editor, bar, apply, setStatus, storage }) {
     if (err) { nameError.textContent = err; nameError.hidden = false; return; }
     nameDialog.close();
   }
-  function askName({ title, initial, action, onSubmit, withTemplate = false }) {
+  function askName({ title, initial, action, onSubmit, withTemplate = false, ticked = false }) {
     nameDialog.querySelector("h2").textContent = title;
     nameOk.textContent = action;
     nameInput.value = initial;
     tplRow.hidden = !withTemplate;
-    tplCheck.checked = false;
+    tplCheck.checked = withTemplate && ticked;
     nameError.hidden = true;
     nameSubmit = onSubmit;
     nameDialog.showModal();
@@ -234,12 +243,24 @@ export function createSheetUI({ editor, bar, apply, setStatus, storage }) {
     h("h3", { class: "template-heading", text: "Built-in" }),
     builtinGrid);
 
+  // Opens a fresh sheet to write a template in. Whatever is in the editor is kept
+  // as usual (Recovered / Undo replace), and Save as is ready to list it.
+  function addTemplate() {
+    tplDialog.close();
+    const ok = replaceEditor(newTemplateText(), { id: null, name: null, savedText: null },
+      (kept) => loadedNote("New template sheet opened. Edit it, then press Save as… (\u201cAlso show in Templates\u201d is already ticked).", kept));
+    if (ok) templateDraft = true;
+    editor.scrollIntoView?.({ block: "nearest" });
+  }
+
   function renderYourTemplates() {
     const res = lib.templates();
-    const head = h("h3", { class: "template-heading", text: "Your templates" });
+    const head = h("div", { class: "template-head-row" },
+      h("h3", { class: "template-heading", text: "Your templates" }),
+      btn("Add template", addTemplate, "primary small", { title: "Open a new sheet to write a template in" }));
     if (!res.ok) { yoursBox.replaceChildren(head, h("p", { class: "dialog-error", text: res.error })); return; }
     if (res.templates.length === 0) {
-      yoursBox.replaceChildren(head, h("p", { class: "empty", text: "Nothing here yet. In Save as…, tick “Also show in Templates”, or press Add to Templates on a sheet in My sheets." }));
+      yoursBox.replaceChildren(head, h("p", { class: "empty", text: "Nothing here yet. Press Add template to write one, or tick “Also show in Templates” in Save as…, or press Add to Templates on a sheet in My sheets." }));
       return;
     }
     const grid = h("div", { class: "template-grid" });

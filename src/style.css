@@ -530,6 +530,18 @@ h1 {
   gap: 6px;
 }
 
+.template-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 14px 0 8px;
+}
+
+.template-head-row .template-heading {
+  margin: 0;
+}
+
 .template-heading {
   margin: 14px 0 8px;
   font-size: 12px;
