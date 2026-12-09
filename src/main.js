@@ -4,6 +4,8 @@ import { DEFAULT_CUE_SHEET, loadCueSheet } from "./studio/schema.js";
 import { buildTimeline } from "./studio/timeline.js";
 import { CAPTION_LIFT_EM, resolveCaptionStyle, resolveCaptionY } from "./studio/captions.js";
 import { formatProblem } from "./studio/validate.js";
+import { plainProblem } from "./studio/plainProblems.js";
+import { createModeSwitch } from "./ui/mode.js";
 import { PrestigeStage } from "./studio/stage.js";
 import { StudioAudioController } from "./studio/studioAudio.js";
 import { createSheetUI } from "./ui/sheet-library.js";
@@ -54,6 +56,21 @@ const progressBarEl = document.getElementById("export-progress");
 const cueEditorEl = document.getElementById("cue-editor");
 const btnApplyCuesEl = document.getElementById("btn-apply-cues");
 const cueProblemsEl = document.getElementById("cue-problems");
+
+// Simple view (panel and buttons, JSON hidden) or Code view (the JSON box). The
+// JSON editor stays in the page either way. Going from Code to Simple applies
+// whatever was typed first, so the panel never works from stale text.
+let appliedText = ""; // the editor text that is on the stage now
+let lastProblems = { errors: [], warnings: [] };
+let storage = null;
+try { storage = localStorage; } catch { /* blocked: the view just is not remembered */ }
+const modeSwitch = createModeSwitch({
+  app: document.getElementById("app"),
+  mount: document.getElementById("mode-mount"),
+  storage,
+  leaveCode: () => cueEditorEl.value === appliedText || applyCueEditor(),
+  onChange: () => renderProblems(lastProblems),
+});
 
 // Initialize 3D Stage & Audio Sync Controller
 const stage = new PrestigeStage(viewportEl);
@@ -203,7 +220,7 @@ const cueStrip = createCueStrip({
       renderFrameAt(keep);
       setStatus(edits.length > 1 ? "Moved the cut between two cues." : `Cue ${edits[0].index + 1} is now ${edits[0].start.toFixed(2)}s to ${edits[0].end.toFixed(2)}s.`);
     } else {
-      setStatus("Those times were not accepted by the validator. See the errors under the editor.", true);
+      setStatus("Those times were not accepted by the validator. See the errors listed below.", true);
     }
   },
 });
@@ -220,7 +237,7 @@ function commitEdit(r) {
   if (r.unchanged) return true;
   const keep = currentTime;
   const ok = sheetUI.editText(r.text);
-  if (!ok) return "That change was not accepted by the validator. See the errors under the editor.";
+  if (!ok) return "That change was not accepted by the validator. See the errors listed below.";
   audioCtrl.seek(keep);
   renderFrameAt(keep);
   setStatus(r.message);
@@ -329,7 +346,10 @@ document.getElementById("btn-record").addEventListener("click", () => recorderDi
 
 // Lists errors and warnings under the editor. Built with textContent, never
 // innerHTML: the messages contain text the user typed.
-function renderProblems({ errors, warnings }) {
+function renderProblems(problems) {
+  const { errors, warnings } = problems;
+  lastProblems = problems;
+  const say = modeSwitch.mode === "simple" ? plainProblem : formatProblem;
   cueProblemsEl.replaceChildren();
   const rows = [
     ...errors.map((p) => ["error", "ERROR", p]),
@@ -341,11 +361,12 @@ function renderProblems({ errors, warnings }) {
     const tagEl = document.createElement("span");
     tagEl.className = "tag";
     tagEl.textContent = tag;
-    li.append(tagEl, formatProblem(problem));
+    li.append(tagEl, say(problem));
     cueProblemsEl.append(li);
   }
   cueProblemsEl.hidden = rows.length === 0;
   cueEditorEl.classList.toggle("invalid", errors.length > 0);
+  modeSwitch.setErrors(errors.length);
 }
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -377,13 +398,14 @@ function applyCueEditor() {
 
   if (!result.sheet) {
     setStatus(
-      `Cue sheet not applied: ${plural(result.errors.length, "error")}. Details are listed under the editor.`,
+      `Cue sheet not applied: ${plural(result.errors.length, "error")}. Details are listed below.`,
       true,
     );
     return false;
   }
 
   pausePlayback();
+  appliedText = cueEditorEl.value;
   cueSheet = result.sheet;
   timeline = makeTimeline(cueSheet);
   cueStrip.update(cueSheet, timeline);
@@ -391,7 +413,7 @@ function applyCueEditor() {
   audioCtrl.seek(0);
   renderFrameAt(0);
   const warn = result.warnings.length
-    ? ` ${plural(result.warnings.length, "warning")} listed under the editor.`
+    ? ` ${plural(result.warnings.length, "warning")} listed below.`
     : "";
   setStatus(
     `Applied cue sheet "${cueSheet.title}" (${cueSheet.duration}s, ${plural(cueSheet.cues.length, "cue")}).${warn}${audioFitNote()}`,

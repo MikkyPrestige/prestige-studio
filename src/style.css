@@ -231,6 +231,38 @@ h1 {
   accent-color: var(--accent);
 }
 
+/* Simple view hides the JSON box and the Apply button; Code shows them. */
+[data-mode="simple"] .code-only {
+  display: none;
+}
+
+.mode-mount {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mode-switch .seg {
+  min-width: 72px;
+}
+
+.mode-note {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--ivory);
+}
+
+.mode-note[hidden] {
+  display: none;
+}
+
 .editor-toolbar {
   display: flex;
   justify-content: space-between;

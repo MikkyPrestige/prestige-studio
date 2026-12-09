@@ -238,7 +238,7 @@ export function createSheetUI({ editor, bar, apply, setStatus, storage }) {
   }
   const yoursBox = h("div", { class: "template-section" });
   const tplDialog = makeDialog("Templates",
-    h("p", { class: "dialog-note", text: "Starting points. Pick one, then edit the JSON." }),
+    h("p", { class: "dialog-note", text: "Starting points. Pick one, then change it to suit." }),
     yoursBox,
     h("h3", { class: "template-heading", text: "Built-in" }),
     builtinGrid);

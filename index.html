@@ -11,7 +11,7 @@
     <title>PRESTIGE 3D Motion Studio</title>
   </head>
   <body>
-    <div id="app" class="studio-shell">
+    <div id="app" class="studio-shell" data-mode="simple">
       <!-- Left: 9:16 Vertical Stage Preview -->
       <section class="stage-column">
         <div class="stage-frame-wrapper">
@@ -88,7 +88,8 @@
         ></progress>
 
         <div id="sheet-bar" class="sheet-bar" role="toolbar" aria-label="Templates and saved sheets"></div>
-        <div class="editor-toolbar">
+        <div id="mode-mount" class="mode-mount"></div>
+        <div class="editor-toolbar code-only">
           <label for="cue-editor" class="editor-label">JSON Cue Sheet</label>
           <button id="btn-apply-cues" type="button" class="btn secondary">
             Apply Cue Sheet
@@ -96,7 +97,7 @@
         </div>
         <textarea
           id="cue-editor"
-          class="cue-editor"
+          class="cue-editor code-only"
           spellcheck="false"
           aria-describedby="cue-problems"
         ></textarea>
