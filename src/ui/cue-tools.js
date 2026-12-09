@@ -4,6 +4,7 @@
 
 import { btn, h, makeDialog } from "./dom.js";
 import { createInlineNote } from "./inline-note.js";
+import { createRigPicker } from "./rig-picker.js";
 import { planAdd, planDelete, planSplit, suggestAction } from "../studio/cueOps.js";
 
 /**
@@ -38,30 +39,16 @@ export function createCueTools({ container, actions, getState, onChange, onBlock
     if (result !== true) refuse(result);
   }
 
-  // ---- add dialog: pick the rig, optional caption ----
-  const select = h("select", { class: "name-input", "aria-label": "Action for the new cue" });
-  const groups = new Map();
-  for (const a of actions) {
-    const key = a.category || "other";
-    if (!groups.has(key)) groups.set(key, h("optgroup", { label: key === "lukso" ? "LUKSO" : key[0].toUpperCase() + key.slice(1) }));
-    groups.get(key).append(h("option", { value: a.id, text: a.id.replace(/_/g, " ").toLowerCase() }));
-  }
-  select.append(...groups.values());
-  const summary = h("p", { class: "dialog-note" });
+  // ---- add dialog: pick the rig (with its description), optional caption ----
+  const picker = createRigPicker({ actions });
   const range = h("p", { class: "dialog-note" });
   const caption = h("input", { type: "text", class: "name-input", maxlength: "200", placeholder: "Caption (optional)", "aria-label": "Caption for the new cue" });
   const error = h("p", { class: "dialog-error", role: "alert", hidden: "" });
   let pending = null;
 
-  const showSummary = () => {
-    const a = actions.find((x) => x.id === select.value);
-    summary.textContent = a?.summary || "";
-  };
-  select.addEventListener("change", showSummary);
-
   const submit = () => {
     if (!pending) return;
-    const result = onChange({ ...pending, action: select.value, caption: caption.value });
+    const result = onChange({ ...pending, action: picker.value, caption: caption.value });
     if (result === true) dialog.close();
     else {
       error.textContent = result;
@@ -69,7 +56,7 @@ export function createCueTools({ container, actions, getState, onChange, onBlock
     }
   };
   caption.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
-  const dialog = makeDialog("Add cue", range, select, summary, caption, error,
+  const dialog = makeDialog("Add cue", range, picker.el, caption, error,
     h("div", { class: "dialog-actions" }, btn("Add cue", submit, "primary small")));
   dialog.addEventListener("close", () => { pending = null; });
 
@@ -80,13 +67,12 @@ export function createCueTools({ container, actions, getState, onChange, onBlock
     if (!plan.ok) return refuse(plan.reason);
     pending = plan;
     const wanted = suggestAction(cues, time, actions[0]?.id);
-    if (actions.some((a) => a.id === wanted)) select.value = wanted;
+    if (actions.some((a) => a.id === wanted)) picker.setValue(wanted);
     caption.value = "";
     error.hidden = true;
     range.textContent = `New cue from ${plan.start.toFixed(2)}s to ${plan.end.toFixed(2)}s (cue ${plan.at + 1}).`;
-    showSummary();
+    picker.reset();
     dialog.showModal();
-    select.focus();
   }
 
   return { addBtn, splitBtn, delBtn, clearNote: note.clear };

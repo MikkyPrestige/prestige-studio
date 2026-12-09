@@ -49,6 +49,7 @@ export function createSheetUI({ editor, bar, apply, setStatus, storage }) {
   const undoBtn = btn("Undo replace", () => undo(), "secondary small", { hidden: "" });
   const saveBtn = btn("Save", () => save(), "primary small");
   bar.append(
+    btn("New", () => newDialog.showModal(), "secondary small", { title: "Start a new sheet" }),
     btn("Templates", () => openTemplates(), "secondary small"),
     btn("My sheets", () => openLibrary(), "secondary small"),
     saveBtn,
@@ -242,6 +243,24 @@ export function createSheetUI({ editor, bar, apply, setStatus, storage }) {
     yoursBox,
     h("h3", { class: "template-heading", text: "Built-in" }),
     builtinGrid);
+
+  // New sheet: a blank one, or pick a template to start from. Anything unsaved in
+  // the editor is kept as for every other replacement (Recovered / Undo replace).
+  const newDialog = makeDialog("New sheet",
+    h("p", { class: "dialog-note", text: "Whatever is in the editor now is kept: see Undo replace and My sheets \u2192 Recovered." }),
+    h("div", { class: "new-choices" },
+      h("button", { type: "button", class: "btn primary new-choice", onclick: () => startBlank() },
+        h("span", { class: "new-choice-title", text: "Blank sheet" }),
+        h("span", { class: "new-choice-note", text: "One cue, 6 seconds. Add your own cues." })),
+      h("button", { type: "button", class: "btn secondary new-choice", onclick: () => { newDialog.close(); openTemplates(); } },
+        h("span", { class: "new-choice-title", text: "From a template" }),
+        h("span", { class: "new-choice-note", text: "Pick a starting point, then change it to suit." }))));
+
+  function startBlank() {
+    newDialog.close();
+    replaceEditor(templateText("blank-starter"), { id: null, name: null, savedText: null },
+      (kept) => loadedNote("New blank sheet.", kept));
+  }
 
   // Opens a fresh sheet to write a template in. Whatever is in the editor is kept
   // as usual (Recovered / Undo replace), and Save as is ready to list it.
