@@ -27,6 +27,7 @@ import { queueJob, takeResult } from "./studio/captionsHandoff.js";
 import { INTERRUPTED_MESSAGE, takeInterrupted } from "./studio/crashGuard.js";
 import { pickStorage } from "./studio/library.js";
 import { createVoiceoverStore, idbKv } from "./studio/voiceoverStore.js";
+import { removeVoiceover } from "./studio/voiceoverRemove.js";
 import { createBatchDialog } from "./ui/batch-dialog.js";
 import { decodeAudioFile, computeEnergyEnvelope } from "./studio/audioEnergy.js";
 
@@ -48,6 +49,7 @@ const timeReadoutEl = document.getElementById("time-readout");
 const scrubberEl = document.getElementById("scrubber");
 const audioInputEl = document.getElementById("audio-input");
 const audioNameEl = document.getElementById("audio-name");
+const audioRemoveEl = document.getElementById("btn-remove-audio");
 
 const btnExportEl = document.getElementById("btn-export");
 const btnCancelEl = document.getElementById("btn-cancel");
@@ -305,6 +307,7 @@ async function loadVoiceoverFile(file, { remember = true } = {}) {
   pausePlayback();
   audioNameEl.textContent = file.name;
   audioCtrl.loadFile(file);
+  audioRemoveEl.hidden = !audioCtrl.hasAudio();
   audioCtrl.seek(0);
 
   // Drop the previous track's data until the new one is analysed.
@@ -334,6 +337,23 @@ async function loadVoiceoverFile(file, { remember = true } = {}) {
     );
   }
 }
+
+audioRemoveEl.addEventListener("click", async () => {
+  const note = await removeVoiceover({
+    pause: pausePlayback,
+    cancelLoad: () => { audioLoadId++; }, // a decode still running must not bring the audio back
+    clearAudio: () => audioCtrl.clearFile(),
+    clearData: () => { audioBuffer = null; audioEnv = null; },
+    clearSaved: () => voiceoverStore.clear(),
+    refresh: () => {
+      audioNameEl.textContent = "No audio";
+      audioRemoveEl.hidden = true;
+      audioCtrl.seek(currentTime);
+      renderFrameAt(currentTime);
+    },
+  });
+  setStatus(note);
+});
 
 audioInputEl.addEventListener("change", (e) => {
   const file = e.target.files?.[0];
