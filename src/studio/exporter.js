@@ -13,32 +13,40 @@ import { HEADER_Y } from './stage-constants.js';
 import { buildTimeline } from './timeline.js';
 import { drawCaptionLayers } from './captions.js';
 import { BRAND_PALETTE } from './schema.js';
+import { LOGO_GAP, LOGO_SIZE, loadBrandLogo } from './brandLogo.js';
 
 // Draws the fixed 9:16 PRESTIGE Safe-Zone Wrapper onto a 1080x1920 2D context
 // `captions` are the layers from timeline.captionsAt; a plain `caption` string
 // is still accepted and drawn at full opacity.
-export function drawSafeZoneOverlay(ctx, { title, accent, caption, captions, captionY = null, captionStyle = "box" }) {
+export function drawSafeZoneOverlay(ctx, { title, accent, caption, captions, captionY = null, captionStyle = "box", logo = null }) {
   ctx.save();
 
   // Top Header (see HEADER_Y)
   const headerY = HEADER_Y;
   const leftMargin = 84;
 
-  // Geometric "P" monogram badge
-  ctx.strokeStyle = accent || BRAND_PALETTE.pink;
-  ctx.lineWidth = 5;
-  ctx.strokeRect(leftMargin, headerY - 34, 64, 64);
+  // The P logo, as in the preview. If it could not be loaded, a drawn P box.
+  let textX = leftMargin + 88;
+  if (logo) {
+    ctx.drawImage(logo, leftMargin, headerY - LOGO_SIZE / 2, LOGO_SIZE, LOGO_SIZE);
+    textX = leftMargin + LOGO_SIZE + LOGO_GAP;
+  } else {
+    ctx.strokeStyle = accent || BRAND_PALETTE.pink;
+    ctx.lineWidth = 5;
+    ctx.strokeRect(leftMargin, headerY - 34, 64, 64);
 
-  ctx.fillStyle = BRAND_PALETTE.ivory;
-  ctx.font = '700 34px system-ui, -apple-system, sans-serif';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('P', leftMargin + 21, headerY - 1);
+    ctx.fillStyle = BRAND_PALETTE.ivory;
+    ctx.font = '700 34px system-ui, -apple-system, sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('P', leftMargin + 21, headerY - 1);
+  }
 
   // Brand + Cue Title tag
   ctx.fillStyle = BRAND_PALETTE.ivory;
   ctx.globalAlpha = 0.85;
   ctx.font = '600 26px system-ui, -apple-system, monospace';
-  ctx.fillText(`PRESTIGE  //  ${(title || 'SIGNAL').toUpperCase()}`, leftMargin + 88, headerY - 1);
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`PRESTIGE  //  ${(title || 'SIGNAL').toUpperCase()}`, textX, headerY - 1);
   ctx.globalAlpha = 1;
 
   // Bottom Anchor Caption (fades and drifts as cues change)
@@ -158,6 +166,7 @@ export async function exportStudioMp4({
   compositeCanvas.height = OUTPUT_HEIGHT;
   const ctx = compositeCanvas.getContext('2d');
   const glCanvas = stage.getCanvas();
+  const logo = await loadBrandLogo(); // null if it cannot load: the drawn P box is used
 
   const output = new Output({
     format: new Mp4OutputFormat({ fastStart: 'in-memory' }),
@@ -208,6 +217,7 @@ export async function exportStudioMp4({
         captions: timeline.captionsAt(timeSec),
         captionY: cueSheet.captionY,
         captionStyle: cueSheet.captionStyle,
+        logo,
       });
 
       // Awaiting add() respects encoder and writer backpressure.
