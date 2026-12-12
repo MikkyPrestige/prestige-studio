@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { SURFACE_GLOW } from "../../stage-constants.js";
 import { easeInOutCubic } from "../easing.js";
 
 // A record on a turntable. params.style "vinyl" (default) shows grooves and a
@@ -31,7 +32,7 @@ function buildVinylRecord(rig) {
   const vinyl = new THREE.Group();
   [1.36, 1.2, 1.04, 0.88].forEach((r, i) => ring(rig, vinyl, r - 0.02, r, 0.06, i % 2 === 1));
   const labelGeo = flat(new THREE.CylinderGeometry(0.55, 0.55, 0.14, 48));
-  const label = new THREE.Mesh(labelGeo, rig.glowMat);
+  const label = new THREE.Mesh(labelGeo, rig.tintMat(SURFACE_GLOW));
   vinyl.add(label);
   const notch = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.34, 0.16), rig.obsidianMat);
   notch.position.set(0, 0.3, 0.05);

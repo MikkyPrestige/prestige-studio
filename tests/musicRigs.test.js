@@ -5,6 +5,7 @@ import { ActionRig, ACTION_REGISTRY } from "../src/studio/actions.js";
 import { validateCueSheet } from "../src/studio/validate.js";
 import { scopeTrace } from "../src/studio/rigs/music/oscilloscope.js";
 import { vuReading } from "../src/studio/rigs/music/vu-needle.js";
+import { SURFACE_GLOW } from "../src/studio/stage-constants.js";
 import { LED_FILL } from "../src/studio/rigs/music/eq-led-bars.js";
 import { ARMED_REST } from "../src/studio/rigs/music/drum-pad-matrix.js";
 import { OUTPUT_HEIGHT, OUTPUT_WIDTH } from "../src/studio/stage-constants.js";
@@ -156,6 +157,15 @@ describe("music rigs", () => {
     }
     expect(ARMED_REST).toBeGreaterThan(0.3);
     expect(ARMED_REST).toBeLessThan(2.4);
+  });
+
+  it.each([["SUBWOOFER_CONE", "the speaker cap"], ["VINYL_RECORD", "the record label"], ["CASSETTE_REELS", "the cassette label"]])("%s: %s glows at the calmer surface level, not the full 2.4x", (id) => {
+    const { rig, scene } = mount(id, 1);
+    let n = 0;
+    scene.traverseVisible((o) => { if (o.isMesh && o.material === rig.tintMat(SURFACE_GLOW)) n++; });
+    expect(n).toBe(1);
+    expect(SURFACE_GLOW).toBeGreaterThanOrEqual(1);
+    expect(SURFACE_GLOW).toBeLessThan(2);
   });
 
   it("tint materials follow the accent colour of the cue", () => {

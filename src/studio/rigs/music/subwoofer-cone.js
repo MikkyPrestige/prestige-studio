@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { SURFACE_GLOW } from "../../stage-constants.js";
 
 // A speaker seen from the front: the cone pushes toward the camera on each hit
 // and rings spread out from it.
@@ -38,7 +39,7 @@ function buildSubwooferCone(rig) {
   });
   const capGeo = new THREE.SphereGeometry(0.3, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
   capGeo.rotateX(Math.PI / 2);
-  const cap = new THREE.Mesh(capGeo, rig.glowMat);
+  const cap = new THREE.Mesh(capGeo, rig.tintMat(SURFACE_GLOW));
   cap.position.z = 0.3;
   cone.add(cap);
 

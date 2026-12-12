@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { SURFACE_GLOW } from "../../stage-constants.js";
 
 // Scales the whole rig so its widest moment keeps about 7% of margin at each side of the frame.
 const FIT = 0.92;
@@ -17,7 +18,7 @@ function buildCassetteReels(rig) {
   body.add(rig.bodyEdges(bodyGeo));
 
   const labelGeo = new THREE.BoxGeometry(2.9, 0.5, 0.06);
-  const label = new THREE.Mesh(labelGeo, rig.glowMat);
+  const label = new THREE.Mesh(labelGeo, rig.tintMat(SURFACE_GLOW));
   label.position.set(0, 0.7, 0.17);
 
   const reels = [-0.8, 0.8].map((x) => {
