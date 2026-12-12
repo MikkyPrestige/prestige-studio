@@ -1,5 +1,8 @@
 import * as THREE from "three";
 
+// Scales the whole rig so its widest moment keeps about 7% of margin at each side of the frame.
+const FIT = 0.94;
+
 // Classic LED equaliser: columns of segments that light up from the bottom.
 const COLS = 10;
 const ROWS = 8;
@@ -8,6 +11,7 @@ const GAP_Y = 0.4;
 
 function buildEqLedBars(rig) {
   rig.eqLedGroup.visible = false;
+  rig.eqLedGroup.scale.setScalar(FIT);
   const geo = new THREE.BoxGeometry(0.26, 0.3, 0.2);
   const cols = [];
   for (let c = 0; c < COLS; c++) {

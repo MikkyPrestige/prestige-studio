@@ -67,11 +67,20 @@ describe("music rigs", () => {
     }
   });
 
-  it.each(MUSIC)("%s fits inside the frame (about 3.6 wide) at every point of a cue", (id) => {
+  it.each(MUSIC)("%s keeps its side margins (at most 3.15 of the 3.7 wide frame) at every point of a cue", (id) => {
     for (const t of [0.1, 1, 2, 3, 3.9]) {
       const box = extent(mount(id, t).scene);
-      expect(box.max.x - box.min.x, `${id} width at ${t}`).toBeLessThanOrEqual(3.7);
+      expect(box.max.x - box.min.x, `${id} width at ${t}`).toBeLessThanOrEqual(3.15);
       expect(box.max.y - box.min.y, `${id} height at ${t}`).toBeLessThanOrEqual(6.0);
+    }
+  });
+
+  it.each(MUSIC)("%s keeps its side margins at full loudness too", (id) => {
+    const loud = { energyAt: () => 1 };
+    for (const t of [0.1, 1, 2, 3, 3.9]) {
+      const box = extent(mount(id, t, {}, loud).scene);
+      // loudness swells every rig by up to 4% on purpose
+      expect(box.max.x - box.min.x, `${id} width at ${t}`).toBeLessThanOrEqual(3.15 * 1.04);
     }
   });
 
@@ -92,7 +101,7 @@ describe("music rigs", () => {
 
   it("SUBWOOFER_CONE waves stay inside the frame width", () => {
     for (const t of [0.1, 1, 2, 3, 3.9]) {
-      for (const w of mount("SUBWOOFER_CONE", t).rig.sub.waves) expect(w.scale.x * 2).toBeLessThanOrEqual(3.7);
+      for (const w of mount("SUBWOOFER_CONE", t).rig.sub.waves) expect(w.scale.x * 2).toBeLessThanOrEqual(3.2);
     }
   });
 

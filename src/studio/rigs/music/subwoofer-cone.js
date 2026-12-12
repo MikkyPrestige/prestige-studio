@@ -71,7 +71,7 @@ export const entries = {
       cap.scale.setScalar(1 + kick * 0.15);
       waves.forEach((w, i) => {
         const p = (t * 0.55 + i / WAVES) % 1;
-        w.scale.setScalar(1.45 + p * 0.33); // stays inside the frame width
+        w.scale.setScalar(1.3 + p * 0.28); // stays inside the frame width
         w.position.z = 0.02;
       });
     },

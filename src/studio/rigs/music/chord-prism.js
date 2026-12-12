@@ -1,5 +1,8 @@
 import * as THREE from "three";
 
+// Scales the whole rig so its widest moment keeps about 7% of margin at each side of the frame.
+const FIT = 0.9;
+
 // A beam enters a prism and splits into three notes. The notes light one after
 // another, like an arpeggio, then the whole chord rings together.
 const GEMS = [
@@ -22,6 +25,7 @@ function beam(rig, from, to) {
 
 function buildChordPrism(rig) {
   rig.chordGroup.visible = false;
+  rig.chordGroup.scale.setScalar(FIT);
   const prismGeo = new THREE.CylinderGeometry(0.85, 0.85, 0.7, 3);
   prismGeo.rotateX(Math.PI / 2);
   const prism = new THREE.Mesh(prismGeo, rig.obsidianMat);

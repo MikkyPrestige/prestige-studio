@@ -1,5 +1,8 @@
 import * as THREE from "three";
 
+// Scales the whole rig so its widest moment keeps about 7% of margin at each side of the frame.
+const FIT = 0.95;
+
 // A 4x4 drum machine. A playhead steps through the pads; armed pads pop when it lands.
 const N = 4;
 const GAP = 0.82;
@@ -7,6 +10,7 @@ const ARMED = [0, 3, 4, 7, 8, 10, 12, 13, 15]; // the pattern (pad index, row by
 
 function buildDrumPadMatrix(rig) {
   rig.drumGroup.visible = false;
+  rig.drumGroup.scale.setScalar(FIT);
   const geo = new THREE.BoxGeometry(0.7, 0.7, 0.2);
   const pads = [];
   for (let i = 0; i < N * N; i++) {

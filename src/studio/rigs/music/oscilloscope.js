@@ -2,6 +2,9 @@ import * as THREE from "three";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 
+// Scales the whole rig so its widest moment keeps about 7% of margin at each side of the frame.
+const FIT = 0.86;
+
 // A scope screen with a graticule and a live trace. The trace is drawn fresh
 // from the time on every frame, so scrubbing and export match the preview.
 const W = 3.3;
@@ -16,6 +19,7 @@ function segments(rig, positions, width, muted) {
 
 function buildOscilloscope(rig) {
   rig.scopeGroup.visible = false;
+  rig.scopeGroup.scale.setScalar(FIT);
   const frameGeo = new THREE.BoxGeometry(W + 0.3, H + 0.3, 0.12);
   const frame = new THREE.Mesh(frameGeo, rig.obsidianMat);
   frame.add(rig.bodyEdges(frameGeo));

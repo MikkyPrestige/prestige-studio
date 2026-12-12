@@ -1,11 +1,15 @@
 import * as THREE from "three";
 
+// Scales the whole rig so its widest moment keeps about 7% of margin at each side of the frame.
+const FIT = 0.82;
+
 // A ring of bars pointing outward, like an equaliser bent around a circle.
 const BARS = 48;
 const INNER = 0.85;
 
 function buildRadialEqHalo(rig) {
   rig.haloEqGroup.visible = false;
+  rig.haloEqGroup.scale.setScalar(FIT);
   const spin = new THREE.Group();
   const bars = [];
   const geo = new THREE.BoxGeometry(0.09, 1, 0.14);

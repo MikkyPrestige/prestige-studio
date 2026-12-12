@@ -1,5 +1,8 @@
 import * as THREE from "three";
 
+// Scales the whole rig so its widest moment keeps about 7% of margin at each side of the frame.
+const FIT = 0.96;
+
 // A mixing desk: six channel strips with a fader that slides and a knob that turns.
 const CH = 6;
 const GAP = 0.56;
@@ -7,6 +10,7 @@ const TRAVEL = 1.15; // the cap moves from -TRAVEL to +TRAVEL
 
 function buildMixerFaders(rig) {
   rig.mixerGroup.visible = false;
+  rig.mixerGroup.scale.setScalar(FIT);
   const strips = [];
   const slotGeo = new THREE.BoxGeometry(0.1, 2.7, 0.1);
   const capGeo = new THREE.BoxGeometry(0.4, 0.24, 0.2);

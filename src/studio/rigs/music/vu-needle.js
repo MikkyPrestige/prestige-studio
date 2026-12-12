@@ -1,5 +1,8 @@
 import * as THREE from "three";
 
+// Scales the whole rig so its widest moment keeps about 7% of margin at each side of the frame.
+const FIT = 0.94;
+
 // Two analogue VU meters (left and right). The needle is a smoothed loudness,
 // like a real meter: it climbs fast and falls slowly.
 const SWEEP = 0.95; // the needle moves +- this many radians from straight up
@@ -44,6 +47,7 @@ function buildMeter(rig, y) {
 
 function buildVuNeedle(rig) {
   rig.vuGroup.visible = false;
+  rig.vuGroup.scale.setScalar(FIT);
   const left = buildMeter(rig, 1.1);
   const right = buildMeter(rig, -1.1);
   rig.vuGroup.add(left.g, right.g);

@@ -1,5 +1,8 @@
 import * as THREE from "three";
 
+// Scales the whole rig so its widest moment keeps about 7% of margin at each side of the frame.
+const FIT = 0.92;
+
 // A cassette with both reels turning. The tape moves from the left reel to the right over the cue.
 function face(geo) {
   geo.rotateX(Math.PI / 2);
@@ -8,6 +11,7 @@ function face(geo) {
 
 function buildCassetteReels(rig) {
   rig.cassetteGroup.visible = false;
+  rig.cassetteGroup.scale.setScalar(FIT);
   const bodyGeo = new THREE.BoxGeometry(3.4, 2.2, 0.3);
   const body = new THREE.Mesh(bodyGeo, rig.obsidianMat);
   body.add(rig.bodyEdges(bodyGeo));
