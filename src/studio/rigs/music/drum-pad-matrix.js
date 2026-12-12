@@ -6,6 +6,8 @@ const FIT = 0.95;
 // A 4x4 drum machine. A playhead steps through the pads; armed pads pop when it lands.
 const N = 4;
 const GAP = 0.82;
+const DECAY = 1; // how fast a hit fades, per step
+export const ARMED_REST = 0.6; // glow brightness of an armed pad at rest
 const ARMED = [0, 3, 4, 7, 8, 10, 12, 13, 15]; // the pattern (pad index, row by row from the top)
 
 function buildDrumPadMatrix(rig) {
@@ -29,7 +31,7 @@ export const parts = [{ name: "DrumPadMatrix", group: "drumGroup", build: buildD
 export const entries = {
   DRUM_PAD_MATRIX: {
     category: "music",
-    summary: "A 4x4 drum machine: a playhead steps through sixteen pads and the armed ones light up and pop. With audio loaded, harder hits pop higher.",
+    summary: "A 4x4 drum machine: a playhead steps through sixteen pads. The nine armed pads keep a dim fill so the pattern reads, and light up and pop when the playhead lands. With audio loaded, harder hits pop higher.",
     params: ["bpm: 40 to 200 (default 96)"],
     keys: ["bpm"],
     update(rig, { t, time, energyAt, params }) {
@@ -41,9 +43,10 @@ export const entries = {
       rig.drum.pads.forEach(({ m, armed }, i) => {
         // steps since the playhead was last here, 0..16
         const since = (((head - i) % 16) + 16) % 16 + (steps % 1);
-        const hit = armed ? Math.exp(-since * 1.4) * gain : 0;
+        const hit = armed ? Math.exp(-since * DECAY) * gain : 0;
         const onHead = i === head;
-        m.material = armed && (hit > 0.35 || onHead) ? rig.glowMat : rig.obsidianMat;
+        // an armed pad keeps a dim fill so the whole pattern can be read; the hit lights it fully
+        m.material = armed ? (hit > 0.35 || onHead ? rig.glowMat : rig.tintMat(ARMED_REST)) : rig.obsidianMat;
         m.scale.z = 1 + hit * 1.6;
         m.position.z = hit * 0.18 + (onHead ? 0.04 : 0);
       });

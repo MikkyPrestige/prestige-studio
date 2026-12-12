@@ -104,6 +104,15 @@ export class ActionRig {
     return lines;
   }
 
+  /** A flat glow material at its own brightness (glowMat is 2.4x the accent). It follows the accent colour. */
+  tintMat(mult) {
+    this._tints ||= new Map();
+    if (!this._tints.has(mult)) {
+      this._tints.set(mult, new THREE.MeshBasicMaterial({ color: this.accentColor.clone().multiplyScalar(mult) }));
+    }
+    return this._tints.get(mult);
+  }
+
   /** Edges for a dark solid body: thick enough to read on a phone, light enough for small shapes. */
   bodyEdges(geometry, muted = false) {
     return this.fatEdges(geometry, { width: BODY_LINE_PX, muted });
@@ -124,6 +133,7 @@ export class ActionRig {
     this.accentColor.copy(color);
     this.accentHex = `#${color.getHexString()}`;
     this.glowMat.color.copy(this.accentColor).multiplyScalar(2.4);
+    for (const [mult, mat] of this._tints || []) mat.color.copy(this.accentColor).multiplyScalar(mult);
     this.wireMat.color.copy(this.accentColor).multiplyScalar(1.8);
     this.fatWireMat.color.copy(this.accentColor).multiplyScalar(1.8);
     for (const { material, muted } of this._fatMats.values()) {

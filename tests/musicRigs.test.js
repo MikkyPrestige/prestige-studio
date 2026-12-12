@@ -5,6 +5,8 @@ import { ActionRig, ACTION_REGISTRY } from "../src/studio/actions.js";
 import { validateCueSheet } from "../src/studio/validate.js";
 import { scopeTrace } from "../src/studio/rigs/music/oscilloscope.js";
 import { vuReading } from "../src/studio/rigs/music/vu-needle.js";
+import { LED_FILL } from "../src/studio/rigs/music/eq-led-bars.js";
+import { ARMED_REST } from "../src/studio/rigs/music/drum-pad-matrix.js";
 import { OUTPUT_HEIGHT, OUTPUT_WIDTH } from "../src/studio/stage-constants.js";
 
 const MUSIC = Object.entries(ACTION_REGISTRY).filter(([, e]) => e.category === "music").map(([id]) => id);
@@ -128,10 +130,40 @@ describe("music rigs", () => {
   it("EQ_LED_BARS fills more segments when it is loud", () => {
     const count = (e) => {
       const { rig } = mount("EQ_LED_BARS", 1.7, {}, { energyAt: () => e });
-      return rig.eqLed.cols.flat().filter((m) => m.material === rig.glowMat).length;
+      return rig.eqLed.cols.flat().filter((m) => m.material !== rig.obsidianMat).length;
     };
     expect(count(1)).toBeGreaterThan(count(0.3));
     expect(count(0.3)).toBeGreaterThan(count(0));
+  });
+
+  it("EQ_LED_BARS: the peak segment is the brightest, the filled ones a richer pink under it", () => {
+    const { rig } = mount("EQ_LED_BARS", 1.7, {}, { energyAt: () => 0.8 });
+    const segs = rig.eqLed.cols.flat();
+    const peaks = segs.filter((m) => m.material === rig.glowMat);
+    const filled = segs.filter((m) => m.material === rig.tintMat(LED_FILL));
+    expect(peaks.length).toBeGreaterThan(0);
+    expect(filled.length).toBeGreaterThan(peaks.length);
+    expect(LED_FILL).toBeLessThan(2.4);
+  });
+
+  it("DRUM_PAD_MATRIX: every armed pad keeps a dim fill so the pattern can be read, and unarmed pads stay dark", () => {
+    for (const t of [0.3, 0.9, 1.6, 2.4]) {
+      const { rig } = mount("DRUM_PAD_MATRIX", t);
+      for (const { m, armed } of rig.drum.pads) {
+        if (armed) expect([rig.glowMat, rig.tintMat(ARMED_REST)], `armed pad at ${t}`).toContain(m.material);
+        else expect(m.material, `unarmed pad at ${t}`).toBe(rig.obsidianMat);
+      }
+    }
+    expect(ARMED_REST).toBeGreaterThan(0.3);
+    expect(ARMED_REST).toBeLessThan(2.4);
+  });
+
+  it("tint materials follow the accent colour of the cue", () => {
+    const { rig } = mount("DRUM_PAD_MATRIX", 1);
+    const mat = rig.tintMat(ARMED_REST);
+    rig.setAccentColor(new THREE.Color("#00AAFF"));
+    expect(mat.color.getHex()).toBe(new THREE.Color("#00AAFF").multiplyScalar(ARMED_REST).getHex());
+    expect(rig.tintMat(ARMED_REST)).toBe(mat);
   });
 
   it("CASSETTE_REELS winds the tape from the left spool to the right over the cue", () => {

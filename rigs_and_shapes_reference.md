@@ -106,10 +106,10 @@ Built to sit under a song. With a track loaded in the voiceover slot they follow
 | Action ID | What you see | Rig-specific `params` |
 | :--- | :--- | :--- |
 | `VINYL_RECORD` | A record spinning on a turntable. The vinyl look has grooves and a tonearm that settles on the record; the disc look is a CD with a mirror band. The spin kicks with the audio. | style: "vinyl" (default) or "disc" |
-| `EQ_LED_BARS` | Ten columns of LED segments that fill from the bottom, each with a bright peak segment that falls back slowly. With audio loaded they follow its loudness; without, they run a synthetic pattern. | none |
+| `EQ_LED_BARS` | Ten columns of LED segments that fill from the bottom in a rich pink, each with a brighter peak segment that falls back slowly. With audio loaded they follow its loudness; without, they run a synthetic pattern. | none |
 | `RADIAL_EQ_HALO` | Forty-eight bars around a ring, mirrored left and right, that grow outward with the loudness while the whole halo turns slowly. Without audio they run a synthetic wave. | none |
 | `SUBWOOFER_CONE` | A speaker cone that pushes toward the camera on every hit, with rings spreading out from it. Hits follow the loudness of the audio; without audio they land on a steady beat. | none |
-| `DRUM_PAD_MATRIX` | A 4x4 drum machine: a playhead steps through sixteen pads and the armed ones light up and pop. With audio loaded, harder hits pop higher. | bpm: 40 to 200 (default 96) |
+| `DRUM_PAD_MATRIX` | A 4x4 drum machine: a playhead steps through sixteen pads. The nine armed pads keep a dim fill so the pattern reads, and light up and pop when the playhead lands. With audio loaded, harder hits pop higher. | bpm: 40 to 200 (default 96) |
 | `CASSETTE_REELS` | A cassette with turning reels. The tape winds from the left reel to the right over the length of the cue, so the left spool shrinks and the right one grows. | none |
 | `MIXER_FADERS` | Six channel strips: each fader cap slides to its own level and each knob turns. With audio loaded the faders ride the loudness at slightly different delays; without audio they drift on their own. | none |
 | `VU_NEEDLE` | Two analogue VU meters, left and right. The needle jumps up with the loudness and falls back slowly, like a real meter; the last three ticks are the hot zone. Without audio the needles swing on their own. | none |

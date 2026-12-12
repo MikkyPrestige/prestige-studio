@@ -8,6 +8,7 @@ const COLS = 10;
 const ROWS = 8;
 const GAP_X = 0.34;
 const GAP_Y = 0.4;
+export const LED_FILL = 1.5; // glow brightness of a filled segment (the peak segment uses the full 2.4)
 
 function buildEqLedBars(rig) {
   rig.eqLedGroup.visible = false;
@@ -33,7 +34,7 @@ export const parts = [{ name: "EqLedBars", group: "eqLedGroup", build: buildEqLe
 export const entries = {
   EQ_LED_BARS: {
     category: "music",
-    summary: "Ten columns of LED segments that fill from the bottom, each with a bright peak segment that falls back slowly. With audio loaded they follow its loudness; without, they run a synthetic pattern.",
+    summary: "Ten columns of LED segments that fill from the bottom in a rich pink, each with a brighter peak segment that falls back slowly. With audio loaded they follow its loudness; without, they run a synthetic pattern.",
     params: [],
     update(rig, { t, time, energyAt }) {
       rig.eqLedGroup.visible = true;
@@ -52,7 +53,8 @@ export const entries = {
         for (let k = 1; k <= 8; k++) peak = Math.max(peak, level(c, (energyAt ? time : t) - k * 0.07) - k * 0.07);
         const peakRow = Math.min(ROWS - 1, Math.round(peak * ROWS));
         segs.forEach((m, r) => {
-          m.material = r < lit || r === peakRow ? rig.glowMat : rig.obsidianMat;
+          // the peak segment stays the brightest; the filled ones are a richer, less washed-out pink
+          m.material = r === peakRow ? rig.glowMat : r < lit ? rig.tintMat(LED_FILL) : rig.obsidianMat;
         });
       });
     },
