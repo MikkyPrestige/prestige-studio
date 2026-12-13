@@ -167,6 +167,14 @@ describe("param checks", () => {
     expect(has(check([cue({ params: { react: -1 } })]).warnings, /below the minimum 0/)).toBe(true);
   });
 
+  it("freq must be a number, and outside the FM band 88 to 108 it is clamped with a warning", () => {
+    const radio = (params) => check([cue({ action: "RADIO_DIAL", params })]);
+    expect(radio({ freq: 101.7 }).warnings).toEqual([]);
+    expect(radio({ freq: 101.7 }).ok).toBe(true);
+    expect(has(radio({ freq: "loud" }).errors, /"freq" must be a number/)).toBe(true);
+    for (const v of [87, 109]) expect(has(radio({ freq: v }).warnings, /"freq" must be between 88 and 108/), String(v)).toBe(true);
+  });
+
   it("warns when a value is clamped", () => {
     expect(has(check([cue({ params: { speed: 99 } })]).warnings, /above the maximum 5; it is clamped to 5/)).toBe(true);
     expect(has(check([cue({ params: { speed: 0.01 } })]).warnings, /below the minimum 0\.1/)).toBe(true);

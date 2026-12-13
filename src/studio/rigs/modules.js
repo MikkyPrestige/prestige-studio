@@ -48,6 +48,10 @@ import * as keyboardRoll from "./music/keyboard-roll.js";
 import * as synthKnobs from "./music/synth-knobs.js";
 import * as metronome from "./music/metronome.js";
 import * as headphones from "./music/headphones.js";
+import * as stepRing from "./music/step-ring.js";
+import * as dawTimeline from "./music/daw-timeline.js";
+import * as radioDial from "./music/radio-dial.js";
+import * as djDecks from "./music/dj-decks.js";
 
 export const RIG_MODULES = [
   monolith,
@@ -93,6 +97,10 @@ export const RIG_MODULES = [
   synthKnobs,
   metronome,
   headphones,
+  stepRing,
+  dawTimeline,
+  radioDial,
+  djDecks,
 ];
 
 // Construction order for ActionRig: every part of every module.

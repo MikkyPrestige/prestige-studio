@@ -4,7 +4,7 @@ import { ActionRig, ACTION_REGISTRY } from "../src/studio/actions.js";
 import { PARAM_LIMITS } from "../src/studio/rigs/limits.js";
 import { MONOLITH_MAX_COUNT, MONOLITH_SHAPES, NODE_SHAPES } from "../src/studio/rigs/shapes.js";
 import { BADGE_DEFAULTS, DEFAULT_BPM, DEFAULT_COUNT, paramSpecs } from "../src/studio/paramSpecs.js";
-import { BPM_RANGE, VINYL_STYLES } from "../src/studio/validate.js";
+import { BPM_RANGE, FREQ_RANGE, VINYL_STYLES } from "../src/studio/validate.js";
 
 const IDS = Object.keys(ACTION_REGISTRY);
 const LUKSO = IDS.filter((id) => ACTION_REGISTRY[id].category === "lukso");
@@ -38,7 +38,7 @@ describe("paramSpecs", () => {
   it("only rigs that declare a setting get its field", () => {
     for (const id of IDS) {
       const declared = new Set(ACTION_REGISTRY[id].keys || []);
-      for (const key of ["shape", "count", "style", "bpm"]) expect(keysOf(id).includes(key), `${id}.${key}`).toBe(declared.has(key));
+      for (const key of ["shape", "count", "style", "bpm", "freq"]) expect(keysOf(id).includes(key), `${id}.${key}`).toBe(declared.has(key));
     }
   });
 
@@ -56,6 +56,12 @@ describe("paramSpecs", () => {
     for (const id of ["DRUM_PAD_MATRIX", "CHORD_PRISM"]) {
       expect(field(id, "bpm")).toMatchObject({ kind: "int", min: BPM_RANGE[0], max: BPM_RANGE[1], default: DEFAULT_BPM });
     }
+  });
+
+  it("freq is a station field limited to the FM band, only on RADIO_DIAL, default 101", () => {
+    expect(field("RADIO_DIAL", "freq")).toMatchObject({ kind: "number", min: FREQ_RANGE[0], max: FREQ_RANGE[1], step: 0.1, default: 101 });
+    expect(keysOf("RADIO_DIAL")).toEqual(["freq", "speed", "scale", "intensity", "react", "transition"]);
+    expect(FREQ_RANGE).toEqual([88, 108]);
   });
 
   it("fields come in this order: badge text, the rig's own settings, then the shared ones", () => {

@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **46 action rigs** (20 motion, 11 LUKSO / Universal Profile, 15 music) accepted in a cue sheet.
+All **50 action rigs** (20 motion, 11 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 11 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 15 music rigs have no text, so `label` and `labels` do nothing there.
+The 11 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -99,7 +99,7 @@ Text is uppercased automatically.
 | `SEED_VS_UP_COMPARE` | Fragmented EOA boxes next to a single smart-account core. | label, labels. label: "SMART ACCOUNT"; labels: "FRAGMENTED EOAS" |
 | `ONCHAIN_REGISTRY` | Four registry key slabs slide up in sequence. | label, labels. label: first slab "LSP3: PROFILE DATA"; labels: "LSP4: TOKEN METADATA", "LSP12: ISSUED ASSETS", "ERC725Y: STORAGE" |
 
-## Music rigs (15)
+## Music rigs (19)
 
 Built to sit under a song. With a track loaded in the voiceover slot they follow its loudness (`react` sets how much; `react: 0` uses the built-in pattern). Without audio they still move.
 
@@ -120,6 +120,10 @@ Built to sit under a song. With a track loaded in the voiceover slot they follow
 | `SYNTH_KNOBS` | A synth panel with four rotary knobs. Each has a ring of ticks that light up to its value. With audio the knobs follow the loudness, each a little behind the one before; without audio they sweep slowly on their own. | none |
 | `METRONOME` | A pyramid metronome. The arm swings once per two beats, ticking on each side, and the lamp flashes on every beat. With audio loaded, louder passages swing the arm wider. | bpm: 40 to 200 (default 96) |
 | `HEADPHONES` | A pair of over-ear headphones seen from the front. The speaker discs swell with the loudness and rings of sound spread out of each ear cup. Without audio they pulse on a steady synthetic beat. | none |
+| `STEP_RING` | A 16-step sequencer laid out as a ring. A hand sweeps round once per bar; armed steps keep a dim fill and light up when the hand reaches them. The hub swells with the loudness. | bpm: 40 to 200 (default 96) |
+| `DAW_TIMELINE` | A DAW arrangement view: four tracks of clips and a playhead that sweeps left to right, looping every four bars. Clips under the playhead light up and grow taller with the loudness. | bpm: 40 to 200 (default 96) |
+| `RADIO_DIAL` | A radio tuner. The needle starts off the station, hunts back and forth and locks on to params.freq (88 to 108, default 101.0). Once locked, the five signal lights follow the loudness. | freq: 88 to 108 (default 101.0) |
+| `DJ_DECKS` | Two turntable platters with a crossfader under them. The platters spin at slightly different speeds, the crossfader slides from side to side, and the level lights above each deck follow the loudness. | none |
 
 ---
 

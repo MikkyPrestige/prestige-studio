@@ -35,9 +35,10 @@ const TOP_LEVEL_KEYS = ["title", "accent", "duration", "transition", "captionY",
 const CUE_KEYS = ["start", "end", "action", "caption", "wordStarts", "params"];
 const SHARED_PARAM_KEYS = Object.keys(PARAM_LIMITS);
 const LABEL_KEYS = ["label", "labels"];
-const OTHER_RIG_KEYS = ["shape", "count", "style", "bpm"];
+const OTHER_RIG_KEYS = ["shape", "count", "style", "bpm", "freq"];
 export const VINYL_STYLES = ["vinyl", "disc"]; // VINYL_RECORD params.style
 export const BPM_RANGE = [40, 200]; // DRUM_PAD_MATRIX params.bpm
+export const FREQ_RANGE = [88, 108]; // RADIO_DIAL params.freq (FM, in MHz)
 // Every param key the renderer reads. A test scans src/studio/rigs/, stage.js and
 // timeline.js so this list can't fall behind the code.
 export const ALL_KNOWN_PARAM_KEYS = [
@@ -475,6 +476,12 @@ function validateParams(params, action, entry, E, W) {
         E(f, '"bpm" must be a number.');
       } else if (value < BPM_RANGE[0] || value > BPM_RANGE[1]) {
         W(f, `"bpm" must be between ${BPM_RANGE[0]} and ${BPM_RANGE[1]}; ${value} is clamped.`);
+      }
+    } else if (key === "freq") {
+      if (!isNumber(value)) {
+        E(f, '"freq" must be a number.');
+      } else if (value < FREQ_RANGE[0] || value > FREQ_RANGE[1]) {
+        W(f, `"freq" must be between ${FREQ_RANGE[0]} and ${FREQ_RANGE[1]}; ${value} is clamped.`);
       }
     } else if (key === "label") {
       if (typeof value !== "string") E(f, '"label" must be a string.');

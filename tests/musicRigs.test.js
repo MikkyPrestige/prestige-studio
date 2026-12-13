@@ -52,11 +52,11 @@ function extent(scene) {
 }
 
 describe("music rigs", () => {
-  it("there are fifteen, all with the music category", () => {
+  it("there are nineteen, all with the music category", () => {
     expect(MUSIC.sort()).toEqual(
       [
-        "CASSETTE_REELS", "CHORD_PRISM", "DRUM_PAD_MATRIX", "EQ_LED_BARS", "HEADPHONES", "KEYBOARD_ROLL", "METRONOME", "MICROPHONE", "MIXER_FADERS",
-        "OSCILLOSCOPE", "RADIAL_EQ_HALO", "SUBWOOFER_CONE", "SYNTH_KNOBS", "VINYL_RECORD", "VU_NEEDLE",
+        "CASSETTE_REELS", "CHORD_PRISM", "DAW_TIMELINE", "DJ_DECKS", "DRUM_PAD_MATRIX", "EQ_LED_BARS", "HEADPHONES", "KEYBOARD_ROLL", "METRONOME", "MICROPHONE",
+        "MIXER_FADERS", "OSCILLOSCOPE", "RADIAL_EQ_HALO", "RADIO_DIAL", "STEP_RING", "SUBWOOFER_CONE", "SYNTH_KNOBS", "VINYL_RECORD", "VU_NEEDLE",
       ].sort(),
     );
   });
@@ -96,7 +96,7 @@ describe("music rigs", () => {
     expect(r.errors).toEqual([]);
   });
 
-  it.each(["VINYL_RECORD", "EQ_LED_BARS", "RADIAL_EQ_HALO", "SUBWOOFER_CONE", "DRUM_PAD_MATRIX", "MIXER_FADERS", "VU_NEEDLE", "CHORD_PRISM", "MICROPHONE", "KEYBOARD_ROLL", "SYNTH_KNOBS", "METRONOME", "HEADPHONES"])(
+  it.each(["VINYL_RECORD", "EQ_LED_BARS", "RADIAL_EQ_HALO", "SUBWOOFER_CONE", "DRUM_PAD_MATRIX", "MIXER_FADERS", "VU_NEEDLE", "CHORD_PRISM", "MICROPHONE", "KEYBOARD_ROLL", "SYNTH_KNOBS", "METRONOME", "HEADPHONES", "STEP_RING", "DAW_TIMELINE", "RADIO_DIAL", "DJ_DECKS"])(
     "%s follows the loudness of the audio",
     (id) => {
       const loud = state(mount(id, 1.7, {}, { energyAt: () => 1 }));
@@ -280,7 +280,7 @@ describe("music rigs", () => {
     });
     expect(beams).toBe(4);
   });
-  const NEW_RIGS = ["MICROPHONE", "KEYBOARD_ROLL", "SYNTH_KNOBS", "METRONOME", "HEADPHONES"];
+  const NEW_RIGS = ["MICROPHONE", "KEYBOARD_ROLL", "SYNTH_KNOBS", "METRONOME", "HEADPHONES", "STEP_RING", "DAW_TIMELINE", "RADIO_DIAL", "DJ_DECKS"];
 
   it.each(NEW_RIGS)("%s never uses the full 2.4x glow on a surface", (id) => {
     for (const t of [0.2, 1.1, 2.3]) {
@@ -368,5 +368,67 @@ describe("music rigs", () => {
     const quiet = size(0);
     const loud = size(1);
     loud.forEach((s, i) => expect(s).toBeGreaterThan(quiet[i]));
+  });
+  it("STEP_RING: armed steps keep a fill, the hand turns once per bar, and the step under it lights up", () => {
+    const { rig } = mount("STEP_RING", 0.01, { bpm: 60 });
+    const filled = (r) => r.stepRing.steps.map((m, i) => (m.material !== r.obsidianMat ? i : -1)).filter((i) => i >= 0);
+    expect(filled(rig)).toEqual([0, 3, 6, 8, 10, 13]);
+    const hand = (t) => mount("STEP_RING", t, { bpm: 60 }).rig.stepRing.hand.rotation.z;
+    expect(hand(1)).toBeCloseTo(-Math.PI / 2, 6);
+    expect(hand(2)).toBeCloseTo(-Math.PI, 6);
+    const lit = (t) => {
+      const r = mount("STEP_RING", t, { bpm: 60 }).rig;
+      return r.stepRing.steps.map((m, i) => (m.material === r.tintMat(SOLID_LIT) ? i : -1)).filter((i) => i >= 0);
+    };
+    expect(lit(0.05)).toEqual([0]);
+    expect(lit(0.8)).toEqual([3]); // step 3 starts at 0.75 s
+    expect(lit(0.3)).toEqual([]); // step 1 is not armed
+  });
+
+  it("DAW_TIMELINE: the playhead sweeps left to right and loops every four bars, and the clips under it light up", () => {
+    const head = (t) => mount("DAW_TIMELINE", t, { bpm: 60 }).rig.daw.head.position.x;
+    expect(head(0)).toBeCloseTo(-1.5, 6);
+    expect(head(8)).toBeCloseTo(0, 6);
+    expect(head(16)).toBeCloseTo(-1.5, 6);
+    const lit = (t) => {
+      const r = mount("DAW_TIMELINE", t, { bpm: 60 }).rig;
+      return r.daw.clips.filter((c) => c.clip.material === r.tintMat(SOLID_LIT)).map((c) => c.lane);
+    };
+    expect(lit(8)).toEqual([0, 1, 2]); // at 50% of the loop
+    expect(lit(14.4)).toEqual([0, 2, 3]); // at 90%
+    expect(lit(15.9)).toEqual([]); // nothing under the head right at the end
+  });
+
+  it("RADIO_DIAL: the needle hunts, then settles on params.freq, and the signal lights only follow the loudness once it has locked", () => {
+    const x = (freq, t) => mount("RADIO_DIAL", t, freq === undefined ? {} : { freq }).rig.radio.needle.position.x;
+    expect(x(undefined, 8)).toBeCloseTo(-1.4 + ((101 - 88) / 20) * 2.8, 4); // default station 101.0
+    expect(x(95.5, 8)).toBeCloseTo(-1.4 + ((95.5 - 88) / 20) * 2.8, 4);
+    expect(x(undefined, 0.3)).not.toBeCloseTo(x(undefined, 8), 2); // still hunting
+    const lit = (t) => {
+      const { rig } = mount("RADIO_DIAL", t, {}, { energyAt: () => 1 });
+      return rig.radio.leds.filter((l) => l.material !== rig.obsidianMat).length;
+    };
+    expect(lit(0.1)).toBe(0);
+    expect(lit(8)).toBe(5);
+    const half = mount("RADIO_DIAL", 8, {}, { energyAt: () => 0.5 });
+    expect(half.rig.radio.leds.filter((l) => l.material !== half.rig.obsidianMat).length).toBeLessThan(5);
+  });
+
+  it("DJ_DECKS: the platters spin at different speeds, the crossfader slides inside its slot, and the lights follow the loudness", () => {
+    const { rig } = mount("DJ_DECKS", 1.3);
+    expect(rig.decks.left.spin.rotation.z).not.toBeCloseTo(rig.decks.right.spin.rotation.z, 3);
+    for (const t of [0, 0.7, 1.9, 3.3]) expect(Math.abs(mount("DJ_DECKS", t).rig.decks.fader.position.x)).toBeLessThanOrEqual(0.7 + 1e-9);
+    const lit = (e) => {
+      const r = mount("DJ_DECKS", 1.3, {}, { energyAt: () => e }).rig;
+      return [r.decks.left, r.decks.right].map((d) => d.leds.filter((l) => l.material !== r.obsidianMat).length);
+    };
+    expect(lit(0)).toEqual([0, 0]);
+    expect(lit(1)).toEqual([4, 4]);
+  });
+  it("KEYBOARD_ROLL and MICROPHONE stay clear of the caption area at the bottom of the frame", () => {
+    // a caption in the lyric style sits at about 84% of the frame height; the rigs end above y = -1.95
+    for (const id of ["KEYBOARD_ROLL", "MICROPHONE"]) {
+      for (const t of [0.3, 1.7]) expect(extent(mount(id, t).scene).min.y, `${id} at ${t}`).toBeGreaterThan(-1.95);
+    }
   });
 });

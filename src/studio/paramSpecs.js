@@ -10,11 +10,12 @@
 import { ACTION_REGISTRY } from "./actions.js";
 import { PARAM_LIMITS } from "./rigs/limits.js";
 import { MONOLITH_MAX_COUNT, MONOLITH_SHAPES, NODE_SHAPES } from "./rigs/shapes.js";
-import { BPM_RANGE, VINYL_STYLES } from "./validate.js";
+import { BPM_RANGE, FREQ_RANGE, VINYL_STYLES } from "./validate.js";
 
 export const MAX_BADGE_TEXT = 40;
 export const DEFAULT_BPM = 96;
 export const DEFAULT_COUNT = 3;
+export const DEFAULT_FREQ = 101;
 
 // What each LUKSO rig's badges say when no label is given. `label` is the main
 // badge, `labels` the others in the order the rig takes them. Text is
@@ -56,6 +57,7 @@ const OWN = {
   }),
   style: () => ({ kind: "choice", key: "style", label: "Style", choices: VINYL_STYLES }),
   count: () => ({ kind: "int", key: "count", label: "How many", min: 1, max: MONOLITH_MAX_COUNT, step: 1, default: DEFAULT_COUNT }),
+  freq: () => ({ kind: "number", key: "freq", label: "Station (MHz)", hint: "FM, 88 to 108", min: FREQ_RANGE[0], max: FREQ_RANGE[1], step: 0.1, default: DEFAULT_FREQ }),
   bpm: () => ({ kind: "int", key: "bpm", label: "Tempo (BPM)", min: BPM_RANGE[0], max: BPM_RANGE[1], step: 1, default: DEFAULT_BPM }),
 };
 

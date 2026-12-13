@@ -21,6 +21,7 @@ const laneX = (lane) => (lane - (WHITE - 1) / 2) * KEY_W;
 function buildKeyboardRoll(rig) {
   rig.keysGroup.visible = false;
   rig.keysGroup.scale.setScalar(FIT);
+  rig.keysGroup.position.y = 0.35; // keeps the keys clear of a caption in the lower part of the frame
   const g = rig.keysGroup;
   const whites = [];
   for (let i = 0; i < WHITE; i++) {

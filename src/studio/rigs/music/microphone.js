@@ -21,6 +21,7 @@ function ring(rig, r, muted) {
 function buildMicrophone(rig) {
   rig.micGroup.visible = false;
   rig.micGroup.scale.setScalar(FIT);
+  rig.micGroup.position.y = 0.3; // keeps the stand clear of a caption in the lower part of the frame
   const g = rig.micGroup;
 
   const headGeo = new THREE.CapsuleGeometry(0.5, 1.0, 4, 12);
