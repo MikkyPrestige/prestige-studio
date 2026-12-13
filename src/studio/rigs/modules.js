@@ -43,6 +43,11 @@ import * as mixerFaders from "./music/mixer-faders.js";
 import * as vuNeedle from "./music/vu-needle.js";
 import * as oscilloscope from "./music/oscilloscope.js";
 import * as chordPrism from "./music/chord-prism.js";
+import * as microphone from "./music/microphone.js";
+import * as keyboardRoll from "./music/keyboard-roll.js";
+import * as synthKnobs from "./music/synth-knobs.js";
+import * as metronome from "./music/metronome.js";
+import * as headphones from "./music/headphones.js";
 
 export const RIG_MODULES = [
   monolith,
@@ -83,6 +88,11 @@ export const RIG_MODULES = [
   vuNeedle,
   oscilloscope,
   chordPrism,
+  microphone,
+  keyboardRoll,
+  synthKnobs,
+  metronome,
+  headphones,
 ];
 
 // Construction order for ActionRig: every part of every module.

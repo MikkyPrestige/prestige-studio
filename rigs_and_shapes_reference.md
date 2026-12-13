@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **41 action rigs** (20 motion, 11 LUKSO / Universal Profile, 10 music) accepted in a cue sheet.
+All **46 action rigs** (20 motion, 11 LUKSO / Universal Profile, 15 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 11 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 10 music rigs have no text, so `label` and `labels` do nothing there.
+The 11 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 15 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -99,7 +99,7 @@ Text is uppercased automatically.
 | `SEED_VS_UP_COMPARE` | Fragmented EOA boxes next to a single smart-account core. | label, labels. label: "SMART ACCOUNT"; labels: "FRAGMENTED EOAS" |
 | `ONCHAIN_REGISTRY` | Four registry key slabs slide up in sequence. | label, labels. label: first slab "LSP3: PROFILE DATA"; labels: "LSP4: TOKEN METADATA", "LSP12: ISSUED ASSETS", "ERC725Y: STORAGE" |
 
-## Music rigs (10)
+## Music rigs (15)
 
 Built to sit under a song. With a track loaded in the voiceover slot they follow its loudness (`react` sets how much; `react: 0` uses the built-in pattern). Without audio they still move.
 
@@ -115,6 +115,11 @@ Built to sit under a song. With a track loaded in the voiceover slot they follow
 | `VU_NEEDLE` | Two analogue VU meters, left and right. The needle jumps up with the loudness and falls back slowly, like a real meter; the last three ticks are the hot zone. Without audio the needles swing on their own. | none |
 | `OSCILLOSCOPE` | A scope screen with a grey graticule and a thick live trace. The trace gets taller with the loudness (older audio to the left, the newest on the right); without audio it is a steady synthetic wave. | none |
 | `CHORD_PRISM` | A beam enters a turning prism and splits into three notes. The notes light up one after another (an arpeggio) and every fourth step all three ring together. With audio loaded, louder passages make the notes swell. | bpm: 40 to 200 (default 96) |
+| `MICROPHONE` | A studio condenser microphone behind a pop filter. Rings of sound leave the grille and spread toward the viewer, and the grille bars light from the bottom up with the loudness. Without audio it hums on a steady synthetic level. | none |
+| `KEYBOARD_ROLL` | A piano keyboard with a piano roll falling onto it. One note lands per beat, the key under it is pressed and lights up, and the notes widen with the loudness. A fixed 16-step melody, so it is the same on every pass. | bpm: 40 to 200 (default 96) |
+| `SYNTH_KNOBS` | A synth panel with four rotary knobs. Each has a ring of ticks that light up to its value. With audio the knobs follow the loudness, each a little behind the one before; without audio they sweep slowly on their own. | none |
+| `METRONOME` | A pyramid metronome. The arm swings once per two beats, ticking on each side, and the lamp flashes on every beat. With audio loaded, louder passages swing the arm wider. | bpm: 40 to 200 (default 96) |
+| `HEADPHONES` | A pair of over-ear headphones seen from the front. The speaker discs swell with the loudness and rings of sound spread out of each ear cup. Without audio they pulse on a steady synthetic beat. | none |
 
 ---
 

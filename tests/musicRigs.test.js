@@ -52,9 +52,12 @@ function extent(scene) {
 }
 
 describe("music rigs", () => {
-  it("there are ten, all with the music category", () => {
+  it("there are fifteen, all with the music category", () => {
     expect(MUSIC.sort()).toEqual(
-      ["CASSETTE_REELS", "CHORD_PRISM", "DRUM_PAD_MATRIX", "EQ_LED_BARS", "MIXER_FADERS", "OSCILLOSCOPE", "RADIAL_EQ_HALO", "SUBWOOFER_CONE", "VINYL_RECORD", "VU_NEEDLE"].sort(),
+      [
+        "CASSETTE_REELS", "CHORD_PRISM", "DRUM_PAD_MATRIX", "EQ_LED_BARS", "HEADPHONES", "KEYBOARD_ROLL", "METRONOME", "MICROPHONE", "MIXER_FADERS",
+        "OSCILLOSCOPE", "RADIAL_EQ_HALO", "SUBWOOFER_CONE", "SYNTH_KNOBS", "VINYL_RECORD", "VU_NEEDLE",
+      ].sort(),
     );
   });
 
@@ -93,7 +96,7 @@ describe("music rigs", () => {
     expect(r.errors).toEqual([]);
   });
 
-  it.each(["VINYL_RECORD", "EQ_LED_BARS", "RADIAL_EQ_HALO", "SUBWOOFER_CONE", "DRUM_PAD_MATRIX", "MIXER_FADERS", "VU_NEEDLE", "CHORD_PRISM"])(
+  it.each(["VINYL_RECORD", "EQ_LED_BARS", "RADIAL_EQ_HALO", "SUBWOOFER_CONE", "DRUM_PAD_MATRIX", "MIXER_FADERS", "VU_NEEDLE", "CHORD_PRISM", "MICROPHONE", "KEYBOARD_ROLL", "SYNTH_KNOBS", "METRONOME", "HEADPHONES"])(
     "%s follows the loudness of the audio",
     (id) => {
       const loud = state(mount(id, 1.7, {}, { energyAt: () => 1 }));
@@ -276,5 +279,94 @@ describe("music rigs", () => {
       expect(o.material, "full glow still used").not.toBe(rig.glowMat);
     });
     expect(beams).toBe(4);
+  });
+  const NEW_RIGS = ["MICROPHONE", "KEYBOARD_ROLL", "SYNTH_KNOBS", "METRONOME", "HEADPHONES"];
+
+  it.each(NEW_RIGS)("%s never uses the full 2.4x glow on a surface", (id) => {
+    for (const t of [0.2, 1.1, 2.3]) {
+      const { rig, scene } = mount(id, t, {}, { energyAt: () => 0.8 });
+      scene.traverseVisible((o) => expect(o.material, `${id} at ${t}`).not.toBe(rig.glowMat));
+    }
+  });
+
+  it("MICROPHONE: more grille bars light up the louder it is, and the sound rings spread out and cycle", () => {
+    const lit = (e) => {
+      const { rig } = mount("MICROPHONE", 1.7, {}, { energyAt: () => e });
+      return rig.mic.bars.filter((b) => b.material !== rig.obsidianMat).length;
+    };
+    expect(lit(0)).toBe(0);
+    expect(lit(0.5)).toBeGreaterThan(lit(0));
+    expect(lit(1)).toBe(5);
+    const scales = (t) => mount("MICROPHONE", t).rig.mic.rings.map((r) => +r.bright.scale.x.toFixed(4));
+    expect(scales(1)).not.toEqual(scales(1.4));
+    for (const s of scales(0.7)) {
+      expect(s).toBeGreaterThanOrEqual(1.05);
+      expect(s).toBeLessThanOrEqual(1.6);
+    }
+  });
+
+  it("KEYBOARD_ROLL: exactly one white key is down, and it follows the melody beat by beat", () => {
+    const down = (t, bpm = 60) => {
+      const { rig } = mount("KEYBOARD_ROLL", t, { bpm });
+      return rig.keys.whites.map((w, i) => (w.key.material === rig.tintMat(SOLID_LIT) ? i : -1)).filter((i) => i >= 0);
+    };
+    expect(down(0.2)).toEqual([0]);
+    expect(down(1.2)).toEqual([2]);
+    expect(down(2.2)).toEqual([4]);
+    expect(down(3.2)).toEqual([2]);
+    expect(down(4.2)).toEqual([5]);
+    expect(down(16.2)).toEqual([0]); // the 16-step pattern repeats
+    expect(down(0.2, 120)).toEqual([0]);
+    expect(down(0.7, 120)).toEqual([2]); // twice as fast
+  });
+
+  it("KEYBOARD_ROLL: a note drops onto its key, one beat apart, and the playing note is eaten by the key", () => {
+    const { rig } = mount("KEYBOARD_ROLL", 0.5, { bpm: 60 });
+    const ys = rig.keys.notes.map((n) => n.position.y);
+    expect(ys[0]).toBeLessThan(ys[1]);
+    for (let j = 2; j < ys.length; j++) expect(+(ys[j] - ys[j - 1]).toFixed(4)).toBe(0.55);
+    const early = mount("KEYBOARD_ROLL", 0.1, { bpm: 60 }).rig.keys.notes[0].scale.y;
+    const late = mount("KEYBOARD_ROLL", 0.9, { bpm: 60 }).rig.keys.notes[0].scale.y;
+    expect(late).toBeLessThan(early);
+  });
+
+  it("KEYBOARD_ROLL: each note falls in the lane of the key it will press", () => {
+    const { rig } = mount("KEYBOARD_ROLL", 0.5, { bpm: 60 });
+    const lanes = rig.keys.notes.map((n) => Math.round(n.position.x / 0.46 + 3));
+    expect(lanes).toEqual([0, 2, 4, 2, 5, 4]);
+    const later = mount("KEYBOARD_ROLL", 4.5, { bpm: 60 }).rig.keys.notes.map((n) => Math.round(n.position.x / 0.46 + 3));
+    expect(later).toEqual([5, 4, 2, 0, 1, 3]);
+  });
+
+  it("SYNTH_KNOBS: every knob lights more ticks the louder it is, and the marks turn", () => {
+    const lit = (e) => {
+      const { rig } = mount("SYNTH_KNOBS", 1.7, {}, { energyAt: () => e });
+      return rig.knobs.knobs.map(({ ticks }) => ticks.filter((t) => t.material !== rig.obsidianMat).length);
+    };
+    const quiet = lit(0.1);
+    const loud = lit(1);
+    loud.forEach((n, i) => expect(n).toBeGreaterThan(quiet[i]));
+    const turn = (t) => mount("SYNTH_KNOBS", t).rig.knobs.knobs.map((k) => +k.turn.rotation.z.toFixed(3));
+    expect(turn(1)).not.toEqual(turn(2));
+  });
+
+  it("METRONOME: the arm is upright on each beat and swings to the other side every two beats; the lamp flashes at the start of each beat", () => {
+    const arm = (t, bpm = 60) => mount("METRONOME", t, { bpm }).rig.metro.arm.rotation.z;
+    expect(Math.abs(arm(0))).toBeLessThan(1e-9);
+    expect(Math.abs(arm(1))).toBeLessThan(1e-9);
+    expect(arm(0.5)).toBeGreaterThan(0.3);
+    expect(arm(1.5)).toBeLessThan(-0.3);
+    expect(arm(0.25, 120)).toBeCloseTo(arm(0.5, 60), 6); // twice the tempo, half the time
+    const { rig: onBeat } = mount("METRONOME", 2.1, { bpm: 60 });
+    const { rig: offBeat } = mount("METRONOME", 2.6, { bpm: 60 });
+    expect(onBeat.metro.lamp.material).toBe(onBeat.tintMat(SOLID_LIT));
+    expect(offBeat.metro.lamp.material).toBe(offBeat.obsidianMat);
+  });
+
+  it("HEADPHONES: the speaker discs swell with the loudness", () => {
+    const size = (e) => mount("HEADPHONES", 1.7, {}, { energyAt: () => e }).rig.phones.cups.map((c) => +c.disc.scale.x.toFixed(3));
+    const quiet = size(0);
+    const loud = size(1);
+    loud.forEach((s, i) => expect(s).toBeGreaterThan(quiet[i]));
   });
 });
