@@ -5,7 +5,7 @@ import { ActionRig, ACTION_REGISTRY } from "../src/studio/actions.js";
 import { validateCueSheet } from "../src/studio/validate.js";
 import { scopeTrace } from "../src/studio/rigs/music/oscilloscope.js";
 import { vuReading } from "../src/studio/rigs/music/vu-needle.js";
-import { SURFACE_GLOW } from "../src/studio/stage-constants.js";
+import { LIT_GLOW, SOLID_LIT, SURFACE_GLOW, TINT_CEILING, tintScale } from "../src/studio/stage-constants.js";
 import { LED_FILL } from "../src/studio/rigs/music/eq-led-bars.js";
 import { ARMED_REST } from "../src/studio/rigs/music/drum-pad-matrix.js";
 import { OUTPUT_HEIGHT, OUTPUT_WIDTH } from "../src/studio/stage-constants.js";
@@ -123,9 +123,9 @@ describe("music rigs", () => {
     const fast = state(mount("DRUM_PAD_MATRIX", 1.9, { bpm: 160 }));
     expect(slow).not.toBe(fast);
     const { rig } = mount("DRUM_PAD_MATRIX", 0.01);
-    const armedLit = rig.drum.pads.filter((p) => p.armed && p.m.material === rig.glowMat);
+    const armedLit = rig.drum.pads.filter((p) => p.armed && p.m.material === rig.tintMat(SOLID_LIT));
     expect(armedLit.length).toBeGreaterThan(0);
-    expect(rig.drum.pads.filter((p) => !p.armed && p.m.material === rig.glowMat)).toEqual([]);
+    expect(rig.drum.pads.filter((p) => !p.armed && p.m.material === rig.tintMat(SOLID_LIT))).toEqual([]);
   });
 
   it("EQ_LED_BARS fills more segments when it is loud", () => {
@@ -140,7 +140,7 @@ describe("music rigs", () => {
   it("EQ_LED_BARS: the peak segment is the brightest, the filled ones a richer pink under it", () => {
     const { rig } = mount("EQ_LED_BARS", 1.7, {}, { energyAt: () => 0.8 });
     const segs = rig.eqLed.cols.flat();
-    const peaks = segs.filter((m) => m.material === rig.glowMat);
+    const peaks = segs.filter((m) => m.material === rig.tintMat(SOLID_LIT));
     const filled = segs.filter((m) => m.material === rig.tintMat(LED_FILL));
     expect(peaks.length).toBeGreaterThan(0);
     expect(filled.length).toBeGreaterThan(peaks.length);
@@ -151,7 +151,7 @@ describe("music rigs", () => {
     for (const t of [0.3, 0.9, 1.6, 2.4]) {
       const { rig } = mount("DRUM_PAD_MATRIX", t);
       for (const { m, armed } of rig.drum.pads) {
-        if (armed) expect([rig.glowMat, rig.tintMat(ARMED_REST)], `armed pad at ${t}`).toContain(m.material);
+        if (armed) expect([rig.tintMat(SOLID_LIT), rig.tintMat(ARMED_REST)], `armed pad at ${t}`).toContain(m.material);
         else expect(m.material, `unarmed pad at ${t}`).toBe(rig.obsidianMat);
       }
     }
@@ -172,7 +172,8 @@ describe("music rigs", () => {
     const { rig } = mount("DRUM_PAD_MATRIX", 1);
     const mat = rig.tintMat(ARMED_REST);
     rig.setAccentColor(new THREE.Color("#00AAFF"));
-    expect(mat.color.getHex()).toBe(new THREE.Color("#00AAFF").multiplyScalar(ARMED_REST).getHex());
+    const want = new THREE.Color("#00AAFF");
+    expect(mat.color.getHex()).toBe(want.clone().multiplyScalar(ARMED_REST * tintScale(want)).getHex());
     expect(rig.tintMat(ARMED_REST)).toBe(mat);
   });
 
@@ -219,11 +220,61 @@ describe("music rigs", () => {
   it("CHORD_PRISM lights one note per beat, then all three together", () => {
     const on = (t) => {
       const { rig } = mount("CHORD_PRISM", t, { bpm: 60 });
-      return rig.chord.gems.map((g) => g.m.material === rig.glowMat);
+      return rig.chord.gems.map((g) => g.m.material === rig.tintMat(SOLID_LIT));
     };
     expect(on(0.1)).toEqual([true, false, false]);
     expect(on(1.1)).toEqual([false, true, false]);
     expect(on(2.1)).toEqual([false, false, true]);
     expect(on(3.1)).toEqual([true, true, true]);
+  });
+  it("lit shapes use calmer levels than the full 2.4x glow, in a fixed order", () => {
+    expect(SURFACE_GLOW).toBeLessThan(SOLID_LIT);
+    expect(SOLID_LIT).toBeLessThan(LIT_GLOW);
+    expect(LIT_GLOW).toBeLessThan(2.4);
+  });
+
+  it("tintScale: gold and pink are untouched, light accents (cyan, white) are scaled down under the bloom level", () => {
+    expect(tintScale(new THREE.Color("#D4AF37"))).toBe(1);
+    expect(tintScale(new THREE.Color("#FF2975"))).toBe(1);
+    for (const hex of ["#00E5FF", "#FFFFFF"]) {
+      const c = new THREE.Color(hex);
+      const k = tintScale(c);
+      expect(k, hex).toBeLessThan(1);
+      const lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+      expect(SOLID_LIT * k * lum, hex).toBeLessThanOrEqual(TINT_CEILING + 1e-9);
+    }
+  });
+
+  it("a rig's tint materials stay under the bloom level for a white accent, new or already made", () => {
+    const { rig } = mount("DRUM_PAD_MATRIX", 1);
+    const before = rig.tintMat(SOLID_LIT);
+    rig.setAccentColor(new THREE.Color("#FFFFFF"));
+    const fresh = rig.tintMat(1.5);
+    for (const mat of [before, fresh]) {
+      const c = mat.color;
+      expect(0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b).toBeLessThanOrEqual(TINT_CEILING + 1e-9);
+    }
+  });
+
+  it("RADIAL_EQ_HALO: the centre disc is at the surface level, the long rays at the lit level", () => {
+    const { rig, scene } = mount("RADIAL_EQ_HALO", 1.4);
+    let disc = 0;
+    let rays = 0;
+    scene.traverseVisible((o) => {
+      if (o.material === rig.tintMat(SURFACE_GLOW)) disc++;
+      if (o.material === rig.tintMat(LIT_GLOW)) rays++;
+    });
+    expect(disc).toBe(1);
+    expect(rays).toBeGreaterThan(0);
+  });
+
+  it("CHORD_PRISM: the beams are at the lit level and nothing uses the full 2.4x glow", () => {
+    const { rig, scene } = mount("CHORD_PRISM", 0.1, { bpm: 60 });
+    let beams = 0;
+    scene.traverseVisible((o) => {
+      if (o.material === rig.tintMat(LIT_GLOW)) beams++;
+      expect(o.material, "full glow still used").not.toBe(rig.glowMat);
+    });
+    expect(beams).toBe(4);
   });
 });

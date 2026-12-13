@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { SOLID_LIT } from "../../stage-constants.js";
 
 // Scales the whole rig so its widest moment keeps about 7% of margin at each side of the frame.
 const FIT = 0.95;
@@ -46,7 +47,7 @@ export const entries = {
         const hit = armed ? Math.exp(-since * DECAY) * gain : 0;
         const onHead = i === head;
         // an armed pad keeps a dim fill so the whole pattern can be read; the hit lights it fully
-        m.material = armed ? (hit > 0.35 || onHead ? rig.glowMat : rig.tintMat(ARMED_REST)) : rig.obsidianMat;
+        m.material = armed ? (hit > 0.35 || onHead ? rig.tintMat(SOLID_LIT) : rig.tintMat(ARMED_REST)) : rig.obsidianMat;
         m.scale.z = 1 + hit * 1.6;
         m.position.z = hit * 0.18 + (onHead ? 0.04 : 0);
       });

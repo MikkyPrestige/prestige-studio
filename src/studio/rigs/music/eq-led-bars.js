@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { SOLID_LIT } from "../../stage-constants.js";
 
 // Scales the whole rig so its widest moment keeps about 7% of margin at each side of the frame.
 const FIT = 0.94;
@@ -8,7 +9,7 @@ const COLS = 10;
 const ROWS = 8;
 const GAP_X = 0.34;
 const GAP_Y = 0.4;
-export const LED_FILL = 1.5; // glow brightness of a filled segment (the peak segment uses the full 2.4)
+export const LED_FILL = 1.5; // glow brightness of a filled segment (the peak segment uses SOLID_LIT)
 
 function buildEqLedBars(rig) {
   rig.eqLedGroup.visible = false;
@@ -54,7 +55,7 @@ export const entries = {
         const peakRow = Math.min(ROWS - 1, Math.round(peak * ROWS));
         segs.forEach((m, r) => {
           // the peak segment stays the brightest; the filled ones are a richer, less washed-out pink
-          m.material = r === peakRow ? rig.glowMat : r < lit ? rig.tintMat(LED_FILL) : rig.obsidianMat;
+          m.material = r === peakRow ? rig.tintMat(SOLID_LIT) : r < lit ? rig.tintMat(LED_FILL) : rig.obsidianMat;
         });
       });
     },

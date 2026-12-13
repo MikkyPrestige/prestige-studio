@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { LIT_GLOW, SOLID_LIT } from "../../stage-constants.js";
 
 // Scales the whole rig so its widest moment keeps about 7% of margin at each side of the frame.
 const FIT = 0.9;
@@ -14,7 +15,7 @@ const GEMS = [
 function beam(rig, from, to) {
   const geo = new THREE.BoxGeometry(1, 0.07, 0.07);
   geo.translate(0.5, 0, 0); // base at the origin, so scale.x is the length
-  const m = new THREE.Mesh(geo, rig.glowMat);
+  const m = new THREE.Mesh(geo, rig.tintMat(LIT_GLOW));
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   m.position.set(from.x, from.y, 0);
@@ -65,7 +66,7 @@ export const entries = {
       rig.chord.gems.forEach(({ m, out }, i) => {
         const on = step === i || step === 3;
         const pulse = on ? Math.exp(-since * 2.2) * gain : 0;
-        m.material = on ? rig.glowMat : rig.obsidianMat;
+        m.material = on ? rig.tintMat(SOLID_LIT) : rig.obsidianMat;
         m.scale.setScalar(1 + pulse * 0.6);
         m.rotation.y = t * 1.4 + i;
         out.scale.y = on ? 1.6 : 1;

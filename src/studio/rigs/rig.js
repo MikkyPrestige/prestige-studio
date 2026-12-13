@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
-import { OUTPUT_WIDTH, OUTPUT_HEIGHT } from "../stage-constants.js";
+import { OUTPUT_WIDTH, OUTPUT_HEIGHT, tintScale } from "../stage-constants.js";
 import { createBadge } from "./badge.js";
 import { poseFor } from "./camera.js";
 import { PARAM_LIMITS, clampParam, clampRange } from "./limits.js";
@@ -108,7 +108,7 @@ export class ActionRig {
   tintMat(mult) {
     this._tints ||= new Map();
     if (!this._tints.has(mult)) {
-      this._tints.set(mult, new THREE.MeshBasicMaterial({ color: this.accentColor.clone().multiplyScalar(mult) }));
+      this._tints.set(mult, new THREE.MeshBasicMaterial({ color: this.accentColor.clone().multiplyScalar(mult * tintScale(this.accentColor)) }));
     }
     return this._tints.get(mult);
   }
@@ -133,7 +133,7 @@ export class ActionRig {
     this.accentColor.copy(color);
     this.accentHex = `#${color.getHexString()}`;
     this.glowMat.color.copy(this.accentColor).multiplyScalar(2.4);
-    for (const [mult, mat] of this._tints || []) mat.color.copy(this.accentColor).multiplyScalar(mult);
+    for (const [mult, mat] of this._tints || []) mat.color.copy(this.accentColor).multiplyScalar(mult * tintScale(this.accentColor));
     this.wireMat.color.copy(this.accentColor).multiplyScalar(1.8);
     this.fatWireMat.color.copy(this.accentColor).multiplyScalar(1.8);
     for (const { material, muted } of this._fatMats.values()) {

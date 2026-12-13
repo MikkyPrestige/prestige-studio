@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { LIT_GLOW, SURFACE_GLOW } from "../../stage-constants.js";
 
 // Scales the whole rig so its widest moment keeps about 7% of margin at each side of the frame.
 const FIT = 0.82;
@@ -17,7 +18,7 @@ function buildRadialEqHalo(rig) {
   for (let i = 0; i < BARS; i++) {
     const arm = new THREE.Group();
     arm.rotation.z = (i / BARS) * Math.PI * 2;
-    const bar = new THREE.Mesh(geo, i % 6 === 0 ? rig.glowMat : rig.obsidianMat);
+    const bar = new THREE.Mesh(geo, i % 6 === 0 ? rig.tintMat(LIT_GLOW) : rig.obsidianMat);
     bar.add(rig.barEdges(geo));
     bar.position.y = INNER;
     arm.add(bar);
@@ -26,7 +27,7 @@ function buildRadialEqHalo(rig) {
   }
   const coreGeo = new THREE.CylinderGeometry(0.5, 0.5, 0.1, 40);
   coreGeo.rotateX(Math.PI / 2);
-  const core = new THREE.Mesh(coreGeo, rig.glowMat);
+  const core = new THREE.Mesh(coreGeo, rig.tintMat(SURFACE_GLOW));
   const inner = rig.fatEdges(new THREE.RingGeometry(INNER - 0.08, INNER - 0.06, 64), { width: 2 });
   rig.haloEqGroup.add(spin, core, inner);
   rig.haloEq = { spin, bars, core };
