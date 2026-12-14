@@ -26,12 +26,13 @@ import {
   estimateCaptionLines,
   readWordStarts,
 } from "./captions.js";
+import { BACKGROUNDS, DEFAULT_BACKGROUND } from "./background.js";
 
 const EPS = 1e-6;
 const FRAME_SEC = 1 / OUTPUT_FPS;
 const LONG_CLIP_SEC = 180;
 
-const TOP_LEVEL_KEYS = ["title", "accent", "duration", "transition", "captionY", "captionHighlight", "captionStyle", "cues"];
+const TOP_LEVEL_KEYS = ["title", "accent", "duration", "transition", "captionY", "captionHighlight", "captionStyle", "background", "cues"];
 const CUE_KEYS = ["start", "end", "action", "caption", "wordStarts", "params"];
 const SHARED_PARAM_KEYS = Object.keys(PARAM_LIMITS);
 const LABEL_KEYS = ["label", "labels"];
@@ -203,6 +204,14 @@ export function validateCueSheet(input) {
       if (data.captionStyle !== "box") sheetCaptionStyle = data.captionStyle;
     } else {
       add("warning", null, null, "captionStyle", `Unknown captionStyle ${JSON.stringify(data.captionStyle)}; the default "box" is used.${typeof data.captionStyle === "string" ? didYouMean(data.captionStyle, CAPTION_STYLES) : ""} Valid: ${CAPTION_STYLES.join(", ")}.`);
+    }
+  }
+  let sheetBackground;
+  if (data.background !== undefined) {
+    if (typeof data.background === "string" && BACKGROUNDS.includes(data.background)) {
+      if (data.background !== DEFAULT_BACKGROUND) sheetBackground = data.background;
+    } else {
+      add("warning", null, null, "background", `Unknown background ${JSON.stringify(data.background)}; the default "${DEFAULT_BACKGROUND}" is used.${typeof data.background === "string" ? didYouMean(data.background, BACKGROUNDS) : ""} Valid: ${BACKGROUNDS.join(", ")}.`);
     }
   }
   const lyricStyle = sheetCaptionStyle === "lyric";
@@ -411,6 +420,7 @@ export function validateCueSheet(input) {
     transition: sheetTransition,
     captionY: sheetCaptionY,
     captionStyle: sheetCaptionStyle,
+    background: sheetBackground,
     cues: cues.map(({ start, end, action, caption, wordStarts, params }) => ({
       start, end, action, caption, ...(wordStarts ? { wordStarts } : {}), params,
     })),

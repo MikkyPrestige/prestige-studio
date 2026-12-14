@@ -100,6 +100,28 @@ describe("applySheetField: captionStyle", () => {
   });
 });
 
+describe("applySheetField: background", () => {
+  it("writes lift and bright, ahead of the cues, and void takes the key out again", () => {
+    const lift = run(sheet(), "background", "lift");
+    expect(read(lift).background).toBe("lift");
+    expect(Object.keys(read(lift)).indexOf("background")).toBeLessThan(Object.keys(read(lift)).indexOf("cues"));
+    const bright = applySheetField(lift.text, "background", "bright");
+    expect(read(bright).background).toBe("bright");
+    expect(bright.text.match(/"background"/g)).toHaveLength(1);
+    const back = applySheetField(bright.text, "background", "void");
+    expect(read(back)).not.toHaveProperty("background");
+  });
+  it("refuses a background that does not exist", () => {
+    expect(run(sheet(), "background", "neon").error).toMatch(/void, lift, bright/);
+  });
+  it("what it writes validates and comes back as the sheet's background", () => {
+    const r = validateCueSheet(run(sheet(), "background", "lift").text);
+    expect(r.ok).toBe(true);
+    expect(r.warnings).toEqual([]);
+    expect(r.sheet.background).toBe("lift");
+  });
+});
+
 describe("applySheetField: general", () => {
   it("refuses an unknown field", () => {
     expect(run(sheet(), "cues", []).error).toMatch(/cannot be changed/);

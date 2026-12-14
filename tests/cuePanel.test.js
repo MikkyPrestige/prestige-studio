@@ -200,6 +200,18 @@ describe("cue panel", () => {
       e.styleBtns[0].fire("click");
       expect(calls.sheet).toEqual([["captionStyle", "lyric"], ["captionStyle", "box"]]);
     });
+    it("Dark, Lift and Bright send the background, and the pressed one follows the sheet", () => {
+      const { panel, state, e, calls } = setup();
+      expect(e.backdropBtns.map((b) => b.textContent)).toEqual(["Dark", "Lift", "Bright"]);
+      expect(e.backdropBtns.map((b) => b.attrs["aria-pressed"])).toEqual(["true", "false", "false"]);
+      e.backdropBtns[1].fire("click");
+      e.backdropBtns[2].fire("click");
+      e.backdropBtns[0].fire("click");
+      expect(calls.sheet).toEqual([["background", "lift"], ["background", "bright"], ["background", "void"]]);
+      state.sheet = { ...state.sheet, background: "bright" };
+      panel.refresh();
+      expect(e.backdropBtns.map((b) => b.attrs["aria-pressed"])).toEqual(["false", "false", "true"]);
+    });
     it("rig and caption send the active cue's index", () => {
       const { panel, e, calls } = setup();
       panel.setActive(1);

@@ -12,6 +12,7 @@ const SHEET_FIELDS = {
   captionY: "Caption height",
   captionHighlight: "Word highlight",
   captionStyle: "Caption style",
+  background: "Background",
   cues: "Cues",
 };
 

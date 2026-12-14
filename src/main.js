@@ -136,6 +136,7 @@ function syncOverlay(t) {
 function renderFrameAt(t) {
   currentTime = Math.max(0, Math.min(t, cueSheet.duration));
   stage.setAccentColor(cueSheet.accent);
+  stage.setBackground(cueSheet.background, cueSheet.accent);
   const activeCue = getActiveCue(currentTime);
   stage.renderAt(
     currentTime,
@@ -532,6 +533,7 @@ const batchDialog = createBatchDialog({
   exportSheet: async (sheet, { signal, onProgress, withAudio }) => {
     const { exportStudioMp4 } = await import("./studio/exporter.js");
     stage.setAccentColor(sheet.accent);
+    stage.setBackground(sheet.background, sheet.accent);
     return exportStudioMp4({
       stage,
       cueSheet: sheet,

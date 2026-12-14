@@ -55,6 +55,29 @@ describe("a valid sheet", () => {
   });
 });
 
+describe("background", () => {
+  const sheet = (background) => JSON.stringify({ ...DEFAULT_CUE_SHEET, ...(background === undefined ? {} : { background }) });
+  it("lift and bright are kept, with no warning", () => {
+    for (const b of ["lift", "bright"]) {
+      const r = validateCueSheet(sheet(b));
+      expect(r.warnings).toEqual([]);
+      expect(r.sheet.background).toBe(b);
+    }
+  });
+  it("void and a missing key both mean the original dark", () => {
+    expect(validateCueSheet(sheet("void")).sheet.background).toBeUndefined();
+    expect(validateCueSheet(sheet(undefined)).sheet.background).toBeUndefined();
+  });
+  it("anything else warns, says what is valid, suggests the near miss, and uses the dark", () => {
+    const r = validateCueSheet(sheet("brigth"));
+    expect(r.ok).toBe(true);
+    expect(r.sheet.background).toBeUndefined();
+    expect(has(r.warnings, /Unknown background "brigth".*Valid: void, lift, bright/)).toBe(true);
+    expect(has(r.warnings, /bright/)).toBe(true);
+    expect(has(validateCueSheet(sheet(5)).warnings, /Unknown background 5/)).toBe(true);
+  });
+});
+
 describe("structure errors", () => {
   it("reports invalid JSON with a line number", () => {
     const text = '{\n  "cues": [\n    { "start": 0, "end": 1, "action": "VAULT_LOCK", }\n  ]\n}';

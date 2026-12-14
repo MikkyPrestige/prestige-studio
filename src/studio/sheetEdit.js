@@ -10,6 +10,7 @@ import { ACTION_REGISTRY } from "./actions.js";
 import { PARAM_LIMITS } from "./rigs/limits.js";
 import { CAPTION_STYLES, captionText, captionWords, readWordStarts } from "./captions.js";
 import { spreadWordStarts } from "./transcript.js";
+import { BACKGROUNDS, DEFAULT_BACKGROUND } from "./background.js";
 import { inSync, insertKey } from "./cueOps.js";
 import { MAX_BADGE_TEXT, paramSpecs } from "./paramSpecs.js";
 import { formatProblem, validateCueSheet } from "./validate.js";
@@ -53,8 +54,8 @@ export function normalizeHex(value) {
 }
 
 /**
- * Sets one sheet-level field: title, accent, duration or captionStyle.
- * An empty title and the "box" caption style remove their key, which is how
+ * Sets one sheet-level field: title, accent, duration, captionStyle or background.
+ * An empty title, the "box" caption style and the "void" background remove their key, which is how
  * the sheet says "use the default".
  */
 export function applySheetField(text, field, value) {
@@ -96,6 +97,18 @@ export function applySheetField(text, field, value) {
     } else {
       parsed.captionStyle = value;
       message = "Caption style: lyric, big outlined text with no box.";
+    }
+  } else if (field === "background") {
+    if (!BACKGROUNDS.includes(value)) return { error: `Background must be one of: ${BACKGROUNDS.join(", ")}.` };
+    if (value === DEFAULT_BACKGROUND) {
+      delete parsed.background;
+      message = "Background: dark, the original near-black.";
+    } else {
+      if (parsed.background === undefined) parsed = insertKey(parsed, "cues", "background", value); // sits with the other settings, before the cues
+      else parsed.background = value;
+      message = value === "lift"
+        ? "Background: lift, a soft spotlight in the accent colour."
+        : "Background: bright, a stronger spotlight in the accent colour.";
     }
   } else {
     return { error: "That field cannot be changed here." };

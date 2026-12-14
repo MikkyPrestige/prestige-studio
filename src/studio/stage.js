@@ -8,6 +8,7 @@ import { BRAND_PALETTE } from "./schema.js";
 import { ActionRig, PARAM_LIMITS, clampParam, clampRange } from "./actions.js";
 import { cueProgress } from "./cues.js";
 import { EXPOSURE, GLOW_BASE, glowStrength } from "./glow.js";
+import { backgroundPixels, fogColour, resolveBackground } from "./background.js";
 
 import { OUTPUT_WIDTH, OUTPUT_HEIGHT, OUTPUT_FPS } from "./stage-constants.js";
 
@@ -127,6 +128,35 @@ export class PrestigeStage {
     const fillLight = new THREE.DirectionalLight(0x6b7280, 0.95);
     fillLight.position.set(-5, -2, 4);
     this.scene.add(fillLight);
+  }
+
+  // The backdrop: the original near-black ("void") or a soft spotlight in the
+  // accent colour ("lift", "bright"). Called every frame like setAccentColor, so
+  // it does nothing unless the mode or the accent changed.
+  setBackground(mode, accentHex) {
+    const m = resolveBackground(mode);
+    const key = m === "void" ? "void" : `${m}|${String(accentHex).toUpperCase()}`;
+    if (key === this._backgroundKey) return;
+    this._backgroundKey = key;
+    if (this._backgroundTexture) {
+      this._backgroundTexture.dispose();
+      this._backgroundTexture = null;
+    }
+    if (m === "void") {
+      this.scene.background = new THREE.Color(BRAND_PALETTE.void);
+      this.scene.fog.color.set(BRAND_PALETTE.void);
+      return;
+    }
+    const W = 32, H = 64;
+    const tex = new THREE.DataTexture(backgroundPixels(m, accentHex, W, H), W, H, THREE.RGBAFormat);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.magFilter = THREE.LinearFilter;
+    tex.minFilter = THREE.LinearFilter;
+    tex.needsUpdate = true;
+    this._backgroundTexture = tex;
+    this.scene.background = tex;
+    const [r, g, b] = fogColour(m, accentHex);
+    this.scene.fog.color.setRGB(r, g, b, THREE.SRGBColorSpace);
   }
 
   setAccentColor(hex) {

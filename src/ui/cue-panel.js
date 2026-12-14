@@ -18,6 +18,11 @@ const SWATCHES = [
   { hex: BRAND_PALETTE.cyan, name: "Cyan", hint: "general" },
   { hex: BRAND_PALETTE.ivory, name: "Ivory", hint: "" },
 ];
+const BACKDROPS = [
+  { id: "void", label: "Dark", hint: "The original near-black" },
+  { id: "lift", label: "Lift", hint: "A soft spotlight in the accent colour" },
+  { id: "bright", label: "Bright", hint: "A stronger spotlight, for feeds where dark videos get skipped" },
+];
 const STYLES = [
   { id: "box", label: "Box", hint: "Small text in a dark box" },
   { id: "lyric", label: "Lyric", hint: "Big outlined text, no box" },
@@ -31,7 +36,7 @@ const isNum = (v) => typeof v === "number" && Number.isFinite(v);
  * @param {object} o
  * @param {HTMLElement} o.container
  * @param {{ id: string, category?: string, summary?: string }[]} o.actions  rigs to choose from
- * @param {() => { sheet: { title: string, accent: string, duration: number, captionStyle?: string, cues: object[] } }} o.getState
+ * @param {() => { sheet: { title: string, accent: string, duration: number, captionStyle?: string, background?: string, cues: object[] } }} o.getState
  *   the sheet on the stage
  * @param {(field: string, value: any) => true | string} o.onSheet  true if written, otherwise the reason
  * @param {(index: number, field: string, value: any) => true | string} o.onCue
@@ -65,6 +70,12 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
       onclick: () => commit(onSheet("captionStyle", s.id)),
     }));
 
+  const backdropBtns = BACKDROPS.map((s) =>
+    h("button", {
+      type: "button", class: "btn secondary small seg", text: s.label, title: s.hint, "aria-pressed": "false",
+      onclick: () => commit(onSheet("background", s.id)),
+    }));
+
   title.addEventListener("change", () => commit(onSheet("title", title.value)));
   custom.addEventListener("change", () => commit(onSheet("accent", custom.value)));
   duration.addEventListener("change", () => commit(onSheet("duration", duration.value)));
@@ -76,7 +87,8 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
     field("Accent", h("div", { class: "swatch-row" }, ...swatchBtns, custom)),
     h("div", { class: "panel-pair" },
       field("Clip length (s)", duration),
-      field("Captions", h("div", { class: "seg-row" }, ...styleBtns))));
+      field("Captions", h("div", { class: "seg-row" }, ...styleBtns))),
+    field("Background", h("div", { class: "seg-row" }, ...backdropBtns)));
 
   // ---- cue group ----
   const cueHeading = h("h3", { text: "Cue" });
@@ -256,6 +268,8 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
     custom.value = /^#[0-9a-f]{6}$/i.test(sheet.accent) ? sheet.accent.toLowerCase() : "#ff2975";
     const style = sheet.captionStyle === "lyric" ? "lyric" : "box";
     styleBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(STYLES[i].id === style)));
+    const backdrop = BACKDROPS.some((b) => b.id === sheet.background) ? sheet.background : "void";
+    backdropBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(BACKDROPS[i].id === backdrop)));
   }
 
   function paintCue() {
@@ -299,6 +313,6 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
     },
     clearNote: note.clear,
     // For tests and callers that want the pieces.
-    els: { title, duration, rig, caption, swatchBtns, styleBtns, custom, noteEl, cueHeading, noCue, cueBody, rigSummary, settings, settingsSummary, settingsBody, wtDetails, wtSummary, wtHint, wtList, spreadBtn },
+    els: { title, duration, rig, caption, swatchBtns, styleBtns, backdropBtns, custom, noteEl, cueHeading, noCue, cueBody, rigSummary, settings, settingsSummary, settingsBody, wtDetails, wtSummary, wtHint, wtList, spreadBtn },
   };
 }
