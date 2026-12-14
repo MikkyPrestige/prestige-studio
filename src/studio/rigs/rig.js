@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
-import { OUTPUT_WIDTH, OUTPUT_HEIGHT, tintScale } from "../stage-constants.js";
+import { OUTPUT_WIDTH, OUTPUT_HEIGHT, SOLID_LIT, tintScale } from "../stage-constants.js";
 import { createBadge } from "./badge.js";
 import { poseFor } from "./camera.js";
 import { PARAM_LIMITS, clampParam, clampRange } from "./limits.js";
@@ -144,7 +144,7 @@ export class ActionRig {
     if (this.scanPlaneMat)
       this.scanPlaneMat.color.copy(this.accentColor).multiplyScalar(2.2);
     if (this.atomCoreMat)
-      this.atomCoreMat.color.copy(this.accentColor).multiplyScalar(2.6);
+      this.atomCoreMat.color.copy(this.accentColor).multiplyScalar(SOLID_LIT * tintScale(this.accentColor));
     if (this.matrixCellMat) this.matrixCellMat.emissive.copy(this.accentColor);
     if (this.permActiveMat) this.permActiveMat.emissive.copy(this.accentColor);
     // the node network's per-node materials were built with the accent of the moment

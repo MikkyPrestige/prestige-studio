@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { easeInOutCubic } from "../easing.js";
+import { LIT_GLOW } from "../../stage-constants.js";
 
 function buildVaultLock(rig) {
   rig.vaultGroup.visible = false;
@@ -12,7 +13,7 @@ function buildVaultLock(rig) {
 
   rig.vaultRingOuter = new THREE.Mesh(
     new THREE.TorusGeometry(1.35, 0.035, 12, 72),
-    rig.glowMat,
+    rig.tintMat(LIT_GLOW), // a thin ring: still blooms, but stays gold
   );
   rig.vaultGroup.add(rig.vaultRingOuter);
 

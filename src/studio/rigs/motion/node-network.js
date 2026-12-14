@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { NODE_SHAPES, createNodeGeometry } from "../shapes.js";
 import { easeInOutCubic, easeOutCubic } from "../easing.js";
+import { tintScale } from "../../stage-constants.js";
 
 function buildNodes(rig) {
   rig.nodesGroup.visible = false;
@@ -97,7 +98,8 @@ export const entries = {
         item.mesh.rotation.y = t * 1.1 + idx;
         item.mesh.rotation.x = t * 0.6;
         item.mesh.scale.setScalar(0.4 + ign * 0.65);
-        item.mat.emissiveIntensity = (0.2 + ign * 2.2) * intensityBoost;
+        // 1.6, not 2.2: at full strength a light accent such as gold burns out to cream-white
+        item.mat.emissiveIntensity = (0.2 + ign * 1.6) * tintScale(rig.accentColor) * intensityBoost;
       });
     },
   },

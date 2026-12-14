@@ -1,9 +1,13 @@
 import * as THREE from "three";
+import { SOLID_LIT } from "../../stage-constants.js";
+
+// How far each pendulum swings (radians). Small enough that the bobs stay inside the frame.
+const SWING = 0.36;
 
 function buildPendulumSwing(rig) {
   rig.pendulumGroup.visible = false;
   rig.pendulums = [];
-  const offsets = [-1.1, 0, 1.1];
+  const offsets = [-0.55, 0, 0.55];
   offsets.forEach((x, idx) => {
     const pivot = new THREE.Group();
     pivot.position.set(x, 1.8, 0);
@@ -17,7 +21,7 @@ function buildPendulumSwing(rig) {
     const bobGeo = new THREE.OctahedronGeometry(0.38, 0);
     const bob = new THREE.Mesh(
       bobGeo,
-      idx === 1 ? rig.glowMat : rig.obsidianMat,
+      idx === 1 ? rig.tintMat(SOLID_LIT) : rig.obsidianMat,
     );
     bob.add(
       rig.bodyEdges(bobGeo),
@@ -42,7 +46,7 @@ export const entries = {
     update(rig, { t }) {
       rig.pendulumGroup.visible = true;
       rig.pendulums.forEach(({ pivot, phase }) => {
-        pivot.rotation.z = Math.sin(t * 2.6 + phase) * 0.55;
+        pivot.rotation.z = Math.sin(t * 2.6 + phase) * SWING;
       });
     },
   },

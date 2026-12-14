@@ -15,6 +15,9 @@ function at(id, u, t = u * 4) {
   return rig;
 }
 
+// SHATTER_SCATTER and GRAVITY_CONVERGE squash the burst vertically (0.6) and lift it (0.5) so it clears the caption area.
+const radial = (mesh) => Math.hypot(mesh.position.x, (mesh.position.y - 0.5) / 0.6, mesh.position.z);
+
 const outlined = (mesh) => mesh.children.some((c) => c instanceof LineSegments2);
 
 describe("GRAVITY_CONVERGE", () => {
@@ -41,14 +44,14 @@ describe("SHATTER_SCATTER", () => {
 
   it("sends shards different distances, so the burst has depth", () => {
     const rig = at("SHATTER_SCATTER", 1);
-    const dists = new Set(rig.scatterShards.map((s) => s.mesh.position.length().toFixed(2)));
+    const dists = new Set(rig.scatterShards.map((s) => radial(s.mesh).toFixed(2)));
     expect(dists.size).toBeGreaterThanOrEqual(4);
     expect(Math.max(...dists)).toBeLessThanOrEqual(3.41);
   });
 
   it("starts as a tight cluster", () => {
     const rig = at("SHATTER_SCATTER", 0);
-    for (const s of rig.scatterShards) expect(s.mesh.position.length()).toBeLessThan(0.25);
+    for (const s of rig.scatterShards) expect(radial(s.mesh)).toBeLessThan(0.25);
   });
 });
 
@@ -64,7 +67,8 @@ describe("HELIX_SPIRAL", () => {
     for (const u of [0, 0.3, 0.7, 1]) {
       const rig = at("HELIX_SPIRAL", u);
       for (const { mesh } of rig.helixNodes) {
-        expect(Math.abs(mesh.position.y)).toBeLessThanOrEqual(2.2 + 1e-9);
+        expect(mesh.position.y).toBeGreaterThanOrEqual(-1.55 - 1e-9); // nothing in the caption area
+        expect(mesh.position.y).toBeLessThanOrEqual(2.35 + 1e-9);
         expect(Math.hypot(mesh.position.x, mesh.position.z)).toBeCloseTo(0.95, 6);
       }
     }

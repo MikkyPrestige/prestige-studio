@@ -1,5 +1,9 @@
 import * as THREE from "three";
 import { easeOutCubic } from "../easing.js";
+import { SOLID_LIT } from "../../stage-constants.js";
+
+const SQUASH_Y = 0.6;
+const CENTRE_Y = 0.5;
 
 function buildShatterScatter(rig) {
   rig.scatterGroup.visible = false;
@@ -15,7 +19,7 @@ function buildShatterScatter(rig) {
     ).normalize();
 
     const geo = new THREE.OctahedronGeometry(0.25, 0);
-    const mesh = new THREE.Mesh(geo, i % 4 === 0 ? rig.glowMat : rig.obsidianMat);
+    const mesh = new THREE.Mesh(geo, i % 4 === 0 ? rig.tintMat(SOLID_LIT) : rig.obsidianMat);
     mesh.add(rig.fatEdges(geo));
     rig.scatterGroup.add(mesh);
     // reach: shards fly different distances, so the burst has depth
@@ -38,6 +42,8 @@ export const entries = {
       const dist = THREE.MathUtils.lerp(0.2, 3.4, burst);
       rig.scatterShards.forEach(({ mesh, dir, rotSpeed, reach }) => {
         mesh.position.copy(dir).multiplyScalar(dist * reach);
+        // squashed and lifted so the burst never reaches the caption area at the bottom
+        mesh.position.y = mesh.position.y * SQUASH_Y + CENTRE_Y;
         // 30fps-equivalent of the old per-frame increment, now time-based.
         mesh.rotation.x = local * 1.2 * rotSpeed;
         mesh.rotation.y = local * 1.2 * rotSpeed;

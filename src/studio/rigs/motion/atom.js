@@ -1,9 +1,10 @@
 import * as THREE from "three";
+import { SOLID_LIT, tintScale } from "../../stage-constants.js";
 
 function buildOrbitalAtom(rig) {
   rig.atomGroup.visible = false;
   rig.atomCoreMat = new THREE.MeshBasicMaterial({
-    color: rig.accentColor.clone().multiplyScalar(2.6),
+    color: rig.accentColor.clone().multiplyScalar(SOLID_LIT * tintScale(rig.accentColor)),
   });
   rig.atomCore = new THREE.Mesh(
     new THREE.SphereGeometry(0.36, 20, 20),

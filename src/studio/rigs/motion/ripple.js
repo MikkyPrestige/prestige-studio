@@ -1,5 +1,7 @@
 import * as THREE from "three";
 
+const FIT = 0.86;
+
 function buildGridRipple(rig) {
   rig.rippleGroup.visible = false;
   rig.rippleColumns = [];
@@ -48,6 +50,7 @@ export const entries = {
     update(rig, { t }) {
       rig.rippleGroup.visible = true;
       rig.rippleGroup.rotation.y = Math.sin(t * 0.4) * 0.25;
+      rig.rippleGroup.scale.setScalar(FIT); // the grid and its sway otherwise touch the frame edges
       rig.rippleColumns.forEach(({ mesh, dist }) => {
         const wave = Math.sin(t * 4.2 - dist * 2.1);
         mesh.position.y = -0.5 + wave * 0.65;
