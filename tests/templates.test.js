@@ -50,6 +50,12 @@ describe("read-aloud pace", () => {
   });
 });
 
+describe("house spelling", () => {
+  it("writes onchain as one word in every template", () => {
+    for (const t of TEMPLATES) expect(JSON.stringify(t), t.id).not.toMatch(/on-chain/i);
+  });
+});
+
 describe("music templates", () => {
   const music = TEMPLATES.filter((x) => x.group === "Music");
   it("there are three, and the set is ten in all", () => {
