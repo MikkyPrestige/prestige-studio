@@ -19,6 +19,7 @@ export const MAX_RECOVERED = 5; // auto-kept copies of work that was replaced
 
 const SHEET_PREFIX = "prestige-studio/sheet/";
 const DRAFT_KEY = "prestige-studio/draft";
+const HIDDEN_KEY = "prestige-studio/hidden-templates";
 
 const fail = (error) => ({ ok: false, error });
 const isPlainObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -486,6 +487,32 @@ export function createLibrary(storage, { now = Date.now, makeId = defaultMakeId 
           .slice(MAX_RECOVERED);
         for (const r of old) storage.removeItem(keyOf(r.id));
         return { ok: true, id: rec.id, name: rec.name };
+      } catch {
+        return storageError();
+      }
+    },
+
+    /** Ids of built-in templates the user has hidden from the Templates list. */
+    hiddenTemplates() {
+      try {
+        const raw = storage.getItem(HIDDEN_KEY);
+        if (!raw) return [];
+        const list = JSON.parse(raw);
+        return Array.isArray(list) ? [...new Set(list.filter((x) => typeof x === "string"))] : [];
+      } catch {
+        return [];
+      }
+    },
+
+    /** Hides a built-in template from the list (or shows it again). The template itself is never changed. */
+    setTemplateHidden(id, flag) {
+      if (typeof id !== "string" || id.length === 0 || id.length > 80) return fail("That template does not exist.");
+      try {
+        const rest = api.hiddenTemplates().filter((x) => x !== id);
+        const next = flag === true ? [...rest, id] : rest;
+        if (next.length === 0) storage.removeItem(HIDDEN_KEY);
+        else storage.setItem(HIDDEN_KEY, JSON.stringify(next));
+        return { ok: true, id, hidden: flag === true };
       } catch {
         return storageError();
       }

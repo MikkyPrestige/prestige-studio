@@ -223,26 +223,54 @@ export function createSheetUI({ editor, bar, apply, setStatus, storage }) {
   const cueWord = (n) => `${n} cue${n === 1 ? "" : "s"}`;
 
   const builtinGrid = h("div", { class: "template-grid" });
-  for (const t of TEMPLATES) {
-    builtinGrid.append(templateCard({
-      group: t.group,
-      name: t.name,
-      description: t.description,
-      cues: t.sheet.cues.map((c) => ({ action: c.action, length: c.end - c.start })),
-      meta: `${t.sheet.duration}s · ${cueWord(t.sheet.cues.length)}`,
-      actions: [btn("Use template", () => {
-        tplDialog.close();
-        replaceEditor(templateText(t.id), { id: null, name: null, savedText: null },
-          (kept) => loadedNote(`Loaded template "${t.name}".`, kept));
-      }, "primary small")],
-    }));
+  const hiddenBox = h("div", { class: "template-hidden" });
+  // Built-in templates can be hidden from this list (never edited or deleted); the
+  // choice is kept in this browser and each one can be shown again below the list.
+  function renderBuiltins() {
+    const hidden = new Set(lib.hiddenTemplates());
+    builtinGrid.replaceChildren();
+    for (const t of TEMPLATES) {
+      if (hidden.has(t.id)) continue;
+      builtinGrid.append(templateCard({
+        group: t.group,
+        name: t.name,
+        description: t.description,
+        cues: t.sheet.cues.map((c) => ({ action: c.action, length: c.end - c.start })),
+        meta: `${t.sheet.duration}s · ${cueWord(t.sheet.cues.length)}`,
+        actions: [
+          btn("Use template", () => {
+            tplDialog.close();
+            replaceEditor(templateText(t.id), { id: null, name: null, savedText: null },
+              (kept) => loadedNote(`Loaded template "${t.name}".`, kept));
+          }, "primary small"),
+          btn("Hide", () => setHidden(t.id, true), "secondary small",
+            { title: "Take it off this list. You can show it again at the bottom." }),
+        ],
+      }));
+    }
+    const hiddenOnes = TEMPLATES.filter((t) => hidden.has(t.id));
+    if (hiddenOnes.length === 0) { hiddenBox.replaceChildren(); return; }
+    hiddenBox.replaceChildren(
+      h("h3", { class: "template-heading", text: `Hidden (${hiddenOnes.length})` }),
+      ...hiddenOnes.map((t) => h("div", { class: "hidden-row" },
+        h("span", { text: t.name }),
+        btn("Show", () => setHidden(t.id, false), "secondary small"))));
   }
+  function setHidden(id, flag) {
+    const r = lib.setTemplateHidden(id, flag);
+    if (!r.ok) { tplNote.textContent = r.error; tplNote.hidden = false; return; }
+    tplNote.hidden = true;
+    renderBuiltins();
+  }
+  const tplNote = h("p", { class: "dialog-error", hidden: "" });
   const yoursBox = h("div", { class: "template-section" });
   const tplDialog = makeDialog("Templates",
     h("p", { class: "dialog-note", text: "Starting points. Pick one, then change it to suit." }),
     yoursBox,
     h("h3", { class: "template-heading", text: "Built-in" }),
-    builtinGrid);
+    tplNote,
+    builtinGrid,
+    hiddenBox);
 
   // New sheet: a blank one, or pick a template to start from. Anything unsaved in
   // the editor is kept as for every other replacement (Recovered / Undo replace).
@@ -306,7 +334,7 @@ export function createSheetUI({ editor, bar, apply, setStatus, storage }) {
     }
     yoursBox.replaceChildren(head, grid);
   }
-  function openTemplates() { renderYourTemplates(); tplDialog.showModal(); }
+  function openTemplates() { renderYourTemplates(); renderBuiltins(); tplDialog.showModal(); }
 
   // ---- my sheets dialog ----
   const listEl = h("div", { class: "sheet-list" });

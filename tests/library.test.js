@@ -287,3 +287,36 @@ describe("export / import", () => {
     expect(r.ok).toBe(false);
   });
 });
+
+describe("hidden built-in templates", () => {
+  it("hides and shows by id, keeps the list free of repeats, and survives a new library on the same storage", () => {
+    const { lib, storage } = mk();
+    expect(lib.hiddenTemplates()).toEqual([]);
+    expect(lib.setTemplateHidden("a", true)).toMatchObject({ ok: true, hidden: true });
+    lib.setTemplateHidden("b", true);
+    lib.setTemplateHidden("a", true);
+    expect(lib.hiddenTemplates().sort()).toEqual(["a", "b"]);
+    expect(createLibrary(storage).hiddenTemplates().sort()).toEqual(["a", "b"]);
+    lib.setTemplateHidden("a", false);
+    expect(lib.hiddenTemplates()).toEqual(["b"]);
+    lib.setTemplateHidden("b", false);
+    expect(lib.hiddenTemplates()).toEqual([]);
+  });
+  it("is not a saved sheet: not listed, not exported, not removed with a sheet", () => {
+    const { lib } = mk();
+    lib.setTemplateHidden("a", true);
+    expect(lib.list().sheets).toHaveLength(0);
+    expect(lib.exportFile().ok).toBe(false);
+  });
+  it("reports a blocked or full storage instead of throwing, and ignores bad stored data", () => {
+    const storage = createMemoryStorage();
+    storage.setItem("prestige-studio/hidden-templates", "not json");
+    const lib = createLibrary(storage);
+    expect(lib.hiddenTemplates()).toEqual([]);
+    storage.setItem("prestige-studio/hidden-templates", JSON.stringify(["a", 5, null, "a"]));
+    expect(lib.hiddenTemplates()).toEqual(["a"]);
+    const broken = { ...storage, getItem: () => null, setItem() { throw new Error("full"); }, removeItem() {}, key: () => null, length: 0 };
+    expect(createLibrary(broken).setTemplateHidden("a", true).ok).toBe(false);
+    expect(lib.setTemplateHidden("", true).ok).toBe(false);
+  });
+});
