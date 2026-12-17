@@ -48,6 +48,9 @@ export const BADGE_DEFAULTS = {
   GRID_KEY_POINTER: { label: "LSP28 KEY", labels: ["HASH + LINK", "JSON FILE"] },
   SETDATA_GATE: { label: "SETDATA PERMISSION", labels: ["ANYONE CAN READ"] },
   PRIVATE_TAB: { label: "PRIVATE IS A HINT", labels: ["ONCHAIN DATA IS PUBLIC"] },
+  BUILDING_BLOCKS: { label: "LYX COIN", labels: ["LSP STANDARDS"] },
+  CONTRACT_ACCOUNT: { label: "SMART CONTRACT", labels: ["CODE, NOT JUST A KEY"] },
+  PROFILE_TRAVELS: { label: "ONE PROFILE", labels: ["EVERY APP"] },
   ONCHAIN_REGISTRY: { label: "LSP3: PROFILE DATA", labels: ["LSP4: TOKEN METADATA", "LSP12: ISSUED ASSETS", "ERC725Y: STORAGE"] },
 };
 

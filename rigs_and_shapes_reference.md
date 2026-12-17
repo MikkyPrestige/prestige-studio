@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **63 action rigs** (20 motion, 24 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
+All **66 action rigs** (20 motion, 27 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 24 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
+The 27 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -83,7 +83,7 @@ Text is uppercased automatically.
 | `PENDULUM_SWING` | Three pendulums swinging out of phase. | none |
 | `GRID_RIPPLE` | 7x7 column grid with a radial ripple. | none |
 
-## LUKSO & Universal Profile rigs (24)
+## LUKSO & Universal Profile rigs (27)
 
 | Action ID | What you see | Rig-specific `params` |
 | :--- | :--- | :--- |
@@ -111,6 +111,9 @@ Text is uppercased automatically.
 | `GRID_KEY_POINTER` | One key leads to a hash-and-link tag, which leads to the JSON file that holds the layout. | label, labels. label: "LSP28 KEY"; labels: "HASH + LINK", "JSON FILE" |
 | `SETDATA_GATE` | A key carrying the SETDATA token passes a gate and rewrites a tile; a key without it is turned back; an eye reads the grid freely. | label, labels. label: "SETDATA PERMISSION"; labels: "ANYONE CAN READ" |
 | `PRIVATE_TAB` | The app view of a private tab is covered by a lock, while the same tab's data on the chain stays open and an eye reads it. | label, labels. label: "PRIVATE IS A HINT"; labels: "ONCHAIN DATA IS PUBLIC" |
+| `BUILDING_BLOCKS` | One coin turns on the left while six studded blocks drop in and snap together into a wall on the right. | label, labels. label: "LYX COIN"; labels: "LSP STANDARDS" |
+| `CONTRACT_ACCOUNT` | A bare key with an address tag, and beside it a contract box whose lines of code are scanned by a running highlight. | label, labels. label: "SMART CONTRACT"; labels: "CODE, NOT JUST A KEY" |
+| `PROFILE_TRAVELS` | Three differently laid-out app windows; one profile mark hops from window to window and stays lit in each. | label, labels. label: "ONE PROFILE"; labels: "EVERY APP" |
 
 ## Music rigs (19)
 

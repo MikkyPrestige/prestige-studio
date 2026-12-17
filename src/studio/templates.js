@@ -16,7 +16,7 @@ export const TEMPLATES = [
   {
     id: "lukso-architecture",
     name: "LUKSO in 30 seconds",
-    description: "~30 s read-aloud intro: what LUKSO is, what a Universal Profile holds, onchain follows. Uses the network, profile hub and social graph rigs.",
+    description: "~30 s read-aloud intro: what LUKSO is, what a Universal Profile is and holds, onchain follows, one profile everywhere. Six different rigs.",
     group: "LUKSO",
     sheet: {
       title: "LUKSO IN 30 SECONDS",
@@ -24,11 +24,11 @@ export const TEMPLATES = [
       duration: 30,
       cues: [
         cue(0, 5, "LUKSO_NETWORK", "LUKSO IS A BLOCKCHAIN BUILT FOR SOCIAL, CULTURE AND CREATORS.", { labels: ["LYX COIN", "LSP STANDARDS", "CREATORS"] }),
-        cue(5, 10, "LUKSO_NETWORK", "ITS COIN IS LYX. ITS BUILDING BLOCKS ARE CALLED LSP STANDARDS.", { label: "LYX + LSPS" }),
-        cue(10, 15, "UP_PROFILE_HUB", "A UNIVERSAL PROFILE IS A SMART CONTRACT."),
+        cue(5, 10, "BUILDING_BLOCKS", "ITS COIN IS LYX. ITS BUILDING BLOCKS ARE CALLED LSP STANDARDS.", { label: "LYX COIN", labels: ["LSP STANDARDS"] }),
+        cue(10, 15, "CONTRACT_ACCOUNT", "A UNIVERSAL PROFILE IS A SMART CONTRACT.", { label: "SMART CONTRACT", labels: ["CODE, NOT JUST A KEY"] }),
         cue(15, 20, "UP_PROFILE_HUB", "IT HOLDS YOUR PROFILE DATA, YOUR ASSETS AND YOUR CONNECTIONS."),
         cue(20, 25, "SOCIAL_GRAPH_LINK", "WHO YOU FOLLOW IS ONCHAIN TOO, SO ANY APP CAN READ IT.", { label: "ONCHAIN FOLLOWS" }),
-        cue(25, 30, "SOCIAL_GRAPH_LINK", "ONE PROFILE, AND IT TRAVELS WITH YOU.", { label: "YOUR PROFILE, ANYWHERE" }),
+        cue(25, 30, "PROFILE_TRAVELS", "ONE PROFILE, AND IT TRAVELS WITH YOU.", { label: "ONE PROFILE", labels: ["EVERY APP"] }),
       ],
     },
   },

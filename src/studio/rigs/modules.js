@@ -46,6 +46,9 @@ import * as miniAppFrame from "./lukso/mini-app-frame.js";
 import * as gridKeyPointer from "./lukso/grid-key-pointer.js";
 import * as setdataGate from "./lukso/setdata-gate.js";
 import * as privateTab from "./lukso/private-tab.js";
+import * as buildingBlocks from "./lukso/building-blocks.js";
+import * as contractAccount from "./lukso/contract-account.js";
+import * as profileTravels from "./lukso/profile-travels.js";
 import * as vinyl from "./music/vinyl.js";
 import * as eqLedBars from "./music/eq-led-bars.js";
 import * as radialEqHalo from "./music/radial-eq-halo.js";
@@ -108,6 +111,9 @@ export const RIG_MODULES = [
   gridKeyPointer,
   setdataGate,
   privateTab,
+  buildingBlocks,
+  contractAccount,
+  profileTravels,
   vinyl,
   eqLedBars,
   radialEqHalo,

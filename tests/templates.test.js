@@ -74,6 +74,15 @@ describe("Assets explained", () => {
   });
 });
 
+describe("LUKSO in 30 seconds", () => {
+  it("uses a different rig for each of its six cues", () => {
+    const t = TEMPLATES.find((x) => x.id === "lukso-architecture");
+    const rigs = t.sheet.cues.map((c) => c.action);
+    expect(rigs).toHaveLength(6);
+    expect(new Set(rigs).size).toBe(6);
+  });
+});
+
 describe("The Grid", () => {
   it("uses a different rig for each of its six cues, all of them LUKSO rigs", () => {
     const t = TEMPLATES.find((x) => x.id === "the-grid");
