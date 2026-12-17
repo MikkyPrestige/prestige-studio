@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **84 action rigs** (20 motion, 45 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
+All **87 action rigs** (20 motion, 48 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 45 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
+The 48 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -83,7 +83,7 @@ Text is uppercased automatically.
 | `PENDULUM_SWING` | Three pendulums swinging out of phase. | none |
 | `GRID_RIPPLE` | 7x7 column grid with a radial ripple. | none |
 
-## LUKSO & Universal Profile rigs (45)
+## LUKSO & Universal Profile rigs (48)
 
 | Action ID | What you see | Rig-specific `params` |
 | :--- | :--- | :--- |
@@ -132,6 +132,9 @@ Text is uppercased automatically.
 | `FIXED_CODE` | A sealed block with three filled function slots and one empty one. A new call goes for the empty slot and bounces off the seal twice, with a cross each time; the slot stays empty. | label, labels. label: "FIXED CODE"; labels: "NO NEW FUNCTIONS" |
 | `CALL_FORWARD` | A known call lands on one of the profile's own slots and the slot lights. An unknown call matches no slot, so the profile hands it along a chute to an extension block, which lights when it arrives. | label, labels. label: "LSP17 EXTENSION"; labels: "UNKNOWN CALL FORWARDED" |
 | `SELECTOR_MAP` | A storage table of three rows, each a function id chip with its own bar pattern; one after another each row links across to its own extension (a box, an octahedron, a dodecahedron). A packet then runs along the second row. | label, labels. label: "ONE ENTRY PER FUNCTION"; labels: "POINTS TO AN EXTENSION" |
+| `PLUG_IN_EXTENSION` | A key with two permission switches (ADDEXTENSIONS, CHANGEEXTENSIONS). The switches light one after the other; only then does the extension module move up and plug into the profile's socket, which lights once it is seated. | label, labels. label: "ADDEXTENSIONS"; labels: "CHANGEEXTENSIONS" |
+| `CALLER_APPENDED` | A call packet runs from a caller to the profile; there a caller chip and a value coin clip on behind it. The packet runs on to the extension with both chips, the extension lights, and a small profile mark shows who it sees as the sender. | label, labels. label: "CALLER + VALUE APPENDED"; labels: "EXTENSION SEES THE PROFILE" |
+| `EXTENSION_TRUST` | A sealed core with a lit ring (the code never changes) and four extension modules linked around it. Each puts on a small copy of the core's shape (it acts as the profile); then one is flagged with a triangle and pulses. | label, labels. label: "CODE NEVER CHANGES"; labels: "TRUST EACH EXTENSION" |
 
 ## Music rigs (19)
 

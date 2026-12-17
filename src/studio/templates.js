@@ -147,6 +147,25 @@ export const TEMPLATES = [
     },
   },
   {
+    id: "extend-profile",
+    name: "Extend a profile",
+    description: "~30 s read-aloud: LSP17, adding functions to a Universal Profile. Fixed contract code, unknown calls forwarded to an extension, one storage entry per function, the permissions needed to add one, the caller and value an extension receives, and why each extension must be trusted. Six different rigs.",
+    group: "LUKSO",
+    sheet: {
+      title: "EXTEND A PROFILE",
+      accent: BRAND_PALETTE.pink,
+      duration: 30,
+      cues: [
+        cue(0, 5, "FIXED_CODE", "A DEPLOYED CONTRACT CANNOT GAIN NEW FUNCTIONS. ITS CODE IS FIXED.", { label: "FIXED CODE", labels: ["NO NEW FUNCTIONS"] }),
+        cue(5, 10, "CALL_FORWARD", "LSP17 FIXES THAT: A CALL IT DOES NOT KNOW GETS FORWARDED TO AN EXTENSION.", { label: "LSP17 EXTENSION", labels: ["UNKNOWN CALL FORWARDED"] }),
+        cue(10, 15, "SELECTOR_MAP", "EACH FUNCTION'S EXTENSION IS RECORDED IN THE PROFILE'S OWN STORAGE.", { label: "ONE ENTRY PER FUNCTION", labels: ["POINTS TO AN EXTENSION"] }),
+        cue(15, 20, "PLUG_IN_EXTENSION", "ADDING ONE NEEDS THE ADDEXTENSIONS PERMISSION.", { label: "ADDEXTENSIONS", labels: ["CHANGEEXTENSIONS"] }),
+        cue(20, 25, "CALLER_APPENDED", "THE EXTENSION GETS THE CALLER AND THE VALUE SENT ALONG WITH THE CALL.", { label: "CALLER + VALUE APPENDED", labels: ["EXTENSION SEES THE PROFILE"] }),
+        cue(25, 30, "EXTENSION_TRUST", "THE CODE NEVER CHANGES. EXTENSIONS ACT AS THE PROFILE, SO TRUST EACH ONE.", { label: "CODE NEVER CHANGES", labels: ["TRUST EACH EXTENSION"] }),
+      ],
+    },
+  },
+  {
     id: "track-teaser",
     name: "Track teaser",
     description: "~20 s teaser for a new song: record, sub-bass, chord, meter. Replace TRACK TITLE and load the song as the voiceover so the rigs move with it.",

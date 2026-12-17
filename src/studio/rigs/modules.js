@@ -67,6 +67,9 @@ import * as followCounts from "./lukso/follow-counts.js";
 import * as fixedCode from "./lukso/fixed-code.js";
 import * as callForward from "./lukso/call-forward.js";
 import * as selectorMap from "./lukso/selector-map.js";
+import * as plugInExtension from "./lukso/plug-in-extension.js";
+import * as callerAppended from "./lukso/caller-appended.js";
+import * as extensionTrust from "./lukso/extension-trust.js";
 import * as vinyl from "./music/vinyl.js";
 import * as eqLedBars from "./music/eq-led-bars.js";
 import * as radialEqHalo from "./music/radial-eq-halo.js";
@@ -150,6 +153,9 @@ export const RIG_MODULES = [
   fixedCode,
   callForward,
   selectorMap,
+  plugInExtension,
+  callerAppended,
+  extensionTrust,
   vinyl,
   eqLedBars,
   radialEqHalo,
