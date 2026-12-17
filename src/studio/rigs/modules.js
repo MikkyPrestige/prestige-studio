@@ -36,6 +36,10 @@ import * as onchainRegistry from "./lukso/onchain-registry.js";
 import * as singleKeyVault from "./lukso/single-key-vault.js";
 import * as gasSponsor from "./lukso/gas-sponsor.js";
 import * as gasAllowance from "./lukso/gas-allowance.js";
+import * as coinVsItem from "./lukso/coin-vs-item.js";
+import * as tokenCard from "./lukso/token-card.js";
+import * as profileShelves from "./lukso/profile-shelves.js";
+import * as receiverReact from "./lukso/receiver-react.js";
 import * as vinyl from "./music/vinyl.js";
 import * as eqLedBars from "./music/eq-led-bars.js";
 import * as radialEqHalo from "./music/radial-eq-halo.js";
@@ -88,6 +92,10 @@ export const RIG_MODULES = [
   singleKeyVault,
   gasSponsor,
   gasAllowance,
+  coinVsItem,
+  tokenCard,
+  profileShelves,
+  receiverReact,
   vinyl,
   eqLedBars,
   radialEqHalo,

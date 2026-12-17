@@ -65,6 +65,15 @@ describe("Gasless explained", () => {
   });
 });
 
+describe("Assets explained", () => {
+  it("uses a different rig for each of its six cues", () => {
+    const t = TEMPLATES.find((x) => x.id === "assets-explained");
+    const rigs = t.sheet.cues.map((c) => c.action);
+    expect(rigs).toHaveLength(6);
+    expect(new Set(rigs).size).toBe(6);
+  });
+});
+
 describe("music templates", () => {
   const music = TEMPLATES.filter((x) => x.group === "Music");
   it("there are three, and the set is ten in all", () => {

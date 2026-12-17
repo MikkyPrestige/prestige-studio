@@ -73,7 +73,7 @@ export const TEMPLATES = [
   {
     id: "assets-explained",
     name: "Assets explained",
-    description: "~30 s read-aloud: receiving tokens, LSP7 vs LSP8, token metadata, what a profile lists. Uses the asset-receive and registry rigs.",
+    description: "~30 s read-aloud: receiving tokens, LSP7 vs LSP8, token metadata, what a profile lists. Six different rigs: receive flow, coins vs item, token card, profile shelves, receiver reaction and registry.",
     group: "LUKSO",
     sheet: {
       title: "ASSETS EXPLAINED",
@@ -81,10 +81,10 @@ export const TEMPLATES = [
       duration: 30,
       cues: [
         cue(0, 5, "ASSET_RECEIVE_FLOW", "SEND A TOKEN TO A PROFILE AND THE PROFILE GETS NOTIFIED."),
-        cue(5, 10, "ASSET_RECEIVE_FLOW", "LSP7 FOR COINS. LSP8 FOR UNIQUE ITEMS LIKE ART OR TICKETS.", { label: "LSP7 COINS", labels: ["LSP8 UNIQUE ITEM"] }),
-        cue(10, 15, "ONCHAIN_REGISTRY", "EVERY TOKEN CARRIES ITS OWN DETAILS: NAME, CREATORS, IMAGE LINK.", { label: "LSP4: TOKEN METADATA", labels: ["NAME + IMAGE LINK", "CREATORS", "ERC725Y: STORAGE"] }),
-        cue(15, 20, "ONCHAIN_REGISTRY", "THE PROFILE KEEPS A LIST OF WHAT IT MADE AND WHAT IT RECEIVED.", { label: "LSP5: RECEIVED ASSETS", labels: ["LSP12: ISSUED ASSETS", "LSP3: PROFILE DATA", "ERC725Y: STORAGE"] }),
-        cue(20, 25, "ASSET_RECEIVE_FLOW", "A PROFILE CAN REACT WHEN SOMETHING ARRIVES.", { label: "LSP1 REACTS", labels: ["ASSET ARRIVES"] }),
+        cue(5, 10, "COIN_VS_ITEM", "LSP7 FOR COINS. LSP8 FOR UNIQUE ITEMS LIKE ART OR TICKETS.", { label: "LSP7 COINS", labels: ["LSP8 UNIQUE ITEM"] }),
+        cue(10, 15, "TOKEN_CARD", "EVERY TOKEN CARRIES ITS OWN DETAILS: NAME, CREATORS, IMAGE LINK.", { label: "LSP4: TOKEN DETAILS", labels: ["NAME + CREATORS ONCHAIN", "IMAGE: LINKED FILE"] }),
+        cue(15, 20, "PROFILE_SHELVES", "THE PROFILE KEEPS A LIST OF WHAT IT MADE AND WHAT IT RECEIVED.", { label: "LSP5: RECEIVED ASSETS", labels: ["LSP12: ISSUED ASSETS"] }),
+        cue(20, 25, "RECEIVER_REACT", "A PROFILE CAN REACT WHEN SOMETHING ARRIVES.", { label: "LSP1 REACTS", labels: ["ASSET ARRIVES"] }),
         cue(25, 30, "ONCHAIN_REGISTRY", "THOSE RECORDS LIVE ONCHAIN, SO ANY APP CAN READ THEM.", { label: "ONCHAIN DATA", labels: ["LSP4: TOKEN METADATA", "LSP12: ISSUED ASSETS", "ERC725Y: STORAGE"] }),
       ],
     },

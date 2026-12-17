@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **53 action rigs** (20 motion, 14 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
+All **57 action rigs** (20 motion, 18 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 14 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
+The 18 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -83,7 +83,7 @@ Text is uppercased automatically.
 | `PENDULUM_SWING` | Three pendulums swinging out of phase. | none |
 | `GRID_RIPPLE` | 7x7 column grid with a radial ripple. | none |
 
-## LUKSO & Universal Profile rigs (14)
+## LUKSO & Universal Profile rigs (18)
 
 | Action ID | What you see | Rig-specific `params` |
 | :--- | :--- | :--- |
@@ -101,6 +101,10 @@ Text is uppercased automatically.
 | `SINGLE_KEY_VAULT` | One key slides into a vault, then snaps, and what the vault held falls away. | label, labels. label: "ONE KEY"; labels: "LOSE IT, LOSE ALL" |
 | `GAS_SPONSOR` | Signature packets flow from your steady seal into a relayer's tank, which drains as it pays the gas. | label, labels. label: "RELAYER PAYS GAS"; labels: "YOU KEEP CONTROL" |
 | `GAS_ALLOWANCE` | A stack of cells, the sponsor's cover, runs down one by one; when it is empty the send is blocked. | label, labels. label: "SPONSOR COVERS GAS"; labels: "NO COVER, NO SEND" |
+| `COIN_VS_ITEM` | Identical coins split apart and merge back on one side; one faceted, serial-tagged item stays whole on the other. | label, labels. label: "LSP7 COINS"; labels: "LSP8 UNIQUE ITEM" |
+| `TOKEN_CARD` | A token card fills in its name, creators and an image link; the link points off to a separate file. | label, labels. label: "LSP4: TOKEN DETAILS"; labels: "NAME + CREATORS ONCHAIN", "IMAGE: LINKED FILE" |
+| `PROFILE_SHELVES` | Two shelves on a profile: tokens it made slide in from the left, tokens it received slide in from the right. | label, labels. label: "LSP5: RECEIVED ASSETS"; labels: "LSP12: ISSUED ASSETS" |
+| `RECEIVER_REACT` | A token lands on a profile, the profile pulses, and a response travels back to the sender. | label, labels. label: "LSP1 REACTS"; labels: "ASSET ARRIVES" |
 
 ## Music rigs (19)
 
