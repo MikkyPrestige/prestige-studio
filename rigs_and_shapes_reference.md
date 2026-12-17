@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **66 action rigs** (20 motion, 27 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
+All **69 action rigs** (20 motion, 30 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 27 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
+The 30 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -83,7 +83,7 @@ Text is uppercased automatically.
 | `PENDULUM_SWING` | Three pendulums swinging out of phase. | none |
 | `GRID_RIPPLE` | 7x7 column grid with a radial ripple. | none |
 
-## LUKSO & Universal Profile rigs (27)
+## LUKSO & Universal Profile rigs (30)
 
 | Action ID | What you see | Rig-specific `params` |
 | :--- | :--- | :--- |
@@ -114,6 +114,9 @@ Text is uppercased automatically.
 | `BUILDING_BLOCKS` | One coin turns on the left while six studded blocks drop in and snap together into a wall on the right. | label, labels. label: "LYX COIN"; labels: "LSP STANDARDS" |
 | `CONTRACT_ACCOUNT` | A bare key with an address tag, and beside it a contract box whose lines of code are scanned by a running highlight. | label, labels. label: "SMART CONTRACT"; labels: "CODE, NOT JUST A KEY" |
 | `PROFILE_TRAVELS` | Three differently laid-out app windows; one profile mark hops from window to window and stays lit in each. | label, labels. label: "ONE PROFILE"; labels: "EVERY APP" |
+| `APP_SCOPE` | An app key circles an outer ring writing posts, then dives at the coin chest in the middle and bounces off the barrier ring. | label, labels. label: "POSTING APP"; labels: "DATA: YES. COINS: NO." |
+| `AGENT_REVOKE` | An agent works over a key-tether to the profile, packets flowing. The tether is cut, the key drops, and the agent drifts away while the profile stays lit. | label, labels. label: "AGENT KEY"; labels: "REVOKE ANYTIME" |
+| `OWNER_ROOT` | One owner key on top, three controllers hanging from it, the profile below: authority packets flow down from the owner. | label, labels. label: "YOU STAY IN CHARGE"; labels: "OWNER KEY ON TOP" |
 
 ## Music rigs (19)
 

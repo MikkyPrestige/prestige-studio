@@ -54,7 +54,7 @@ export const TEMPLATES = [
   {
     id: "permissions-explained",
     name: "Permissions explained",
-    description: "~30 s read-aloud: controllers, scoped permissions, revoking an AI agent, a vault. Uses the key manager, permission list and vault rigs.",
+    description: "~30 s read-aloud: controllers, scoped permissions, revoking an AI agent, a vault, staying in charge. Six different rigs.",
     group: "LUKSO",
     sheet: {
       title: "PERMISSIONS EXPLAINED",
@@ -63,10 +63,10 @@ export const TEMPLATES = [
       cues: [
         cue(0, 5, "KEY_MANAGER_GATE", "A PROFILE CAN HAVE MANY KEYS. EACH ONE IS A CONTROLLER."),
         cue(5, 10, "PERMISSION_MATRIX", "EACH CONTROLLER GETS ONLY WHAT IT NEEDS: SIGN, SET DATA, CALL, SEND."),
-        cue(10, 15, "PERMISSION_MATRIX", "A POSTING APP MAY SET DATA. IT NEVER NEEDS TO MOVE YOUR COINS.", { label: "POSTING APP" }),
-        cue(15, 20, "KEY_MANAGER_GATE", "GIVE AN AI AGENT A LIMITED KEY. REVOKE IT ANYTIME.", { label: "AI AGENT, REVOCABLE", labels: ["AGENT KEY", "YOUR PROFILE"] }),
+        cue(10, 15, "APP_SCOPE", "A POSTING APP MAY SET DATA. IT NEVER NEEDS TO MOVE YOUR COINS.", { label: "POSTING APP", labels: ["DATA: YES. COINS: NO."] }),
+        cue(15, 20, "AGENT_REVOKE", "GIVE AN AI AGENT A LIMITED KEY. REVOKE IT ANYTIME.", { label: "AGENT KEY", labels: ["REVOKE ANYTIME"] }),
         cue(20, 25, "LSP9_VAULT_SPLIT", "PUT RISKY EXPERIMENTS IN A VAULT, AWAY FROM YOUR MAIN IDENTITY."),
-        cue(25, 30, "LSP9_VAULT_SPLIT", "YOU STAY IN CHARGE. THE PROFILE STAYS YOURS.", { label: "YOU STAY IN CHARGE" }),
+        cue(25, 30, "OWNER_ROOT", "YOU STAY IN CHARGE. THE PROFILE STAYS YOURS.", { label: "YOU STAY IN CHARGE", labels: ["OWNER KEY ON TOP"] }),
       ],
     },
   },

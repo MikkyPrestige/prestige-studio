@@ -49,6 +49,9 @@ import * as privateTab from "./lukso/private-tab.js";
 import * as buildingBlocks from "./lukso/building-blocks.js";
 import * as contractAccount from "./lukso/contract-account.js";
 import * as profileTravels from "./lukso/profile-travels.js";
+import * as appScope from "./lukso/app-scope.js";
+import * as agentRevoke from "./lukso/agent-revoke.js";
+import * as ownerRoot from "./lukso/owner-root.js";
 import * as vinyl from "./music/vinyl.js";
 import * as eqLedBars from "./music/eq-led-bars.js";
 import * as radialEqHalo from "./music/radial-eq-halo.js";
@@ -114,6 +117,9 @@ export const RIG_MODULES = [
   buildingBlocks,
   contractAccount,
   profileTravels,
+  appScope,
+  agentRevoke,
+  ownerRoot,
   vinyl,
   eqLedBars,
   radialEqHalo,

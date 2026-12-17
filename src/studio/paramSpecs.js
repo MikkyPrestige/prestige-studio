@@ -51,6 +51,9 @@ export const BADGE_DEFAULTS = {
   BUILDING_BLOCKS: { label: "LYX COIN", labels: ["LSP STANDARDS"] },
   CONTRACT_ACCOUNT: { label: "SMART CONTRACT", labels: ["CODE, NOT JUST A KEY"] },
   PROFILE_TRAVELS: { label: "ONE PROFILE", labels: ["EVERY APP"] },
+  APP_SCOPE: { label: "POSTING APP", labels: ["DATA: YES. COINS: NO."] },
+  AGENT_REVOKE: { label: "AGENT KEY", labels: ["REVOKE ANYTIME"] },
+  OWNER_ROOT: { label: "YOU STAY IN CHARGE", labels: ["OWNER KEY ON TOP"] },
   ONCHAIN_REGISTRY: { label: "LSP3: PROFILE DATA", labels: ["LSP4: TOKEN METADATA", "LSP12: ISSUED ASSETS", "ERC725Y: STORAGE"] },
 };
 

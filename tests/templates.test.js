@@ -74,6 +74,15 @@ describe("Assets explained", () => {
   });
 });
 
+describe("LUKSO templates", () => {
+  it("none of them repeats a rig inside itself", () => {
+    for (const t of TEMPLATES.filter((x) => x.group === "LUKSO")) {
+      const rigs = t.sheet.cues.map((c) => c.action);
+      expect(new Set(rigs).size, `${t.id} repeats a rig: ${rigs.join(" ")}`).toBe(rigs.length);
+    }
+  });
+});
+
 describe("LUKSO in 30 seconds", () => {
   it("uses a different rig for each of its six cues", () => {
     const t = TEMPLATES.find((x) => x.id === "lukso-architecture");
