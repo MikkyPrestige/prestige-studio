@@ -6,7 +6,7 @@ import { TINT_CEILING } from "../src/studio/stage-constants.js";
 // The rigs made for "The Grid": each must draw what its line says.
 const ACCENTS = { gold: "#D4AF37", cyan: "#3DD6F5", white: "#FFFFFF", pink: "#FF2975" };
 const lum = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
-const GRID_RIGS = ["PROFILE_PAGE", "TILE_TYPES", "MINI_APP_FRAME"];
+const GRID_RIGS = ["PROFILE_PAGE", "TILE_TYPES", "MINI_APP_FRAME", "GRID_KEY_POINTER", "SETDATA_GATE", "PRIVATE_TAB"];
 
 function mount(id, u, accent = "#FF2975", end = 5) {
   const scene = new THREE.Scene();
@@ -77,6 +77,63 @@ describe("MINI_APP_FRAME", () => {
         }
       }
     }
+  });
+});
+
+describe("GRID_KEY_POINTER", () => {
+  it("the key, then the pointer, then the tag, then the pointer and the file appear in that order", () => {
+    const at = (u) => mount("GRID_KEY_POINTER", u).rig;
+    expect(at(0.1).gkArrow1.scale.x).toBeLessThan(0.01);
+    expect(at(0.3).gkKey.scale.x).toBeGreaterThan(0.5);
+    expect(at(0.3).gkTag.scale.x).toBeLessThan(0.01);
+    expect(at(0.45).gkArrow1.scale.x).toBeCloseTo(1, 5);
+    expect(at(0.45).gkTag.scale.x).toBeGreaterThan(0.5);
+    expect(at(0.45).gkFile.scale.x).toBeLessThan(0.01);
+    expect(at(0.6).gkArrow2.scale.x).toBeGreaterThan(0.1);
+    expect(at(1).gkFile.scale.x).toBeCloseTo(1, 5);
+    expect(at(0.5).gkPacket.visible).toBe(false);
+    expect(at(1).gkPacket.visible).toBe(true);
+  });
+  it("the chain runs left to right and nothing reaches the frame edge", () => {
+    const { rig } = mount("GRID_KEY_POINTER", 1);
+    expect(rig.gkKey.position.x).toBeLessThan(rig.gkTag.position.x);
+    expect(rig.gkTag.position.x).toBeLessThan(rig.gkFile.position.x);
+    expect(rig.gkFile.position.x + 0.375).toBeLessThan(1.7);
+    expect(rig.gkKey.position.x - 0.4).toBeGreaterThan(-1.7);
+  });
+});
+
+describe("SETDATA_GATE", () => {
+  it("the key with the permission gets through and the tile is rewritten; the key without it is turned back", () => {
+    const at = (u) => mount("SETDATA_GATE", u).rig;
+    const gateX = at(0).sdFrame.position.x;
+    expect(at(0.1).sdKeyA.position.x).toBeLessThan(gateX);
+    expect(at(0.7).sdKeyA.position.x).toBeGreaterThan(gateX + 0.2); // A is past the gate
+    expect(at(0.3).sdDoorA.position.y).toBeGreaterThan(at(0).sdDoorA.position.y); // its door lifts
+    expect(at(0.6).sdTiles[0].userData.mark.scale.x).toBeGreaterThan(1.2); // the tile is rewritten
+    expect(at(0.1).sdTiles[0].userData.mark.scale.x).toBeCloseTo(1, 5);
+    for (const u of [0.6, 0.75, 0.82, 0.9, 1]) expect(at(u).sdKeyB.position.x, `u=${u}`).toBeLessThan(gateX); // B never passes
+    expect(at(0.8).sdKeyB.position.x).toBeGreaterThan(at(0.99).sdKeyB.position.x); // and goes back
+    expect(at(0.9).sdDoorB.position.y).toBe(at(0).sdDoorB.position.y); // its door never opens
+  });
+  it("the eye keeps looking across the grid", () => {
+    const a = mount("SETDATA_GATE", 0.5, "#FF2975", 5).rig.sdPupil.position.x;
+    const b = mount("SETDATA_GATE", 0.9, "#FF2975", 5).rig.sdPupil.position.x;
+    expect(a).not.toBeCloseTo(b, 3);
+  });
+});
+
+describe("PRIVATE_TAB", () => {
+  it("the lock covers the app view first, then the eye opens over the open data", () => {
+    const at = (u) => mount("PRIVATE_TAB", u).rig;
+    expect(at(0.05).ptVeil.scale.x).toBeLessThan(0.01);
+    expect(at(0.5).ptVeil.scale.x).toBeCloseTo(1, 5);
+    expect(at(0.3).ptEye.scale.y).toBeLessThan(0.01);
+    expect(at(0.9).ptEye.scale.y).toBeCloseTo(1, 5);
+    // the lock is on the left panel only; the data panel on the right is never covered
+    const { rig } = mount("PRIVATE_TAB", 1);
+    expect(rig.ptVeil.position.x).toBeLessThan(0);
+    expect(rig.ptEye.position.x).toBeGreaterThan(0);
   });
 });
 

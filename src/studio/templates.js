@@ -90,6 +90,25 @@ export const TEMPLATES = [
     },
   },
   {
+    id: "the-grid",
+    name: "The Grid",
+    description: "~30 s read-aloud: LSP28, your profile as a page of tiles. What it holds, mini-apps in tiles, how it is stored, who can change it, and why a private tab is not private. Six different rigs.",
+    group: "LUKSO",
+    sheet: {
+      title: "THE GRID",
+      accent: BRAND_PALETTE.pink,
+      duration: 30,
+      cues: [
+        cue(0, 5, "PROFILE_PAGE", "YOUR PROFILE CAN BE A PAGE, NOT JUST A NAME AND AVATAR.", { label: "LSP28: THE GRID", labels: ["YOUR PROFILE PAGE"] }),
+        cue(5, 10, "TILE_TYPES", "THE GRID IS TILES: MINI-APPS, TEXT, IMAGES, QR CODES, SOCIAL EMBEDS.", { label: "TILE TYPES", labels: ["MINI-APPS, TEXT, IMAGES, QR"] }),
+        cue(10, 15, "MINI_APP_FRAME", "A MINI-APP IS A WEB APP RUNNING INSIDE A TILE.", { label: "IFRAME TILE", labels: ["WEB APP IN YOUR PROFILE"] }),
+        cue(15, 20, "GRID_KEY_POINTER", "THE WHOLE LAYOUT IS ONE ONCHAIN KEY THAT POINTS TO A JSON FILE.", { label: "LSP28 KEY", labels: ["HASH + LINK", "JSON FILE"] }),
+        cue(20, 25, "SETDATA_GATE", "ONLY A KEY WITH SETDATA PERMISSION CAN CHANGE IT. ANYONE CAN READ IT.", { label: "SETDATA PERMISSION", labels: ["ANYONE CAN READ"] }),
+        cue(25, 30, "PRIVATE_TAB", "A PRIVATE TAB IS ONLY HIDDEN IN THE APP. THE DATA IS STILL PUBLIC.", { label: "PRIVATE IS A HINT", labels: ["ONCHAIN DATA IS PUBLIC"] }),
+      ],
+    },
+  },
+  {
     id: "track-teaser",
     name: "Track teaser",
     description: "~20 s teaser for a new song: record, sub-bass, chord, meter. Replace TRACK TITLE and load the song as the voiceover so the rigs move with it.",

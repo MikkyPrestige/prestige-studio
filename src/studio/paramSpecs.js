@@ -45,6 +45,9 @@ export const BADGE_DEFAULTS = {
   PROFILE_PAGE: { label: "LSP28: THE GRID", labels: ["YOUR PROFILE PAGE"] },
   TILE_TYPES: { label: "TILE TYPES", labels: ["MINI-APPS, TEXT, IMAGES, QR"] },
   MINI_APP_FRAME: { label: "IFRAME TILE", labels: ["WEB APP IN YOUR PROFILE"] },
+  GRID_KEY_POINTER: { label: "LSP28 KEY", labels: ["HASH + LINK", "JSON FILE"] },
+  SETDATA_GATE: { label: "SETDATA PERMISSION", labels: ["ANYONE CAN READ"] },
+  PRIVATE_TAB: { label: "PRIVATE IS A HINT", labels: ["ONCHAIN DATA IS PUBLIC"] },
   ONCHAIN_REGISTRY: { label: "LSP3: PROFILE DATA", labels: ["LSP4: TOKEN METADATA", "LSP12: ISSUED ASSETS", "ERC725Y: STORAGE"] },
 };
 

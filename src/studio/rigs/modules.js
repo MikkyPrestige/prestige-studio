@@ -43,6 +43,9 @@ import * as receiverReact from "./lukso/receiver-react.js";
 import * as profilePage from "./lukso/profile-page.js";
 import * as tileTypes from "./lukso/tile-types.js";
 import * as miniAppFrame from "./lukso/mini-app-frame.js";
+import * as gridKeyPointer from "./lukso/grid-key-pointer.js";
+import * as setdataGate from "./lukso/setdata-gate.js";
+import * as privateTab from "./lukso/private-tab.js";
 import * as vinyl from "./music/vinyl.js";
 import * as eqLedBars from "./music/eq-led-bars.js";
 import * as radialEqHalo from "./music/radial-eq-halo.js";
@@ -102,6 +105,9 @@ export const RIG_MODULES = [
   profilePage,
   tileTypes,
   miniAppFrame,
+  gridKeyPointer,
+  setdataGate,
+  privateTab,
   vinyl,
   eqLedBars,
   radialEqHalo,
