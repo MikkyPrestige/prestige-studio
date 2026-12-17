@@ -35,6 +35,9 @@ export const BADGE_DEFAULTS = {
   },
   LSP9_VAULT_SPLIT: { label: "MAIN IDENTITY", labels: ["LSP9 VAULT"] },
   ASSET_RECEIVE_FLOW: { label: "LSP1 UNIVERSAL RECEIVER", labels: ["LSP7 / LSP8 ASSET"] },
+  SINGLE_KEY_VAULT: { label: "ONE KEY", labels: ["LOSE IT, LOSE ALL"] },
+  GAS_SPONSOR: { label: "RELAYER PAYS GAS", labels: ["YOU KEEP CONTROL"] },
+  GAS_ALLOWANCE: { label: "SPONSOR COVERS GAS", labels: ["NO COVER, NO SEND"] },
   ONCHAIN_REGISTRY: { label: "LSP3: PROFILE DATA", labels: ["LSP4: TOKEN METADATA", "LSP12: ISSUED ASSETS", "ERC725Y: STORAGE"] },
 };
 

@@ -35,19 +35,19 @@ export const TEMPLATES = [
   {
     id: "gasless-in-3-beats",
     name: "Gasless explained",
-    description: "~30 s read-aloud: one key vs a profile, relayed transactions, batched calls. Uses the seed-vs-profile, relay and multicall rigs.",
+    description: "~30 s read-aloud: one key vs a profile, relayed transactions, batched calls. Six cues, six different rigs: a lone key and its vault, a smart account, a relayer, a gas tank, a batch and a sponsor's cover.",
     group: "LUKSO",
     sheet: {
       title: "GASLESS EXPLAINED",
       accent: BRAND_PALETTE.pink,
       duration: 30,
       cues: [
-        cue(0, 5, "SEED_VS_UP_COMPARE", "MOST WALLETS ARE ONE KEY. LOSE IT AND YOU LOSE EVERYTHING.", { label: "ONE ACCOUNT", labels: ["SINGLE-KEY WALLETS"] }),
+        cue(0, 5, "SINGLE_KEY_VAULT", "MOST WALLETS ARE ONE KEY. LOSE IT AND YOU LOSE EVERYTHING.", { label: "ONE KEY", labels: ["LOSE IT, LOSE ALL"] }),
         cue(5, 10, "SEED_VS_UP_COMPARE", "A PROFILE IS ONE ACCOUNT. YOU CAN ADD AND REMOVE KEYS.", { label: "UNIVERSAL PROFILE", labels: ["MANY KEYS, ONE ACCOUNT"] }),
         cue(10, 15, "RELAY_GASLESS", "WITH A RELAY, YOU SIGN AND SOMEONE ELSE SENDS IT.", { labels: ["YOU SIGN", "SENT FOR YOU"] }),
-        cue(15, 20, "RELAY_GASLESS", "THEY PAY THE GAS. YOU KEEP CONTROL.", { label: "RELAYER PAYS GAS", labels: ["YOU KEEP CONTROL", "EXECUTED ON LUKSO"] }),
+        cue(15, 20, "GAS_SPONSOR", "THEY PAY THE GAS. YOU KEEP CONTROL.", { label: "RELAYER PAYS GAS", labels: ["YOU KEEP CONTROL"] }),
         cue(20, 25, "MULTICALL_BATCH", "BATCH CALLS TOO: APPROVE, SWAP AND STAKE IN ONE TRANSACTION."),
-        cue(25, 30, "MULTICALL_BATCH", "FEWER STEPS. AND GASLESS ONLY WORKS WHEN SOMEONE COVERS THE GAS.", { label: "ONE TRANSACTION" }),
+        cue(25, 30, "GAS_ALLOWANCE", "FEWER STEPS. AND GASLESS ONLY WORKS WHEN SOMEONE COVERS THE GAS.", { label: "SOMEONE COVERS THE GAS", labels: ["NO COVER, NO SEND"] }),
       ],
     },
   },

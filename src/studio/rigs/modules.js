@@ -33,6 +33,9 @@ import * as assetReceiveFlow from "./lukso/asset-receive-flow.js";
 import * as socialGraphLink from "./lukso/social-graph-link.js";
 import * as seedVsUpCompare from "./lukso/seed-vs-up-compare.js";
 import * as onchainRegistry from "./lukso/onchain-registry.js";
+import * as singleKeyVault from "./lukso/single-key-vault.js";
+import * as gasSponsor from "./lukso/gas-sponsor.js";
+import * as gasAllowance from "./lukso/gas-allowance.js";
 import * as vinyl from "./music/vinyl.js";
 import * as eqLedBars from "./music/eq-led-bars.js";
 import * as radialEqHalo from "./music/radial-eq-halo.js";
@@ -82,6 +85,9 @@ export const RIG_MODULES = [
   socialGraphLink,
   seedVsUpCompare,
   onchainRegistry,
+  singleKeyVault,
+  gasSponsor,
+  gasAllowance,
   vinyl,
   eqLedBars,
   radialEqHalo,

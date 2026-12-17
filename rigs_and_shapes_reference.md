@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **50 action rigs** (20 motion, 11 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
+All **53 action rigs** (20 motion, 14 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 11 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
+The 14 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -83,7 +83,7 @@ Text is uppercased automatically.
 | `PENDULUM_SWING` | Three pendulums swinging out of phase. | none |
 | `GRID_RIPPLE` | 7x7 column grid with a radial ripple. | none |
 
-## LUKSO & Universal Profile rigs (11)
+## LUKSO & Universal Profile rigs (14)
 
 | Action ID | What you see | Rig-specific `params` |
 | :--- | :--- | :--- |
@@ -98,6 +98,9 @@ Text is uppercased automatically.
 | `SOCIAL_GRAPH_LINK` | Linked profile nodes pulsing as a social graph. | label only. label: "LSP26 SOCIAL GRAPH" (no secondary badges) |
 | `SEED_VS_UP_COMPARE` | Fragmented EOA boxes next to a single smart-account core. | label, labels. label: "SMART ACCOUNT"; labels: "FRAGMENTED EOAS" |
 | `ONCHAIN_REGISTRY` | Four registry key slabs slide up in sequence. | label, labels. label: first slab "LSP3: PROFILE DATA"; labels: "LSP4: TOKEN METADATA", "LSP12: ISSUED ASSETS", "ERC725Y: STORAGE" |
+| `SINGLE_KEY_VAULT` | One key slides into a vault, then snaps, and what the vault held falls away. | label, labels. label: "ONE KEY"; labels: "LOSE IT, LOSE ALL" |
+| `GAS_SPONSOR` | Signature packets flow from your steady seal into a relayer's tank, which drains as it pays the gas. | label, labels. label: "RELAYER PAYS GAS"; labels: "YOU KEEP CONTROL" |
+| `GAS_ALLOWANCE` | A stack of cells, the sponsor's cover, runs down one by one; when it is empty the send is blocked. | label, labels. label: "SPONSOR COVERS GAS"; labels: "NO COVER, NO SEND" |
 
 ## Music rigs (19)
 
