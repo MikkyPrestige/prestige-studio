@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { SURFACE_GLOW } from "../../stage-constants.js";
 
 const FIT = 0.86;
 
@@ -17,13 +18,15 @@ function buildGridRipple(rig) {
       const z = gz * spacing - offset;
       const dist = Math.hypot(x, z);
       // Dark metal alone vanishes against the dark background, so each column
-      // gets accent edge lines and a glowing cap, like the monoliths.
+      // gets accent edge lines and a lit cap, like the monoliths. From above the 49 caps are
+      // flat squares, so they use the calmer surface level, not the full 2.4x glow that
+      // turns gold cream-white.
       const mesh = new THREE.Group();
       mesh.add(
         new THREE.Mesh(columnGeo, rig.obsidianMat),
         rig.barEdges(columnGeo),
       );
-      const cap = new THREE.Mesh(capGeo, rig.glowMat);
+      const cap = new THREE.Mesh(capGeo, rig.tintMat(SURFACE_GLOW));
       cap.position.y = 0.3;
       mesh.add(cap);
       mesh.position.set(x, -0.5, z);

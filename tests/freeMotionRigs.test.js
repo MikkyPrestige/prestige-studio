@@ -76,8 +76,8 @@ describe("free motion rigs: gold stays gold", () => {
     });
     return [...mats];
   };
-  it("big lit shapes in HELIX_SPIRAL, GRAVITY_CONVERGE, SHATTER_SCATTER and PENDULUM_SWING stay under the bloom threshold", () => {
-    for (const id of ["HELIX_SPIRAL", "GRAVITY_CONVERGE", "SHATTER_SCATTER", "PENDULUM_SWING"]) {
+  it("big lit shapes in HELIX_SPIRAL, GRAVITY_CONVERGE, SHATTER_SCATTER, PENDULUM_SWING and the GRID_RIPPLE caps stay under the bloom threshold", () => {
+    for (const id of ["HELIX_SPIRAL", "GRAVITY_CONVERGE", "SHATTER_SCATTER", "PENDULUM_SWING", "GRID_RIPPLE"]) {
       for (const [name, hex] of Object.entries(ACCENTS)) {
         const { scene } = mount(id, 1.1, 2.24, hex);
         const mats = filled(scene);

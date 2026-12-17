@@ -2,6 +2,27 @@ import * as THREE from "three";
 
 // Text badges for the LUKSO rigs: a canvas texture on a plane that can be
 // redrawn when the label or accent colour changes.
+const PRIMARY_PX = 44; // was 34
+const SECONDARY_PX = 42; // was 29: the small labels were hard to read
+const SECONDARY_SCALE = 1.8; // was 1.55: with the bigger text, the small labels read on a phone
+const MIN_PX = 24;
+const TEXT_MAX_WIDTH = 520; // the box is 612 wide; the dot sits at the left
+
+/**
+ * The canvas font for a badge label: big enough to read on a phone, shrinking a step at a time
+ * until a long label fits the box. `measure(font, text)` returns the text width in canvas pixels.
+ */
+export function badgeFont(text, variant, measure) {
+  const weight = variant === "primary" ? 700 : 600;
+  const face = "Inter, system-ui, -apple-system, sans-serif";
+  let px = variant === "primary" ? PRIMARY_PX : SECONDARY_PX;
+  for (; px > MIN_PX; px -= 2) {
+    const width = measure(`${weight} ${px}px ${face}`, text);
+    if (typeof width !== "number" || width <= TEXT_MAX_WIDTH) break;
+  }
+  return `${weight} ${px}px ${face}`;
+}
+
 export function createBadge(text, accentHex = "#FF2975", variant = "primary") {
   const canvas = document.createElement("canvas");
   canvas.width = 640;
@@ -21,7 +42,7 @@ export function createBadge(text, accentHex = "#FF2975", variant = "primary") {
   });
 
   const sprite = new THREE.Sprite(material);
-  const scale = variant === "primary" ? 2.1 : 1.55;
+  const scale = variant === "primary" ? 2.1 : SECONDARY_SCALE;
   sprite.scale.set(scale, scale * (136 / 640), 1);
 
   const badge = {
@@ -54,10 +75,7 @@ export function createBadge(text, accentHex = "#FF2975", variant = "primary") {
       ctx.fillStyle = badge.variant === "muted" ? "#6b7280" : badge.accentHex;
       ctx.fill();
 
-      ctx.font =
-        badge.variant === "primary"
-          ? "700 34px Inter, system-ui, -apple-system, sans-serif"
-          : "600 29px Inter, system-ui, -apple-system, sans-serif";
+      ctx.font = badgeFont(badge.text, badge.variant, (f, str) => { ctx.font = f; return ctx.measureText(str).width; });
       ctx.fillStyle = badge.variant === "muted" ? "#9CA3AF" : "#E6E2D8";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
