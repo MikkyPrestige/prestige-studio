@@ -14,16 +14,22 @@ const ANGLES = [Math.PI / 4, (3 * Math.PI) / 4, (5 * Math.PI) / 4, (7 * Math.PI)
 const LOST = 0; // the key that is lost
 const LOSS_AT = 0.5;
 
+// Each part carries an outline, so the lost key is still seen going dark and leaving. Only the parts change material.
 function makeKey(rig, mat) {
   const g = new THREE.Group();
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.03, 6, 14), mat);
-  ring.position.x = -0.13;
-  const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.045, 0.045), mat);
-  shaft.position.x = 0.06;
-  const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.09, 0.045), mat);
-  tooth.position.set(0.16, -0.06, 0);
-  g.add(ring, shaft, tooth);
-  g.traverse((o) => { if (o.isMesh) o.userData.baseMat = mat; });
+  const specs = [
+    [new THREE.TorusGeometry(0.1, 0.03, 6, 14), [-0.13, 0, 0]],
+    [new THREE.BoxGeometry(0.26, 0.045, 0.045), [0.06, 0, 0]],
+    [new THREE.BoxGeometry(0.045, 0.09, 0.045), [0.16, -0.06, 0]],
+  ];
+  g.userData.parts = specs.map(([geo, pos]) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.add(rig.bodyEdges(geo));
+    m.position.set(...pos);
+    m.userData.baseMat = mat;
+    g.add(m);
+    return m;
+  });
   return g;
 }
 
@@ -97,7 +103,7 @@ export const entries = {
         key.rotation.z = a + Math.PI + out * 1.5; // the tooth points at the core
         key.scale.setScalar(isLost ? Math.max(0.001, appear * (1 - out)) : appear);
         key.visible = flicker;
-        key.traverse((o) => { if (o.isMesh) o.material = dark ? rig.obsidianMat : o.userData.baseMat; });
+        key.userData.parts.forEach((o) => { o.material = dark ? rig.obsidianMat : o.userData.baseMat; });
       });
       rig.psSpokes.forEach((s, i) => {
         const a = s.userData.angle;

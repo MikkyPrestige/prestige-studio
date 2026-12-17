@@ -55,6 +55,9 @@ import * as ownerRoot from "./lukso/owner-root.js";
 import * as profileSurvives from "./lukso/profile-survives.js";
 import * as guardianThreshold from "./lukso/guardian-threshold.js";
 import * as recoveryKeyScope from "./lukso/recovery-key-scope.js";
+import * as guardianPicks from "./lukso/guardian-picks.js";
+import * as keySwap from "./lukso/key-swap.js";
+import * as sameAddress from "./lukso/same-address.js";
 import * as vinyl from "./music/vinyl.js";
 import * as eqLedBars from "./music/eq-led-bars.js";
 import * as radialEqHalo from "./music/radial-eq-halo.js";
@@ -126,6 +129,9 @@ export const RIG_MODULES = [
   profileSurvives,
   guardianThreshold,
   recoveryKeyScope,
+  guardianPicks,
+  keySwap,
+  sameAddress,
   vinyl,
   eqLedBars,
   radialEqHalo,

@@ -92,6 +92,16 @@ describe("LUKSO in 30 seconds", () => {
   });
 });
 
+describe("Social recovery", () => {
+  it("uses a different rig for each of its six cues, all of them LUKSO rigs", () => {
+    const t = TEMPLATES.find((x) => x.id === "social-recovery");
+    const rigs = t.sheet.cues.map((c) => c.action);
+    expect(rigs).toHaveLength(6);
+    expect(new Set(rigs).size).toBe(6);
+    for (const r of rigs) expect(ACTION_REGISTRY[r].category, r).toBe("lukso");
+  });
+});
+
 describe("The Grid", () => {
   it("uses a different rig for each of its six cues, all of them LUKSO rigs", () => {
     const t = TEMPLATES.find((x) => x.id === "the-grid");
@@ -104,9 +114,9 @@ describe("The Grid", () => {
 
 describe("music templates", () => {
   const music = TEMPLATES.filter((x) => x.group === "Music");
-  it("there are three, and the set is eleven in all", () => {
+  it("there are three, and the set is twelve in all", () => {
     expect(music.map((t) => t.id)).toEqual(["track-teaser", "lyric-video", "release-announcement"]);
-    expect(TEMPLATES).toHaveLength(11);
+    expect(TEMPLATES).toHaveLength(12);
   });
   it("are gold (pink is kept for LUKSO) and use only music rigs", () => {
     for (const t of music) {

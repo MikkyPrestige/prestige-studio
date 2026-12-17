@@ -109,6 +109,25 @@ export const TEMPLATES = [
     },
   },
   {
+    id: "social-recovery",
+    name: "Social recovery",
+    description: "~30 s read-aloud: LSP11. Lose a key and keep the profile: guardians, a threshold, a recovery contract that only swaps controllers, the same new key picked, and nothing else changes. Six different rigs.",
+    group: "LUKSO",
+    sheet: {
+      title: "SOCIAL RECOVERY",
+      accent: BRAND_PALETTE.pink,
+      duration: 30,
+      cues: [
+        cue(0, 5, "PROFILE_SURVIVES", "LOSE A KEY AND THE PROFILE DOES NOT HAVE TO GO WITH IT.", { label: "ONE KEY LOST", labels: ["PROFILE STAYS"] }),
+        cue(5, 10, "GUARDIAN_THRESHOLD", "YOU PICK GUARDIANS AND SET HOW MANY MUST AGREE.", { label: "GUARDIANS", labels: ["THRESHOLD, E.G. 3 OF 5"] }),
+        cue(10, 15, "RECOVERY_KEY_SCOPE", "THE RECOVERY CONTRACT IS A KEY WITH ONE JOB: SWAPPING CONTROLLERS.", { label: "RECOVERY CONTRACT", labels: ["SWAP CONTROLLERS ONLY"] }),
+        cue(15, 20, "GUARDIAN_PICKS", "ENOUGH GUARDIANS PICK THE SAME NEW KEY, AND THE SECRET MATCHES.", { label: "SAME NEW KEY", labels: ["SECRET MATCHES"] }),
+        cue(20, 25, "KEY_SWAP", "THEN THE NEW KEY IS ADDED AND THE OLD ONE REMOVED.", { label: "OLD KEY OUT", labels: ["NEW KEY IN"] }),
+        cue(25, 30, "SAME_ADDRESS", "SAME ADDRESS, SAME ASSETS, SAME HISTORY.", { label: "SAME ADDRESS", labels: ["SAME ASSETS, SAME HISTORY"] }),
+      ],
+    },
+  },
+  {
     id: "track-teaser",
     name: "Track teaser",
     description: "~20 s teaser for a new song: record, sub-bass, chord, meter. Replace TRACK TITLE and load the song as the voiceover so the rigs move with it.",

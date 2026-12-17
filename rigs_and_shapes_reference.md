@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **72 action rigs** (20 motion, 33 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
+All **75 action rigs** (20 motion, 36 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 33 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
+The 36 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -83,7 +83,7 @@ Text is uppercased automatically.
 | `PENDULUM_SWING` | Three pendulums swinging out of phase. | none |
 | `GRID_RIPPLE` | 7x7 column grid with a radial ripple. | none |
 
-## LUKSO & Universal Profile rigs (33)
+## LUKSO & Universal Profile rigs (36)
 
 | Action ID | What you see | Rig-specific `params` |
 | :--- | :--- | :--- |
@@ -120,6 +120,9 @@ Text is uppercased automatically.
 | `PROFILE_SURVIVES` | A profile core ringed by four controller keys. One key flickers, goes dark and drifts away; the core and the other keys stay lit. | label, labels. label: "ONE KEY LOST"; labels: "PROFILE STAYS" |
 | `GUARDIAN_THRESHOLD` | Five guardians stand over a five-cell meter. A threshold marker settles after the third cell; three guardians light up and fill the first three cells. | label, labels. label: "GUARDIANS"; labels: "THRESHOLD, E.G. 3 OF 5" |
 | `RECOVERY_KEY_SCOPE` | A dark, sleeping key beside a panel of five permission switches; only the two that swap controllers are on. | label, labels. label: "RECOVERY CONTRACT"; labels: "SWAP CONTROLLERS ONLY" |
+| `GUARDIAN_PICKS` | Three of five guardians each send a beam to the same new key; then a stored hash and the plain secret show the same pattern and an equals sign lights. | label, labels. label: "SAME NEW KEY"; labels: "SECRET MATCHES" |
+| `KEY_SWAP` | The old controller key slides out of its slot and goes dark; the new key slides in from the other side and the slot's pips light. | label, labels. label: "OLD KEY OUT"; labels: "NEW KEY IN" |
+| `SAME_ADDRESS` | An address tag, three assets and a history line that runs unbroken through the key-swap marker: nothing changes. | label, labels. label: "SAME ADDRESS"; labels: "SAME ASSETS, SAME HISTORY" |
 
 ## Music rigs (19)
 
