@@ -61,6 +61,9 @@ import * as sameAddress from "./lukso/same-address.js";
 import * as followRegistry from "./lukso/follow-registry.js";
 import * as twoLists from "./lukso/two-lists.js";
 import * as followCall from "./lukso/follow-call.js";
+import * as followBatch from "./lukso/follow-batch.js";
+import * as followNotify from "./lukso/follow-notify.js";
+import * as followCounts from "./lukso/follow-counts.js";
 import * as vinyl from "./music/vinyl.js";
 import * as eqLedBars from "./music/eq-led-bars.js";
 import * as radialEqHalo from "./music/radial-eq-halo.js";
@@ -138,6 +141,9 @@ export const RIG_MODULES = [
   followRegistry,
   twoLists,
   followCall,
+  followBatch,
+  followNotify,
+  followCounts,
   vinyl,
   eqLedBars,
   radialEqHalo,

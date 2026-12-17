@@ -63,6 +63,9 @@ export const BADGE_DEFAULTS = {
   FOLLOW_REGISTRY: { label: "LSP26", labels: ["ONE SHARED REGISTRY"] },
   TWO_LISTS: { label: "FOLLOWS", labels: ["FOLLOWERS"] },
   FOLLOW_CALL: { label: "FOLLOW / UNFOLLOW", labels: ["ANY ADDRESS"] },
+  FOLLOW_BATCH: { label: "FOLLOW MANY", labels: ["ONE TRANSACTION"] },
+  FOLLOW_NOTIFY: { label: "NOTIFICATION", labels: ["PROFILE CAN REACT"] },
+  FOLLOW_COUNTS: { label: "COUNTS", labels: ["PAGED LIST"] },
   ONCHAIN_REGISTRY: { label: "LSP3: PROFILE DATA", labels: ["LSP4: TOKEN METADATA", "LSP12: ISSUED ASSETS", "ERC725Y: STORAGE"] },
 };
 

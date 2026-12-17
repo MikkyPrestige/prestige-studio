@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **78 action rigs** (20 motion, 39 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
+All **81 action rigs** (20 motion, 42 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 39 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
+The 42 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -83,7 +83,7 @@ Text is uppercased automatically.
 | `PENDULUM_SWING` | Three pendulums swinging out of phase. | none |
 | `GRID_RIPPLE` | 7x7 column grid with a radial ripple. | none |
 
-## LUKSO & Universal Profile rigs (39)
+## LUKSO & Universal Profile rigs (42)
 
 | Action ID | What you see | Rig-specific `params` |
 | :--- | :--- | :--- |
@@ -126,6 +126,9 @@ Text is uppercased automatically.
 | `FOLLOW_REGISTRY` | One contract block at the top; three different apps (list, tiles, chart) link to it one after another, then read packets run from the contract to each app. | label, labels. label: "LSP26"; labels: "ONE SHARED REGISTRY" |
 | `TWO_LISTS` | A profile in the middle. The follows list (three rows, arrows leaving the profile) builds on the left first; then the followers list (four rows, arrows pointing at the profile) on the right. | label, labels. label: "FOLLOWS"; labels: "FOLLOWERS" |
 | `FOLLOW_CALL` | A profile and a plain wallet each send a follow packet to the registry; an entry appears for each. The profile then unfollows: a dark packet goes up and its entry shrinks away. | label, labels. label: "FOLLOW / UNFOLLOW"; labels: "ANY ADDRESS" |
+| `FOLLOW_BATCH` | Five follow packets stack up beside a profile, one crate closes round all five, the crate slides to the registry as a single move, and the five entries land together. | label, labels. label: "FOLLOW MANY"; labels: "ONE TRANSACTION" |
+| `FOLLOW_NOTIFY` | A follower sends a follow to the registry; the registry sends a notification on to the profile, whose receiver rings pulse; a reply packet then runs back to the follower along a lower path. | label, labels. label: "NOTIFICATION"; labels: "PROFILE CAN REACT" |
+| `FOLLOW_COUNTS` | Two counters tick up cell by cell (followers taller than following) while a window steps down a nine-row list one page of three rows at a time, lighting the rows it is on. | label, labels. label: "COUNTS"; labels: "PAGED LIST" |
 
 ## Music rigs (19)
 

@@ -128,6 +128,25 @@ export const TEMPLATES = [
     },
   },
   {
+    id: "follow-graph",
+    name: "Follow graph",
+    description: "~30 s read-aloud: LSP26, following on LUKSO. One shared registry, two lists per address, follow and unfollow from any address, many follows in one transaction, the notification a follow sends, and reading counts and pages. Six different rigs.",
+    group: "LUKSO",
+    sheet: {
+      title: "FOLLOW GRAPH",
+      accent: BRAND_PALETTE.pink,
+      duration: 30,
+      cues: [
+        cue(0, 5, "FOLLOW_REGISTRY", "ONE SHARED CONTRACT HOLDS WHO FOLLOWS WHO. EVERY APP READS THE SAME GRAPH.", { label: "LSP26", labels: ["ONE SHARED REGISTRY"] }),
+        cue(5, 10, "TWO_LISTS", "EVERY ADDRESS GETS TWO LISTS: WHO IT FOLLOWS, AND WHO FOLLOWS IT.", { label: "FOLLOWS", labels: ["FOLLOWERS"] }),
+        cue(10, 15, "FOLLOW_CALL", "FOLLOW AND UNFOLLOW ARE ONE CALL EACH, FROM ANY ADDRESS.", { label: "FOLLOW / UNFOLLOW", labels: ["ANY ADDRESS"] }),
+        cue(15, 20, "FOLLOW_BATCH", "FOLLOW MANY IN ONE TRANSACTION.", { label: "FOLLOW MANY", labels: ["ONE TRANSACTION"] }),
+        cue(20, 25, "FOLLOW_NOTIFY", "A FOLLOW PINGS THE PROFILE, SO IT CAN REACT RIGHT AWAY.", { label: "NOTIFICATION", labels: ["PROFILE CAN REACT"] }),
+        cue(25, 30, "FOLLOW_COUNTS", "COUNTS AND LISTS ARE READ STRAIGHT FROM THE CONTRACT, PAGE BY PAGE.", { label: "COUNTS", labels: ["PAGED LIST"] }),
+      ],
+    },
+  },
+  {
     id: "track-teaser",
     name: "Track teaser",
     description: "~20 s teaser for a new song: record, sub-bass, chord, meter. Replace TRACK TITLE and load the song as the voiceover so the rigs move with it.",

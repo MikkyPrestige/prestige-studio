@@ -6,7 +6,7 @@ import { TINT_CEILING } from "../src/studio/stage-constants.js";
 // The follow graph rigs (LSP26): each must draw what its line says.
 const ACCENTS = { gold: "#D4AF37", cyan: "#3DD6F5", white: "#FFFFFF", pink: "#FF2975" };
 const lum = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
-const FOLLOW_RIGS = ["FOLLOW_REGISTRY", "TWO_LISTS", "FOLLOW_CALL"];
+const FOLLOW_RIGS = ["FOLLOW_REGISTRY", "TWO_LISTS", "FOLLOW_CALL", "FOLLOW_BATCH", "FOLLOW_NOTIFY", "FOLLOW_COUNTS"];
 
 function mount(id, u, accent = "#3DD6F5", t = u * 5) {
   const scene = new THREE.Scene();
@@ -95,6 +95,92 @@ describe("FOLLOW_CALL", () => {
   it("the two senders are different shapes", () => {
     const rig = mount("FOLLOW_CALL", 0.5).rig;
     expect(rig.fcProfile.geometry.type).not.toBe(rig.fcWallet.geometry.type);
+  });
+});
+
+describe("FOLLOW_BATCH", () => {
+  const worldX = (o) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld).x;
+  it("five packets stack up first, and only then does the crate close round them", () => {
+    const early = mount("FOLLOW_BATCH", 0.2).rig;
+    expect(early.fbPackets.filter((p) => p.scale.x > 0.5).length).toBeLessThan(5);
+    expect(early.fbCrateBody.scale.x).toBeLessThan(0.01);
+    const full = mount("FOLLOW_BATCH", 0.4).rig;
+    expect(full.fbPackets.every((p) => p.scale.x > 0.99)).toBe(true);
+    expect(mount("FOLLOW_BATCH", 0.5).rig.fbCrateBody.scale.x).toBeGreaterThan(0.99);
+  });
+  it("it is one move: all five packets are inside the one crate and travel exactly together", () => {
+    const home = mount("FOLLOW_BATCH", 0.5).rig;
+    const away = mount("FOLLOW_BATCH", 0.66).rig;
+    for (const p of away.fbPackets) expect(p.parent).toBe(away.fbCrate);
+    const dx = worldX(away.fbPackets[0]) - worldX(home.fbPackets[0]);
+    expect(dx).toBeGreaterThan(0.2);
+    for (let i = 1; i < 5; i++) expect(worldX(away.fbPackets[i]) - worldX(home.fbPackets[i])).toBeCloseTo(dx, 5);
+  });
+  it("the five entries only land after the crate has arrived, and then all five are there", () => {
+    const moving = mount("FOLLOW_BATCH", 0.66).rig;
+    expect(moving.fbEntries.every((e) => e.scale.x < 0.01)).toBe(true);
+    const done = mount("FOLLOW_BATCH", 1).rig;
+    expect(done.fbEntries).toHaveLength(5);
+    expect(done.fbEntries.every((e) => e.scale.x > 0.99)).toBe(true);
+    expect(done.fbCrate.scale.x).toBeLessThan(0.05);
+  });
+});
+
+describe("FOLLOW_NOTIFY", () => {
+  it("the follow reaches the registry before the notification leaves it", () => {
+    const a = mount("FOLLOW_NOTIFY", 0.3).rig;
+    expect(a.fnFollow.visible).toBe(true);
+    expect(a.fnNotify.visible).toBe(false);
+    const b = mount("FOLLOW_NOTIFY", 0.53).rig;
+    expect(b.fnFollow.visible).toBe(false);
+    expect(b.fnNotify.visible).toBe(true);
+    expect(b.fnNotify.position.x).toBeGreaterThan(0);
+  });
+  it("the receiver rings only run once the notification has landed, and the reply runs back to the follower", () => {
+    expect(mount("FOLLOW_NOTIFY", 0.55).rig.fnRings.every((r) => !r.visible)).toBe(true);
+    expect(mount("FOLLOW_NOTIFY", 0.68).rig.fnRings.every((r) => r.visible)).toBe(true);
+    const early = mount("FOLLOW_NOTIFY", 0.76).rig;
+    const late = mount("FOLLOW_NOTIFY", 0.9).rig;
+    expect(early.fnReply.visible && late.fnReply.visible).toBe(true);
+    expect(late.fnReply.position.x).toBeLessThan(early.fnReply.position.x);
+    expect(late.fnReply.position.x).toBeLessThan(0);
+  });
+  it("the reply takes a lower path than the follow", () => {
+    const reply = mount("FOLLOW_NOTIFY", 0.82).rig.fnReply;
+    const follow = mount("FOLLOW_NOTIFY", 0.3).rig.fnFollow;
+    expect(reply.position.y).toBeLessThan(follow.position.y - 0.2);
+  });
+  it("the follower lights up only after the reply has reached it", () => {
+    const before = mount("FOLLOW_NOTIFY", 0.8).rig;
+    const after = mount("FOLLOW_NOTIFY", 0.97).rig;
+    expect(before.fnFollower.material).toBe(before.obsidianMat);
+    expect(after.fnFollower.material).not.toBe(after.obsidianMat);
+  });
+});
+
+describe("FOLLOW_COUNTS", () => {
+  const lit = (rig) => rig.cnRows.map((r, i) => (r.userData.fill.visible ? i : -1)).filter((i) => i >= 0);
+  it("two counters of different height, built cell by cell", () => {
+    const done = mount("FOLLOW_COUNTS", 1).rig;
+    expect(done.cnFollowerCells.length).toBeGreaterThan(done.cnFollowingCells.length);
+    const mid = mount("FOLLOW_COUNTS", 0.25).rig;
+    expect(mid.cnFollowerCells.filter((c) => c.scale.x > 0.5).length).toBeLessThan(done.cnFollowerCells.length);
+    expect(done.cnFollowerCells.every((c) => c.scale.x > 0.99)).toBe(true);
+  });
+  it("a window steps down a nine-row list one page of three rows at a time, lighting only its own page", () => {
+    expect(mount("FOLLOW_COUNTS", 0.3).rig.cnRows).toHaveLength(9);
+    expect(lit(mount("FOLLOW_COUNTS", 0.3).rig)).toEqual([]); // the window has not arrived yet
+    expect(lit(mount("FOLLOW_COUNTS", 0.46).rig)).toEqual([0, 1, 2]);
+    expect(lit(mount("FOLLOW_COUNTS", 0.66).rig)).toEqual([3, 4, 5]);
+    expect(lit(mount("FOLLOW_COUNTS", 0.95).rig)).toEqual([6, 7, 8]);
+  });
+  it("the window only ever moves down", () => {
+    let last = Infinity;
+    for (const u of [0.4, 0.5, 0.55, 0.62, 0.75, 0.8, 0.9, 1]) {
+      const y = mount("FOLLOW_COUNTS", u).rig.cnWindow.position.y;
+      expect(y).toBeLessThanOrEqual(last + 1e-9);
+      last = y;
+    }
   });
 });
 
