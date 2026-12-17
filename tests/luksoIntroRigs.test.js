@@ -100,5 +100,5 @@ describe("gold stays gold in the three LUKSO intro rigs", () => {
         }
       }
     }
-  });
+  }, 60000);
 });

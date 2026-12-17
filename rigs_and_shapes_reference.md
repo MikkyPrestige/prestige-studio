@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **75 action rigs** (20 motion, 36 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
+All **78 action rigs** (20 motion, 39 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 36 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
+The 39 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -83,7 +83,7 @@ Text is uppercased automatically.
 | `PENDULUM_SWING` | Three pendulums swinging out of phase. | none |
 | `GRID_RIPPLE` | 7x7 column grid with a radial ripple. | none |
 
-## LUKSO & Universal Profile rigs (36)
+## LUKSO & Universal Profile rigs (39)
 
 | Action ID | What you see | Rig-specific `params` |
 | :--- | :--- | :--- |
@@ -123,6 +123,9 @@ Text is uppercased automatically.
 | `GUARDIAN_PICKS` | Three of five guardians each send a beam to the same new key; then a stored hash and the plain secret show the same pattern and an equals sign lights. | label, labels. label: "SAME NEW KEY"; labels: "SECRET MATCHES" |
 | `KEY_SWAP` | The old controller key slides out of its slot and goes dark; the new key slides in from the other side and the slot's pips light. | label, labels. label: "OLD KEY OUT"; labels: "NEW KEY IN" |
 | `SAME_ADDRESS` | An address tag, three assets and a history line that runs unbroken through the key-swap marker: nothing changes. | label, labels. label: "SAME ADDRESS"; labels: "SAME ASSETS, SAME HISTORY" |
+| `FOLLOW_REGISTRY` | One contract block at the top; three different apps (list, tiles, chart) link to it one after another, then read packets run from the contract to each app. | label, labels. label: "LSP26"; labels: "ONE SHARED REGISTRY" |
+| `TWO_LISTS` | A profile in the middle. The follows list (three rows, arrows leaving the profile) builds on the left first; then the followers list (four rows, arrows pointing at the profile) on the right. | label, labels. label: "FOLLOWS"; labels: "FOLLOWERS" |
+| `FOLLOW_CALL` | A profile and a plain wallet each send a follow packet to the registry; an entry appears for each. The profile then unfollows: a dark packet goes up and its entry shrinks away. | label, labels. label: "FOLLOW / UNFOLLOW"; labels: "ANY ADDRESS" |
 
 ## Music rigs (19)
 

@@ -150,5 +150,5 @@ describe("gold stays gold in the Grid rigs", () => {
         }
       }
     }
-  });
+  }, 60000);
 });

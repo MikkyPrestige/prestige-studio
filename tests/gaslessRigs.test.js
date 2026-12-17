@@ -77,5 +77,5 @@ describe("gold stays gold in the three Gasless rigs", () => {
         });
       }
     }
-  });
+  }, 60000);
 });

@@ -60,6 +60,9 @@ export const BADGE_DEFAULTS = {
   GUARDIAN_PICKS: { label: "SAME NEW KEY", labels: ["SECRET MATCHES"] },
   KEY_SWAP: { label: "OLD KEY OUT", labels: ["NEW KEY IN"] },
   SAME_ADDRESS: { label: "SAME ADDRESS", labels: ["SAME ASSETS, SAME HISTORY"] },
+  FOLLOW_REGISTRY: { label: "LSP26", labels: ["ONE SHARED REGISTRY"] },
+  TWO_LISTS: { label: "FOLLOWS", labels: ["FOLLOWERS"] },
+  FOLLOW_CALL: { label: "FOLLOW / UNFOLLOW", labels: ["ANY ADDRESS"] },
   ONCHAIN_REGISTRY: { label: "LSP3: PROFILE DATA", labels: ["LSP4: TOKEN METADATA", "LSP12: ISSUED ASSETS", "ERC725Y: STORAGE"] },
 };
 

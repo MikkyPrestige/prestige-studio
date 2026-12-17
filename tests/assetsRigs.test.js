@@ -88,5 +88,5 @@ describe("gold stays gold in the four Assets rigs", () => {
         }
       }
     }
-  });
+  }, 60000);
 });

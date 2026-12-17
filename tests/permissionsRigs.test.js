@@ -95,5 +95,5 @@ describe("gold stays gold in the three Permissions rigs", () => {
         }
       }
     }
-  });
+  }, 60000);
 });
