@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **81 action rigs** (20 motion, 42 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
+All **84 action rigs** (20 motion, 45 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 42 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
+The 45 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -83,7 +83,7 @@ Text is uppercased automatically.
 | `PENDULUM_SWING` | Three pendulums swinging out of phase. | none |
 | `GRID_RIPPLE` | 7x7 column grid with a radial ripple. | none |
 
-## LUKSO & Universal Profile rigs (42)
+## LUKSO & Universal Profile rigs (45)
 
 | Action ID | What you see | Rig-specific `params` |
 | :--- | :--- | :--- |
@@ -129,6 +129,9 @@ Text is uppercased automatically.
 | `FOLLOW_BATCH` | Five follow packets stack up beside a profile, one crate closes round all five, the crate slides to the registry as a single move, and the five entries land together. | label, labels. label: "FOLLOW MANY"; labels: "ONE TRANSACTION" |
 | `FOLLOW_NOTIFY` | A follower sends a follow to the registry; the registry sends a notification on to the profile, whose receiver rings pulse; a reply packet then runs back to the follower along a lower path. | label, labels. label: "NOTIFICATION"; labels: "PROFILE CAN REACT" |
 | `FOLLOW_COUNTS` | Two counters tick up cell by cell (followers taller than following) while a window steps down a nine-row list one page of three rows at a time, lighting the rows it is on. | label, labels. label: "COUNTS"; labels: "PAGED LIST" |
+| `FIXED_CODE` | A sealed block with three filled function slots and one empty one. A new call goes for the empty slot and bounces off the seal twice, with a cross each time; the slot stays empty. | label, labels. label: "FIXED CODE"; labels: "NO NEW FUNCTIONS" |
+| `CALL_FORWARD` | A known call lands on one of the profile's own slots and the slot lights. An unknown call matches no slot, so the profile hands it along a chute to an extension block, which lights when it arrives. | label, labels. label: "LSP17 EXTENSION"; labels: "UNKNOWN CALL FORWARDED" |
+| `SELECTOR_MAP` | A storage table of three rows, each a function id chip with its own bar pattern; one after another each row links across to its own extension (a box, an octahedron, a dodecahedron). A packet then runs along the second row. | label, labels. label: "ONE ENTRY PER FUNCTION"; labels: "POINTS TO AN EXTENSION" |
 
 ## Music rigs (19)
 
