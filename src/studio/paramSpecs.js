@@ -54,6 +54,9 @@ export const BADGE_DEFAULTS = {
   APP_SCOPE: { label: "POSTING APP", labels: ["DATA: YES. COINS: NO."] },
   AGENT_REVOKE: { label: "AGENT KEY", labels: ["REVOKE ANYTIME"] },
   OWNER_ROOT: { label: "YOU STAY IN CHARGE", labels: ["OWNER KEY ON TOP"] },
+  PROFILE_SURVIVES: { label: "ONE KEY LOST", labels: ["PROFILE STAYS"] },
+  GUARDIAN_THRESHOLD: { label: "GUARDIANS", labels: ["THRESHOLD, E.G. 3 OF 5"] },
+  RECOVERY_KEY_SCOPE: { label: "RECOVERY CONTRACT", labels: ["SWAP CONTROLLERS ONLY"] },
   ONCHAIN_REGISTRY: { label: "LSP3: PROFILE DATA", labels: ["LSP4: TOKEN METADATA", "LSP12: ISSUED ASSETS", "ERC725Y: STORAGE"] },
 };
 

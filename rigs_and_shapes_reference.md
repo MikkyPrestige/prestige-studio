@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **69 action rigs** (20 motion, 30 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
+All **72 action rigs** (20 motion, 33 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 30 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
+The 33 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -83,7 +83,7 @@ Text is uppercased automatically.
 | `PENDULUM_SWING` | Three pendulums swinging out of phase. | none |
 | `GRID_RIPPLE` | 7x7 column grid with a radial ripple. | none |
 
-## LUKSO & Universal Profile rigs (30)
+## LUKSO & Universal Profile rigs (33)
 
 | Action ID | What you see | Rig-specific `params` |
 | :--- | :--- | :--- |
@@ -117,6 +117,9 @@ Text is uppercased automatically.
 | `APP_SCOPE` | An app key circles an outer ring writing posts, then dives at the coin chest in the middle and bounces off the barrier ring. | label, labels. label: "POSTING APP"; labels: "DATA: YES. COINS: NO." |
 | `AGENT_REVOKE` | An agent works over a key-tether to the profile, packets flowing. The tether is cut, the key drops, and the agent drifts away while the profile stays lit. | label, labels. label: "AGENT KEY"; labels: "REVOKE ANYTIME" |
 | `OWNER_ROOT` | One owner key on top, three controllers hanging from it, the profile below: authority packets flow down from the owner. | label, labels. label: "YOU STAY IN CHARGE"; labels: "OWNER KEY ON TOP" |
+| `PROFILE_SURVIVES` | A profile core ringed by four controller keys. One key flickers, goes dark and drifts away; the core and the other keys stay lit. | label, labels. label: "ONE KEY LOST"; labels: "PROFILE STAYS" |
+| `GUARDIAN_THRESHOLD` | Five guardians stand over a five-cell meter. A threshold marker settles after the third cell; three guardians light up and fill the first three cells. | label, labels. label: "GUARDIANS"; labels: "THRESHOLD, E.G. 3 OF 5" |
+| `RECOVERY_KEY_SCOPE` | A dark, sleeping key beside a panel of five permission switches; only the two that swap controllers are on. | label, labels. label: "RECOVERY CONTRACT"; labels: "SWAP CONTROLLERS ONLY" |
 
 ## Music rigs (19)
 

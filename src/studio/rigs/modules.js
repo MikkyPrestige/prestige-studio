@@ -52,6 +52,9 @@ import * as profileTravels from "./lukso/profile-travels.js";
 import * as appScope from "./lukso/app-scope.js";
 import * as agentRevoke from "./lukso/agent-revoke.js";
 import * as ownerRoot from "./lukso/owner-root.js";
+import * as profileSurvives from "./lukso/profile-survives.js";
+import * as guardianThreshold from "./lukso/guardian-threshold.js";
+import * as recoveryKeyScope from "./lukso/recovery-key-scope.js";
 import * as vinyl from "./music/vinyl.js";
 import * as eqLedBars from "./music/eq-led-bars.js";
 import * as radialEqHalo from "./music/radial-eq-halo.js";
@@ -120,6 +123,9 @@ export const RIG_MODULES = [
   appScope,
   agentRevoke,
   ownerRoot,
+  profileSurvives,
+  guardianThreshold,
+  recoveryKeyScope,
   vinyl,
   eqLedBars,
   radialEqHalo,
