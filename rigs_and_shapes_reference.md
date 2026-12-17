@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **57 action rigs** (20 motion, 18 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
+All **60 action rigs** (20 motion, 21 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 18 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
+The 21 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -83,7 +83,7 @@ Text is uppercased automatically.
 | `PENDULUM_SWING` | Three pendulums swinging out of phase. | none |
 | `GRID_RIPPLE` | 7x7 column grid with a radial ripple. | none |
 
-## LUKSO & Universal Profile rigs (18)
+## LUKSO & Universal Profile rigs (21)
 
 | Action ID | What you see | Rig-specific `params` |
 | :--- | :--- | :--- |
@@ -105,6 +105,9 @@ Text is uppercased automatically.
 | `TOKEN_CARD` | A token card fills in its name, creators and an image link; the link points off to a separate file. | label, labels. label: "LSP4: TOKEN DETAILS"; labels: "NAME + CREATORS ONCHAIN", "IMAGE: LINKED FILE" |
 | `PROFILE_SHELVES` | Two shelves on a profile: tokens it made slide in from the left, tokens it received slide in from the right. | label, labels. label: "LSP5: RECEIVED ASSETS"; labels: "LSP12: ISSUED ASSETS" |
 | `RECEIVER_REACT` | A token lands on a profile, the profile pulses, and a response travels back to the sender. | label, labels. label: "LSP1 REACTS"; labels: "ASSET ARRIVES" |
+| `PROFILE_PAGE` | A profile card (avatar, name, bio) widens into a page header and four tiles fill in under it. | label, labels. label: "LSP28: THE GRID"; labels: "YOUR PROFILE PAGE" |
+| `TILE_TYPES` | Five tiles slide in, each drawn as a different kind: mini-app window, text, image, QR code and social post. | label, labels. label: "TILE TYPES"; labels: "MINI-APPS, TEXT, IMAGES, QR" |
+| `MINI_APP_FRAME` | A web app window settles inside a profile tile and keeps running, its bars moving, inside the tile's border. | label, labels. label: "IFRAME TILE"; labels: "WEB APP IN YOUR PROFILE" |
 
 ## Music rigs (19)
 

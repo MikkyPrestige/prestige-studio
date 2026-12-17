@@ -40,6 +40,9 @@ import * as coinVsItem from "./lukso/coin-vs-item.js";
 import * as tokenCard from "./lukso/token-card.js";
 import * as profileShelves from "./lukso/profile-shelves.js";
 import * as receiverReact from "./lukso/receiver-react.js";
+import * as profilePage from "./lukso/profile-page.js";
+import * as tileTypes from "./lukso/tile-types.js";
+import * as miniAppFrame from "./lukso/mini-app-frame.js";
 import * as vinyl from "./music/vinyl.js";
 import * as eqLedBars from "./music/eq-led-bars.js";
 import * as radialEqHalo from "./music/radial-eq-halo.js";
@@ -96,6 +99,9 @@ export const RIG_MODULES = [
   tokenCard,
   profileShelves,
   receiverReact,
+  profilePage,
+  tileTypes,
+  miniAppFrame,
   vinyl,
   eqLedBars,
   radialEqHalo,
