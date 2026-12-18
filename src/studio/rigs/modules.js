@@ -79,6 +79,9 @@ import * as chainsMatch from "./lukso/chains-match.js";
 import * as ownerDetour from "./lukso/owner-detour.js";
 import * as directCall from "./lukso/direct-call.js";
 import * as forwardToOwner from "./lukso/forward-to-owner.js";
+import * as callChecklist from "./lukso/call-checklist.js";
+import * as magicValueGo from "./lukso/magic-value-go.js";
+import * as postCallCheck from "./lukso/post-call-check.js";
 import * as vinyl from "./music/vinyl.js";
 import * as eqLedBars from "./music/eq-led-bars.js";
 import * as radialEqHalo from "./music/radial-eq-halo.js";
@@ -174,6 +177,9 @@ export const RIG_MODULES = [
   ownerDetour,
   directCall,
   forwardToOwner,
+  callChecklist,
+  magicValueGo,
+  postCallCheck,
   vinyl,
   eqLedBars,
   radialEqHalo,

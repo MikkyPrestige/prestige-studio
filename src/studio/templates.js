@@ -185,6 +185,25 @@ export const TEMPLATES = [
     },
   },
   {
+    id: "calling-profile-directly",
+    name: "Calling a profile directly",
+    description: "~30 s read-aloud: LSP20 call verification. The old detour through the Key Manager, calling the profile directly, a non-owner call forwarded to the owner, the Key Manager's checks, the magic value that lets the call run, and the check that can follow the call. Six different rigs.",
+    group: "LUKSO",
+    sheet: {
+      title: "CALLING A PROFILE DIRECTLY",
+      accent: BRAND_PALETTE.pink,
+      duration: 30,
+      cues: [
+        cue(0, 5, "OWNER_DETOUR", "THE KEY MANAGER OWNS THE PROFILE, SO CALLS USED TO GO THROUGH IT FIRST.", { label: "OLD WAY", labels: ["VIA THE KEY MANAGER"] }),
+        cue(5, 10, "DIRECT_CALL", "LSP20 LETS ANYONE CALL THE PROFILE DIRECTLY, LIKE EXECUTE OR SETDATA.", { label: "LSP20", labels: ["CALL THE PROFILE"] }),
+        cue(10, 15, "FORWARD_TO_OWNER", "A CALL FROM A NON-OWNER GETS FORWARDED TO THE OWNER TO CHECK.", { label: "NOT THE OWNER", labels: ["FORWARDED TO OWNER"] }),
+        cue(15, 20, "CALL_CHECKLIST", "THE KEY MANAGER CHECKS THE CALLER'S PERMISSIONS, ALLOWED CALLS, VALUE AND DATA.", { label: "PERMISSIONS, ALLOWED CALLS", labels: ["VALUE, CALLDATA"] }),
+        cue(20, 25, "MAGIC_VALUE_GO", "ONLY IF THE OWNER SAYS YES DOES THE CALL RUN.", { label: "LSP20 MAGIC VALUE", labels: ["RETURNED TO RUN THE CALL"] }),
+        cue(25, 30, "POST_CALL_CHECK", "THE ANSWER CAN ALSO TRIGGER A SECOND CHECK AFTER THE CALL RUNS.", { label: "AFTER THE CALL", labels: ["RESULT CHECKED"] }),
+      ],
+    },
+  },
+  {
     id: "track-teaser",
     name: "Track teaser",
     description: "~20 s teaser for a new song: record, sub-bass, chord, meter. Replace TRACK TITLE and load the song as the voiceover so the rigs move with it.",

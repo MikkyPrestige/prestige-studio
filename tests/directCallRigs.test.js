@@ -6,7 +6,7 @@ import { TINT_CEILING } from "../src/studio/stage-constants.js";
 // The "calling a profile directly" rigs (LSP20): each must draw what its line says.
 const ACCENTS = { gold: "#D4AF37", cyan: "#3DD6F5", white: "#FFFFFF", pink: "#FF2975" };
 const lum = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
-const LSP20_RIGS = ["OWNER_DETOUR", "DIRECT_CALL", "FORWARD_TO_OWNER"];
+const LSP20_RIGS = ["OWNER_DETOUR", "DIRECT_CALL", "FORWARD_TO_OWNER", "CALL_CHECKLIST", "MAGIC_VALUE_GO", "POST_CALL_CHECK"];
 const camera = new THREE.PerspectiveCamera(42, 9 / 16, 0.1, 100);
 
 function mount(id, u, accent = "#FF2975", t = u * 5) {
@@ -134,6 +134,101 @@ describe("FORWARD_TO_OWNER", () => {
     expect(rig.foCaller.position.x).toBeLessThan(rig.foProfile.position.x);
     expect(rig.foProfile.position.x).toBeLessThan(rig.foManager.position.x);
     expect(rig.foHeld.position.x).toBeLessThan(rig.foProfile.position.x);
+  });
+});
+
+describe("CALL_CHECKLIST", () => {
+  it("four rows, each with a different symbol", () => {
+    const rig = mount("CALL_CHECKLIST", 0.9).rig;
+    expect(rig.ccSymbols).toHaveLength(4);
+    // The shape of each symbol: every part's geometry and size, so the list (three equal lines) differs from the data bars.
+    const sig = rig.ccSymbols.map((s) => {
+      const parts = [];
+      s.traverse((o) => { if (o.isMesh) parts.push(`${o.geometry.type}:${JSON.stringify(Object.values(o.geometry.parameters).map((v) => Number(v).toFixed(3)))}`); });
+      return parts.join("|");
+    });
+    expect(new Set(sig).size).toBe(4);
+    expect(rig.ccTicks).toHaveLength(4);
+  });
+  it("the ticks light one after another, top row first, never together", () => {
+    const lit = (u) => mount("CALL_CHECKLIST", u).rig.ccTicks.map((t) => t.scale.x > 0.5);
+    expect(lit(0.25)).toEqual([false, false, false, false]);
+    expect(lit(0.4)).toEqual([true, false, false, false]);
+    expect(lit(0.52)).toEqual([true, true, false, false]);
+    expect(lit(0.66)).toEqual([true, true, true, false]);
+    expect(lit(0.95)).toEqual([true, true, true, true]);
+  });
+  it("the rows are stacked in order from top to bottom", () => {
+    const rig = mount("CALL_CHECKLIST", 0.95).rig;
+    const ys = rig.ccTicks.map((t) => t.position.y);
+    for (let i = 1; i < ys.length; i++) expect(ys[i]).toBeLessThan(ys[i - 1]);
+  });
+});
+
+describe("MAGIC_VALUE_GO", () => {
+  it("until the token arrives the call is only an outline and nothing runs", () => {
+    for (const u of [0.3, 0.5, 0.6]) {
+      const rig = mount("MAGIC_VALUE_GO", u).rig;
+      expect(rig.mvHeld.visible, `u ${u}`).toBe(true);
+      expect(rig.mvSolid.visible, `u ${u}`).toBe(false);
+      expect(rig.mvRing.scale.x, `u ${u}`).toBeLessThan(0.01);
+    }
+  });
+  it("the token travels from the Key Manager to the profile, never the other way", () => {
+    let last = 9;
+    for (let i = 0; i <= 20; i++) {
+      const u = 0.4 + (0.64 - 0.4) * (i / 20) * 0.999;
+      const rig = mount("MAGIC_VALUE_GO", u).rig;
+      if (!rig.mvToken.visible) continue;
+      expect(rig.mvToken.position.x).toBeLessThanOrEqual(last + 1e-9);
+      last = rig.mvToken.position.x;
+    }
+    expect(last).toBeLessThan(0);
+    expect(mount("MAGIC_VALUE_GO", 0.3).rig.mvToken.visible).toBe(false);
+    expect(mount("MAGIC_VALUE_GO", 0.7).rig.mvToken.visible).toBe(false);
+  });
+  it("only after the token has arrived does the call turn solid, and the ring comes last", () => {
+    const after = mount("MAGIC_VALUE_GO", 0.72).rig;
+    expect(after.mvHeld.visible).toBe(false);
+    expect(after.mvSolid.visible).toBe(true);
+    expect(after.mvRing.scale.x).toBeLessThan(0.01);
+    expect(mount("MAGIC_VALUE_GO", 0.97).rig.mvRing.scale.x).toBeGreaterThan(0.9);
+  });
+  it("the profile is on the left and the Key Manager on the right", () => {
+    const rig = mount("MAGIC_VALUE_GO", 0.9).rig;
+    expect(rig.mvProfile.position.x).toBeLessThan(rig.mvManager.position.x);
+  });
+});
+
+describe("POST_CALL_CHECK", () => {
+  it("the first tick is lit before the call runs, the second is not", () => {
+    const rig = mount("POST_CALL_CHECK", 0.3).rig;
+    expect(rig.pcTicks[0].scale.x).toBeGreaterThan(0.9);
+    expect(rig.pcTicks[1].scale.x).toBeLessThan(0.01);
+    expect(rig.pcCall.visible).toBe(true);
+  });
+  it("the result goes back to the Key Manager only after the call has run", () => {
+    expect(mount("POST_CALL_CHECK", 0.44).rig.pcCall.visible).toBe(false);
+    expect(mount("POST_CALL_CHECK", 0.3).rig.pcResult.visible).toBe(false);
+    let last = -9;
+    for (let i = 1; i < 20; i++) {
+      const rig = mount("POST_CALL_CHECK", 0.46 + (0.7 - 0.46) * (i / 20)).rig;
+      expect(rig.pcResult.visible).toBe(true);
+      expect(rig.pcResult.position.x).toBeGreaterThanOrEqual(last - 1e-9);
+      last = rig.pcResult.position.x;
+    }
+  });
+  it("the second tick lights only once the result has arrived, and both slots are always shown", () => {
+    const during = mount("POST_CALL_CHECK", 0.6).rig;
+    expect(during.pcTicks[1].scale.x).toBeLessThan(0.01);
+    const done = mount("POST_CALL_CHECK", 0.95).rig;
+    expect(done.pcTicks[1].scale.x).toBeGreaterThan(0.9);
+    expect(done.pcSlots.every((s) => s.scale.x > 0.9)).toBe(true);
+    expect(mount("POST_CALL_CHECK", 0.3).rig.pcSlots.every((s) => s.scale.x > 0.9)).toBe(true);
+  });
+  it("the profile is on the left and the Key Manager on the right", () => {
+    const rig = mount("POST_CALL_CHECK", 0.9).rig;
+    expect(rig.pcProfile.position.x).toBeLessThan(rig.pcManager.position.x);
   });
 });
 

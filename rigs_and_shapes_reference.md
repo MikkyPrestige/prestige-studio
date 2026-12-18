@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **96 action rigs** (20 motion, 57 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
+All **99 action rigs** (20 motion, 60 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 57 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
+The 60 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -83,7 +83,7 @@ Text is uppercased automatically.
 | `PENDULUM_SWING` | Three pendulums swinging out of phase. | none |
 | `GRID_RIPPLE` | 7x7 column grid with a radial ripple. | none |
 
-## LUKSO & Universal Profile rigs (57)
+## LUKSO & Universal Profile rigs (60)
 
 | Action ID | What you see | Rig-specific `params` |
 | :--- | :--- | :--- |
@@ -144,6 +144,9 @@ Text is uppercased automatically.
 | `OWNER_DETOUR` | A caller and a profile with a crossed-out straight line between them. A call packet in a wire shell goes up to the Key Manager block, loses the shell there, and goes on down to the profile. | label, labels. label: "OLD WAY"; labels: "VIA THE KEY MANAGER" |
 | `DIRECT_CALL` | Two different call packets go straight from a caller into the profile along their own rails, taking turns, while the Key Manager block sits to the side, idle, with nothing near it. | label, labels. label: "LSP20"; labels: "CALL THE PROFILE" |
 | `FORWARD_TO_OWNER` | A call packet runs from a caller to the profile and stops there, held as an outline. A lit copy then runs from the profile on to the Key Manager block, again and again. | label, labels. label: "NOT THE OWNER"; labels: "FORWARDED TO OWNER" |
+| `CALL_CHECKLIST` | A Key Manager panel with four rows, each with its own symbol (key, list, coin, data bars) and a tick that lights in turn: permissions, allowed calls, value, calldata. | label, labels. label: "PERMISSIONS, ALLOWED CALLS"; labels: "VALUE, CALLDATA" |
+| `MAGIC_VALUE_GO` | A profile holds a call as an outline above it. A lit token travels from the Key Manager block to the profile; only when it arrives does the held call turn solid and a ring light around the profile. | label, labels. label: "LSP20 MAGIC VALUE"; labels: "RETURNED TO RUN THE CALL" |
+| `POST_CALL_CHECK` | A profile and a Key Manager with two tick slots above the Key Manager. The first tick lights early; the call runs inside the profile; a result packet goes back to the Key Manager, and only then does the second tick light. | label, labels. label: "AFTER THE CALL"; labels: "RESULT CHECKED" |
 
 ## Music rigs (19)
 
