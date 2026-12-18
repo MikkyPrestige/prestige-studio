@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **87 action rigs** (20 motion, 48 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
+All **90 action rigs** (20 motion, 51 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 48 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
+The 51 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -83,7 +83,7 @@ Text is uppercased automatically.
 | `PENDULUM_SWING` | Three pendulums swinging out of phase. | none |
 | `GRID_RIPPLE` | 7x7 column grid with a radial ripple. | none |
 
-## LUKSO & Universal Profile rigs (48)
+## LUKSO & Universal Profile rigs (51)
 
 | Action ID | What you see | Rig-specific `params` |
 | :--- | :--- | :--- |
@@ -135,6 +135,9 @@ Text is uppercased automatically.
 | `PLUG_IN_EXTENSION` | A key with two permission switches (ADDEXTENSIONS, CHANGEEXTENSIONS). The switches light one after the other; only then does the extension module move up and plug into the profile's socket, which lights once it is seated. | label, labels. label: "ADDEXTENSIONS"; labels: "CHANGEEXTENSIONS" |
 | `CALLER_APPENDED` | A call packet runs from a caller to the profile; there a caller chip and a value coin clip on behind it. The packet runs on to the extension with both chips, the extension lights, and a small profile mark shows who it sees as the sender. | label, labels. label: "CALLER + VALUE APPENDED"; labels: "EXTENSION SEES THE PROFILE" |
 | `EXTENSION_TRUST` | A sealed core with a lit ring (the code never changes) and four extension modules linked around it. Each puts on a small copy of the core's shape (it acts as the profile); then one is flagged with a triangle and pulses. | label, labels. label: "CODE NEVER CHANGES"; labels: "TRUST EACH EXTENSION" |
+| `MUTUAL_ADDRESS` | A profile and a Key Manager side by side, each with an empty address slot above it and an arrow to the other. A packet starts out from each along its arrow, stops half-way and turns back, again and again; the slots never fill. | label, labels. label: "NEEDS THE OTHER'S ADDRESS"; labels: "PROFILE + KEY MANAGER" |
+| `LINKED_DEPLOY` | One call packet drops into a factory block; the profile and the Key Manager come out of it together, side by side, and a link between them closes with a lit seal. | label, labels. label: "LSP23 FACTORY"; labels: "ONE CALL, TWO CONTRACTS" |
+| `ADDRESS_PREVIEW` | Two ghost outlines (a profile and a Key Manager) appear first, then an address tag over each; only then do the solid contracts fill the outlines. The tags never change. | label, labels. label: "ADDRESSES KNOWN FIRST"; labels: "THEN DEPLOYED" |
 
 ## Music rigs (19)
 

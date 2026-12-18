@@ -70,6 +70,9 @@ import * as selectorMap from "./lukso/selector-map.js";
 import * as plugInExtension from "./lukso/plug-in-extension.js";
 import * as callerAppended from "./lukso/caller-appended.js";
 import * as extensionTrust from "./lukso/extension-trust.js";
+import * as mutualAddress from "./lukso/mutual-address.js";
+import * as linkedDeploy from "./lukso/linked-deploy.js";
+import * as addressPreview from "./lukso/address-preview.js";
 import * as vinyl from "./music/vinyl.js";
 import * as eqLedBars from "./music/eq-led-bars.js";
 import * as radialEqHalo from "./music/radial-eq-halo.js";
@@ -156,6 +159,9 @@ export const RIG_MODULES = [
   plugInExtension,
   callerAppended,
   extensionTrust,
+  mutualAddress,
+  linkedDeploy,
+  addressPreview,
   vinyl,
   eqLedBars,
   radialEqHalo,
