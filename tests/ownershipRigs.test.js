@@ -6,7 +6,7 @@ import { TINT_CEILING } from "../src/studio/stage-constants.js";
 // The "transferring ownership" rigs (LSP14): each must draw what its line says.
 const ACCENTS = { gold: "#D4AF37", cyan: "#3DD6F5", white: "#FFFFFF", pink: "#FF2975" };
 const lum = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
-const OWNERSHIP_RIGS = ["ONE_STEP_LOSS", "PENDING_OWNER", "ACCEPT_SWITCH"];
+const OWNERSHIP_RIGS = ["ONE_STEP_LOSS", "PENDING_OWNER", "ACCEPT_SWITCH", "NEVER_ACCEPTS", "TRANSFER_NOTICE", "RENOUNCE_TWO_STEP"];
 const camera = new THREE.PerspectiveCamera(42, 9 / 16, 0.1, 100);
 
 function mount(id, u, accent = "#FF2975", t = u * 5) {
@@ -122,6 +122,103 @@ describe("ACCEPT_SWITCH", () => {
   it("the old owner is on the left and the pending owner on the right", () => {
     const rig = mount("ACCEPT_SWITCH", 0.9).rig;
     expect(rig.acsOld.position.x).toBeLessThan(rig.acsPending.position.x);
+  });
+});
+
+describe("NEVER_ACCEPTS", () => {
+  it("the crown never leaves the owner, however long the clock runs", () => {
+    const at = sweep("NEVER_ACCEPTS");
+    const x0 = at(0.5).nacOwner.position.x;
+    for (const u of [0.3, 0.6, 0.9, 1]) {
+      for (const t of [0, 1.3, 2.9, 6]) {
+        const rig = mount("NEVER_ACCEPTS", u, "#FF2975", t).rig;
+        expect(rig.nacCrown.position.x, `u ${u} t ${t}`).toBeCloseTo(x0, 6);
+        expect(rig.nacGhost.position.x, `u ${u} t ${t}`).toBeCloseTo(rig.nacPending.position.x, 6);
+      }
+    }
+  });
+  it("the pending block stays dark next to the owner's lit core", () => {
+    const rig = mount("NEVER_ACCEPTS", 0.9).rig;
+    expect(lum(rig.nacPending.children[1].material.color)).toBeLessThan(0.6 * lum(rig.nacOwner.children[1].material.color));
+  });
+  it("time passes: the clock hand goes round, and only once the clock is in", () => {
+    const a = mount("NEVER_ACCEPTS", 0.9, "#FF2975", 1).rig.nacHand.rotation.z;
+    const b = mount("NEVER_ACCEPTS", 0.9, "#FF2975", 2).rig.nacHand.rotation.z;
+    expect(Math.abs(a - b)).toBeGreaterThan(0.5);
+    expect(mount("NEVER_ACCEPTS", 0.3).rig.nacClock.scale.x).toBeLessThan(0.01);
+    expect(mount("NEVER_ACCEPTS", 0.6).rig.nacClock.scale.x).toBeGreaterThan(0.9);
+  });
+  it("the owner is on the left and the pending address on the right", () => {
+    const rig = mount("NEVER_ACCEPTS", 0.9).rig;
+    expect(rig.nacOwner.position.x).toBeLessThan(rig.nacPending.position.x);
+  });
+});
+
+describe("TRANSFER_NOTICE", () => {
+  it("the packet runs from the owner to the contract, one way, and only between its start and arrival", () => {
+    let last = -9;
+    const at = sweep("TRANSFER_NOTICE");
+    let seen = 0;
+    for (const u of us(100)) {
+      const rig = at(u);
+      if (!rig.tnoPacket.visible) continue;
+      seen++;
+      expect(rig.tnoPacket.position.x).toBeGreaterThanOrEqual(last - 1e-9);
+      last = rig.tnoPacket.position.x;
+    }
+    expect(seen).toBeGreaterThan(10);
+    expect(last).toBeGreaterThan(0);
+    expect(mount("TRANSFER_NOTICE", 0.25).rig.tnoPacket.visible).toBe(false);
+    expect(mount("TRANSFER_NOTICE", 0.55).rig.tnoPacket.visible).toBe(false);
+  });
+  it("the contract's socket swells after the packet arrives, and the mark lights last", () => {
+    const before = mount("TRANSFER_NOTICE", 0.4).rig.tnoSocket.scale.x;
+    const arrive = mount("TRANSFER_NOTICE", 0.56).rig.tnoSocket.scale.x;
+    expect(arrive).toBeGreaterThan(before * 1.15);
+    expect(mount("TRANSFER_NOTICE", 0.5).rig.tnoMark.scale.x).toBeLessThan(0.01);
+    expect(mount("TRANSFER_NOTICE", 0.95).rig.tnoMark.scale.x).toBeGreaterThan(0.9);
+  });
+  it("the contract looks different from the owner and sits on the right", () => {
+    const rig = mount("TRANSFER_NOTICE", 0.9).rig;
+    expect(rig.tnoOwner.position.x).toBeLessThan(rig.tnoContract.position.x);
+    expect(rig.tnoOwner.children[1].geometry.type).not.toBe(rig.tnoContract.children[1].geometry.type);
+  });
+});
+
+describe("RENOUNCE_TWO_STEP", () => {
+  it("call one lights the first pip and then the wait fills, one way", () => {
+    const at = sweep("RENOUNCE_TWO_STEP");
+    let last = 0;
+    for (const u of us(100)) {
+      const f = at(u).rncFill.scale.x;
+      expect(f, `u ${u}`).toBeGreaterThanOrEqual(last - 1e-9);
+      last = f;
+    }
+    const early = mount("RENOUNCE_TWO_STEP", 0.28).rig;
+    expect(early.rncPips[0].scale.x).toBeGreaterThan(0.9);
+    expect(early.rncFill.scale.x).toBeLessThan(0.01);
+    const mid = mount("RENOUNCE_TWO_STEP", 0.5).rig;
+    expect(mid.rncFill.scale.x).toBeGreaterThan(0.2);
+    expect(mid.rncFill.scale.x).toBeLessThan(0.9);
+  });
+  it("call two comes only once the bar is full", () => {
+    for (const u of [0.3, 0.5, 0.65]) expect(mount("RENOUNCE_TWO_STEP", u).rig.rncPips[1].scale.x, `u ${u}`).toBeLessThan(0.01);
+    const done = mount("RENOUNCE_TWO_STEP", 0.76).rig;
+    expect(done.rncFill.scale.x).toBeGreaterThan(0.99);
+    expect(done.rncPips[1].scale.x).toBeGreaterThan(0.9);
+  });
+  it("the crown stays until call two has landed, then lifts off and goes, leaving a dim block", () => {
+    const held = mount("RENOUNCE_TWO_STEP", 0.74).rig;
+    expect(held.rncCrown.scale.x).toBeGreaterThan(0.9);
+    expect(held.rncCrown.position.y).toBeCloseTo(2.0, 6);
+    expect(held.rncCore.visible).toBe(true);
+    expect(held.rncCoreDim.visible).toBe(false);
+    const mid = mount("RENOUNCE_TWO_STEP", 0.85).rig;
+    expect(mid.rncCrown.position.y).toBeGreaterThan(2.0);
+    const end = mount("RENOUNCE_TWO_STEP", 0.97).rig;
+    expect(end.rncCrown.scale.x).toBeLessThan(0.01);
+    expect(end.rncCore.visible).toBe(false);
+    expect(end.rncCoreDim.visible).toBe(true);
   });
 });
 

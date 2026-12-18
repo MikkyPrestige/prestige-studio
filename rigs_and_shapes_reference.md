@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **102 action rigs** (20 motion, 63 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
+All **105 action rigs** (20 motion, 66 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 63 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
+The 66 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -83,7 +83,7 @@ Text is uppercased automatically.
 | `PENDULUM_SWING` | Three pendulums swinging out of phase. | none |
 | `GRID_RIPPLE` | 7x7 column grid with a radial ripple. | none |
 
-## LUKSO & Universal Profile rigs (63)
+## LUKSO & Universal Profile rigs (66)
 
 | Action ID | What you see | Rig-specific `params` |
 | :--- | :--- | :--- |
@@ -150,6 +150,9 @@ Text is uppercased automatically.
 | `ONE_STEP_LOSS` | A crown slides in one move from an owner block to an address block that nobody controls. When it lands the block's core goes dim and a crack crosses it, and the owner is left with nothing. | label, labels. label: "ONE STEP"; labels: "WRONG ADDRESS, CONTROL GONE" |
 | `PENDING_OWNER` | The owner's crown stays on the owner. A packet runs to the new address, which gets only a ghost crown outline and a ring marking it as pending. | label, labels. label: "STEP 1: TRANSFEROWNERSHIP"; labels: "PENDING OWNER, NOT OWNER" |
 | `ACCEPT_SWITCH` | A crown sits on the old owner, with a ghost outline on the pending owner. A packet goes from the pending owner to a lever between them; the lever flips, and only then does the crown slide across to the new owner. | label, labels. label: "STEP 2: ACCEPTOWNERSHIP"; labels: "CONTROL CHANGES HERE" |
+| `NEVER_ACCEPTS` | The crown stays on the owner. The pending block stays dark with only a ghost crown, and a clock between them keeps going round while nothing happens. | label, labels. label: "NO ACCEPT"; labels: "CONTROL STAYS" |
+| `TRANSFER_NOTICE` | A packet runs from the owner block to a contract block with a receiver socket on its face. When it arrives the socket pulses, and a lit exclamation mark appears above the contract. | label, labels. label: "LSP1 NOTIFICATION"; labels: "PENDING TRANSFER" |
+| `RENOUNCE_TWO_STEP` | An owner holds a crown. Call one lights a pip and starts a bar filling along a track; when it is full, call two lights the second pip, and only then does the crown lift off and vanish, leaving a block with no owner. | label, labels. label: "RENOUNCE: TWO CALLS"; labels: "WAIT, THEN NO OWNER" |
 
 ## Music rigs (19)
 

@@ -85,6 +85,9 @@ import * as postCallCheck from "./lukso/post-call-check.js";
 import * as oneStepLoss from "./lukso/one-step-loss.js";
 import * as pendingOwner from "./lukso/pending-owner.js";
 import * as acceptSwitch from "./lukso/accept-switch.js";
+import * as neverAccepts from "./lukso/never-accepts.js";
+import * as transferNotice from "./lukso/transfer-notice.js";
+import * as renounceTwoStep from "./lukso/renounce-two-step.js";
 import * as vinyl from "./music/vinyl.js";
 import * as eqLedBars from "./music/eq-led-bars.js";
 import * as radialEqHalo from "./music/radial-eq-halo.js";
@@ -186,6 +189,9 @@ export const RIG_MODULES = [
   oneStepLoss,
   pendingOwner,
   acceptSwitch,
+  neverAccepts,
+  transferNotice,
+  renounceTwoStep,
   vinyl,
   eqLedBars,
   radialEqHalo,

@@ -204,6 +204,25 @@ export const TEMPLATES = [
     },
   },
   {
+    id: "transfer-ownership",
+    name: "Transferring ownership",
+    description: "~30 s read-aloud: LSP14 two-step ownership. The one-step transfer that can hand control to a lost address, the pending owner, accepting, why a wrong address cannot accept, the notification to a contract, and the two-call renounce. Six different rigs.",
+    group: "LUKSO",
+    sheet: {
+      title: "TRANSFERRING OWNERSHIP",
+      accent: BRAND_PALETTE.pink,
+      duration: 30,
+      cues: [
+        cue(0, 5, "ONE_STEP_LOSS", "ONE-STEP TRANSFER CAN HAND CONTROL TO A LOST OR MISTYPED ADDRESS.", { label: "ONE STEP", labels: ["WRONG ADDRESS, CONTROL GONE"] }),
+        cue(5, 10, "PENDING_OWNER", "THE OWNER STARTS THE TRANSFER, AND THE NEW ADDRESS BECOMES A PENDING OWNER.", { label: "STEP 1: TRANSFEROWNERSHIP", labels: ["PENDING OWNER, NOT OWNER"] }),
+        cue(10, 15, "ACCEPT_SWITCH", "UNTIL THE PENDING OWNER CALLS ACCEPTOWNERSHIP, THE OLD OWNER KEEPS CONTROL.", { label: "STEP 2: ACCEPTOWNERSHIP", labels: ["CONTROL CHANGES HERE"] }),
+        cue(15, 20, "NEVER_ACCEPTS", "A WRONG ADDRESS CANNOT ACCEPT, SO CONTROL STAYS WITH THE OWNER.", { label: "NO ACCEPT", labels: ["CONTROL STAYS"] }),
+        cue(20, 25, "TRANSFER_NOTICE", "A CONTRACT AS NEW OWNER IS NOTIFIED THAT A TRANSFER IS WAITING.", { label: "LSP1 NOTIFICATION", labels: ["PENDING TRANSFER"] }),
+        cue(25, 30, "RENOUNCE_TWO_STEP", "GIVING UP OWNERSHIP ALSO TAKES TWO CALLS, WITH A WAIT BETWEEN THEM.", { label: "RENOUNCE: TWO CALLS", labels: ["WAIT, THEN NO OWNER"] }),
+      ],
+    },
+  },
+  {
     id: "track-teaser",
     name: "Track teaser",
     description: "~20 s teaser for a new song: record, sub-bass, chord, meter. Replace TRACK TITLE and load the song as the voiceover so the rigs move with it.",
