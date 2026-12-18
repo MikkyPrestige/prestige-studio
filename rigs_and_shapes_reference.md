@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **93 action rigs** (20 motion, 54 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
+All **96 action rigs** (20 motion, 57 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 54 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
+The 57 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -83,7 +83,7 @@ Text is uppercased automatically.
 | `PENDULUM_SWING` | Three pendulums swinging out of phase. | none |
 | `GRID_RIPPLE` | 7x7 column grid with a radial ripple. | none |
 
-## LUKSO & Universal Profile rigs (54)
+## LUKSO & Universal Profile rigs (57)
 
 | Action ID | What you see | Rig-specific `params` |
 | :--- | :--- | :--- |
@@ -141,6 +141,9 @@ Text is uppercased automatically.
 | `OWNERSHIP_HANDOFF` | A module block owns the new profile first, over a lit link, while setup marks appear on the profile; then that link goes out and a new one joins the profile to the Key Manager, which gets a seal. | label, labels. label: "POST-DEPLOYMENT MODULE"; labels: "OWNERSHIP PASSES TO KEY MANAGER" |
 | `SETUP_BUNDLE` | Three items wait above a profile block: a profile card, a receiver plug and a key with permission switches. They go into the profile one after another, each lighting one mark on it. | label, labels. label: "SETUP DATA"; labels: "PROFILE, RECEIVER, CONTROLLER" |
 | `CHAINS_MATCH` | Two chain panels, each with a factory block. The same call drops into both, the same address tag lands in both, and then an equals sign lights between them. | label, labels. label: "SAME INPUTS, SAME ADDRESS"; labels: "LSP16 + LSP23 SALT" |
+| `OWNER_DETOUR` | A caller and a profile with a crossed-out straight line between them. A call packet in a wire shell goes up to the Key Manager block, loses the shell there, and goes on down to the profile. | label, labels. label: "OLD WAY"; labels: "VIA THE KEY MANAGER" |
+| `DIRECT_CALL` | Two different call packets go straight from a caller into the profile along their own rails, taking turns, while the Key Manager block sits to the side, idle, with nothing near it. | label, labels. label: "LSP20"; labels: "CALL THE PROFILE" |
+| `FORWARD_TO_OWNER` | A call packet runs from a caller to the profile and stops there, held as an outline. A lit copy then runs from the profile on to the Key Manager block, again and again. | label, labels. label: "NOT THE OWNER"; labels: "FORWARDED TO OWNER" |
 
 ## Music rigs (19)
 

@@ -76,6 +76,9 @@ import * as addressPreview from "./lukso/address-preview.js";
 import * as ownershipHandoff from "./lukso/ownership-handoff.js";
 import * as setupBundle from "./lukso/setup-bundle.js";
 import * as chainsMatch from "./lukso/chains-match.js";
+import * as ownerDetour from "./lukso/owner-detour.js";
+import * as directCall from "./lukso/direct-call.js";
+import * as forwardToOwner from "./lukso/forward-to-owner.js";
 import * as vinyl from "./music/vinyl.js";
 import * as eqLedBars from "./music/eq-led-bars.js";
 import * as radialEqHalo from "./music/radial-eq-halo.js";
@@ -168,6 +171,9 @@ export const RIG_MODULES = [
   ownershipHandoff,
   setupBundle,
   chainsMatch,
+  ownerDetour,
+  directCall,
+  forwardToOwner,
   vinyl,
   eqLedBars,
   radialEqHalo,
