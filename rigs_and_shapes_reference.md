@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **99 action rigs** (20 motion, 60 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
+All **102 action rigs** (20 motion, 63 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 60 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
+The 63 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -83,7 +83,7 @@ Text is uppercased automatically.
 | `PENDULUM_SWING` | Three pendulums swinging out of phase. | none |
 | `GRID_RIPPLE` | 7x7 column grid with a radial ripple. | none |
 
-## LUKSO & Universal Profile rigs (60)
+## LUKSO & Universal Profile rigs (63)
 
 | Action ID | What you see | Rig-specific `params` |
 | :--- | :--- | :--- |
@@ -147,6 +147,9 @@ Text is uppercased automatically.
 | `CALL_CHECKLIST` | A Key Manager panel with four rows, each with its own symbol (key, list, coin, data bars) and a tick that lights in turn: permissions, allowed calls, value, calldata. | label, labels. label: "PERMISSIONS, ALLOWED CALLS"; labels: "VALUE, CALLDATA" |
 | `MAGIC_VALUE_GO` | A profile holds a call as an outline above it. A lit token travels from the Key Manager block to the profile; only when it arrives does the held call turn solid and a ring light around the profile. | label, labels. label: "LSP20 MAGIC VALUE"; labels: "RETURNED TO RUN THE CALL" |
 | `POST_CALL_CHECK` | A profile and a Key Manager with two tick slots above the Key Manager. The first tick lights early; the call runs inside the profile; a result packet goes back to the Key Manager, and only then does the second tick light. | label, labels. label: "AFTER THE CALL"; labels: "RESULT CHECKED" |
+| `ONE_STEP_LOSS` | A crown slides in one move from an owner block to an address block that nobody controls. When it lands the block's core goes dim and a crack crosses it, and the owner is left with nothing. | label, labels. label: "ONE STEP"; labels: "WRONG ADDRESS, CONTROL GONE" |
+| `PENDING_OWNER` | The owner's crown stays on the owner. A packet runs to the new address, which gets only a ghost crown outline and a ring marking it as pending. | label, labels. label: "STEP 1: TRANSFEROWNERSHIP"; labels: "PENDING OWNER, NOT OWNER" |
+| `ACCEPT_SWITCH` | A crown sits on the old owner, with a ghost outline on the pending owner. A packet goes from the pending owner to a lever between them; the lever flips, and only then does the crown slide across to the new owner. | label, labels. label: "STEP 2: ACCEPTOWNERSHIP"; labels: "CONTROL CHANGES HERE" |
 
 ## Music rigs (19)
 

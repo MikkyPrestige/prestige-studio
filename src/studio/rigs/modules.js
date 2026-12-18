@@ -82,6 +82,9 @@ import * as forwardToOwner from "./lukso/forward-to-owner.js";
 import * as callChecklist from "./lukso/call-checklist.js";
 import * as magicValueGo from "./lukso/magic-value-go.js";
 import * as postCallCheck from "./lukso/post-call-check.js";
+import * as oneStepLoss from "./lukso/one-step-loss.js";
+import * as pendingOwner from "./lukso/pending-owner.js";
+import * as acceptSwitch from "./lukso/accept-switch.js";
 import * as vinyl from "./music/vinyl.js";
 import * as eqLedBars from "./music/eq-led-bars.js";
 import * as radialEqHalo from "./music/radial-eq-halo.js";
@@ -180,6 +183,9 @@ export const RIG_MODULES = [
   callChecklist,
   magicValueGo,
   postCallCheck,
+  oneStepLoss,
+  pendingOwner,
+  acceptSwitch,
   vinyl,
   eqLedBars,
   radialEqHalo,
