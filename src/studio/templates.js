@@ -166,6 +166,25 @@ export const TEMPLATES = [
     },
   },
   {
+    id: "profile-one-transaction",
+    name: "A profile in one transaction",
+    description: "~30 s read-aloud: LSP23 and LSP16, deploying a Universal Profile and its Key Manager in one call. The circular address problem, one factory call that links both, addresses known before deploying, the module that hands over ownership, the setup data, and the same address on another chain. Six different rigs.",
+    group: "LUKSO",
+    sheet: {
+      title: "A PROFILE IN ONE TRANSACTION",
+      accent: BRAND_PALETTE.pink,
+      duration: 30,
+      cues: [
+        cue(0, 5, "MUTUAL_ADDRESS", "A PROFILE AND ITS KEY MANAGER EACH NEED THE OTHER'S ADDRESS TO BE DEPLOYED.", { label: "NEEDS THE OTHER'S ADDRESS", labels: ["PROFILE + KEY MANAGER"] }),
+        cue(5, 10, "LINKED_DEPLOY", "LSP23 DEPLOYS BOTH IN ONE CALL AND LINKS THEM.", { label: "LSP23 FACTORY", labels: ["ONE CALL, TWO CONTRACTS"] }),
+        cue(10, 15, "ADDRESS_PREVIEW", "THE ADDRESSES CAN BE WORKED OUT BEFORE ANYTHING IS DEPLOYED.", { label: "ADDRESSES KNOWN FIRST", labels: ["THEN DEPLOYED"] }),
+        cue(15, 20, "OWNERSHIP_HANDOFF", "A SETUP MODULE OWNS THE PROFILE FIRST, THEN HANDS IT TO THE KEY MANAGER.", { label: "POST-DEPLOYMENT MODULE", labels: ["OWNERSHIP PASSES TO KEY MANAGER"] }),
+        cue(20, 25, "SETUP_BUNDLE", "THE SETUP DATA CARRIES THE PROFILE INFO, THE RECEIVER AND THE CONTROLLER'S PERMISSIONS.", { label: "SETUP DATA", labels: ["PROFILE, RECEIVER, CONTROLLER"] }),
+        cue(25, 30, "CHAINS_MATCH", "SAME FACTORY AND SAME DEPLOYMENT ON ANOTHER CHAIN GIVE THE SAME ADDRESS.", { label: "SAME INPUTS, SAME ADDRESS", labels: ["LSP16 + LSP23 SALT"] }),
+      ],
+    },
+  },
+  {
     id: "track-teaser",
     name: "Track teaser",
     description: "~20 s teaser for a new song: record, sub-bass, chord, meter. Replace TRACK TITLE and load the song as the voiceover so the rigs move with it.",

@@ -37,8 +37,8 @@ const FAKE_AUDIO = {
 };
 
 describe("rig determinism", () => {
-  it("registers all 90 rigs", () => {
-    expect(IDS).toHaveLength(90);
+  it("registers all 93 rigs", () => {
+    expect(IDS).toHaveLength(93);
   });
 
   // The core guarantee: a frame depends only on (cue, time), never on what was

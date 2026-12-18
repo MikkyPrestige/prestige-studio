@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **90 action rigs** (20 motion, 51 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
+All **93 action rigs** (20 motion, 54 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 51 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
+The 54 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -83,7 +83,7 @@ Text is uppercased automatically.
 | `PENDULUM_SWING` | Three pendulums swinging out of phase. | none |
 | `GRID_RIPPLE` | 7x7 column grid with a radial ripple. | none |
 
-## LUKSO & Universal Profile rigs (51)
+## LUKSO & Universal Profile rigs (54)
 
 | Action ID | What you see | Rig-specific `params` |
 | :--- | :--- | :--- |
@@ -138,6 +138,9 @@ Text is uppercased automatically.
 | `MUTUAL_ADDRESS` | A profile and a Key Manager side by side, each with an empty address slot above it and an arrow to the other. A packet starts out from each along its arrow, stops half-way and turns back, again and again; the slots never fill. | label, labels. label: "NEEDS THE OTHER'S ADDRESS"; labels: "PROFILE + KEY MANAGER" |
 | `LINKED_DEPLOY` | One call packet drops into a factory block; the profile and the Key Manager come out of it together, side by side, and a link between them closes with a lit seal. | label, labels. label: "LSP23 FACTORY"; labels: "ONE CALL, TWO CONTRACTS" |
 | `ADDRESS_PREVIEW` | Two ghost outlines (a profile and a Key Manager) appear first, then an address tag over each; only then do the solid contracts fill the outlines. The tags never change. | label, labels. label: "ADDRESSES KNOWN FIRST"; labels: "THEN DEPLOYED" |
+| `OWNERSHIP_HANDOFF` | A module block owns the new profile first, over a lit link, while setup marks appear on the profile; then that link goes out and a new one joins the profile to the Key Manager, which gets a seal. | label, labels. label: "POST-DEPLOYMENT MODULE"; labels: "OWNERSHIP PASSES TO KEY MANAGER" |
+| `SETUP_BUNDLE` | Three items wait above a profile block: a profile card, a receiver plug and a key with permission switches. They go into the profile one after another, each lighting one mark on it. | label, labels. label: "SETUP DATA"; labels: "PROFILE, RECEIVER, CONTROLLER" |
+| `CHAINS_MATCH` | Two chain panels, each with a factory block. The same call drops into both, the same address tag lands in both, and then an equals sign lights between them. | label, labels. label: "SAME INPUTS, SAME ADDRESS"; labels: "LSP16 + LSP23 SALT" |
 
 ## Music rigs (19)
 

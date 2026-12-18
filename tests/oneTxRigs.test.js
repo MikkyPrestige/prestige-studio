@@ -6,7 +6,7 @@ import { TINT_CEILING } from "../src/studio/stage-constants.js";
 // The "profile in one transaction" rigs (LSP23 + LSP16): each must draw what its line says.
 const ACCENTS = { gold: "#D4AF37", cyan: "#3DD6F5", white: "#FFFFFF", pink: "#FF2975" };
 const lum = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
-const ONE_TX_RIGS = ["MUTUAL_ADDRESS", "LINKED_DEPLOY", "ADDRESS_PREVIEW"];
+const ONE_TX_RIGS = ["MUTUAL_ADDRESS", "LINKED_DEPLOY", "ADDRESS_PREVIEW", "OWNERSHIP_HANDOFF", "SETUP_BUNDLE", "CHAINS_MATCH"];
 const camera = new THREE.PerspectiveCamera(42, 9 / 16, 0.1, 100);
 
 function mount(id, u, accent = "#FF2975", t = u * 5) {
@@ -98,6 +98,98 @@ describe("ADDRESS_PREVIEW", () => {
     const rig = mount("ADDRESS_PREVIEW", 0.9).rig;
     const sig = (t) => t.children.slice(1).map((c) => c.geometry.parameters.width.toFixed(2)).join(",");
     expect(sig(rig.apvTags[0])).not.toBe(sig(rig.apvTags[1]));
+  });
+});
+
+describe("OWNERSHIP_HANDOFF", () => {
+  it("the module owns the profile first: link A is in while link B does not exist yet", () => {
+    const mid = mount("OWNERSHIP_HANDOFF", 0.5).rig;
+    expect(mid.ohLinkA.scale.x).toBeGreaterThan(0.9);
+    expect(mid.ohLinkB.scale.x).toBeLessThan(0.01);
+    expect(mid.ohSeal.scale.x).toBeLessThan(0.01);
+  });
+  it("the setup marks appear while the module still owns the profile", () => {
+    for (const u of [0.38, 0.46, 0.54]) {
+      const rig = mount("OWNERSHIP_HANDOFF", u).rig;
+      expect(rig.ohLinkA.scale.x, `u ${u}`).toBeGreaterThan(0.9);
+      expect(rig.ohLinkB.scale.x, `u ${u}`).toBeLessThan(0.01);
+    }
+    const marks = (u) => mount("OWNERSHIP_HANDOFF", u).rig.ohMarks.map((m) => m.scale.x > 0.5);
+    expect(marks(0.3)).toEqual([false, false, false]);
+    expect(marks(0.4)).toEqual([true, false, false]);
+    expect(marks(0.9)).toEqual([true, true, true]);
+  });
+  it("the module lets go before the Key Manager takes over, and the seal comes last", () => {
+    const gap = mount("OWNERSHIP_HANDOFF", 0.7).rig;
+    expect(gap.ohLinkA.scale.x).toBeLessThan(0.1);
+    expect(gap.ohLinkB.scale.x).toBeLessThan(0.1);
+    const done = mount("OWNERSHIP_HANDOFF", 0.97).rig;
+    expect(done.ohLinkA.scale.x).toBeLessThan(0.01);
+    expect(done.ohLinkB.scale.x).toBeGreaterThan(0.9);
+    expect(done.ohSeal.scale.x).toBeGreaterThan(0.9);
+    expect(mount("OWNERSHIP_HANDOFF", 0.78).rig.ohSeal.scale.x).toBeLessThan(0.01);
+  });
+  it("the module is on the left, the Key Manager on the right, and they look different", () => {
+    const rig = mount("OWNERSHIP_HANDOFF", 0.9).rig;
+    expect(rig.ohModule.position.x).toBeLessThan(0);
+    expect(rig.ohManager.position.x).toBeGreaterThan(0);
+    expect(rig.ohModule.children[1].geometry.type).not.toBe(rig.ohManager.children[1].geometry.type);
+  });
+});
+
+describe("SETUP_BUNDLE", () => {
+  it("three different items wait above the profile before any goes in", () => {
+    const rig = mount("SETUP_BUNDLE", 0.3).rig;
+    expect(rig.sbItems).toHaveLength(3);
+    expect(rig.sbItems.every((i) => i.scale.x > 0.5)).toBe(true);
+    const sig = rig.sbItems.map((i) => i.children.length);
+    expect(new Set(sig).size).toBe(3);
+    expect(rig.sbMarks.every((m) => m.scale.x < 0.01)).toBe(true);
+  });
+  it("they go in one after another, each lighting its own mark, in order", () => {
+    const marks = (u) => mount("SETUP_BUNDLE", u).rig.sbMarks.map((m) => m.scale.x > 0.5);
+    expect(marks(0.3)).toEqual([false, false, false]);
+    expect(marks(0.45)).toEqual([true, false, false]);
+    expect(marks(0.65)).toEqual([true, true, false]);
+    expect(marks(0.95)).toEqual([true, true, true]);
+  });
+  it("an item is on its way to the profile before its mark lights, and gone after", () => {
+    const before = mount("SETUP_BUNDLE", 0.3).rig;
+    expect(before.sbItems[0].position.y).toBeGreaterThan(1.8);
+    const mid = mount("SETUP_BUNDLE", 0.31).rig;
+    expect(mid.sbItems[0].position.y).toBeLessThanOrEqual(before.sbItems[0].position.y);
+    expect(mount("SETUP_BUNDLE", 0.5).rig.sbItems[0].scale.x).toBeLessThan(0.01);
+    expect(mount("SETUP_BUNDLE", 0.5).rig.sbItems[1].scale.x).toBeGreaterThan(0.5);
+  });
+});
+
+describe("CHAINS_MATCH", () => {
+  it("two panels side by side, marked differently, with a factory each", () => {
+    const rig = mount("CHAINS_MATCH", 0.3).rig;
+    expect(rig.cmPanels[0].position.x).toBeLessThan(0);
+    expect(rig.cmPanels[1].position.x).toBeGreaterThan(0);
+    expect(rig.cmPanels[0].children[1].geometry.type).not.toBe(rig.cmPanels[1].children[1].geometry.type);
+    expect(rig.cmFactories.every((f) => f.scale.x > 0.5)).toBe(true);
+  });
+  it("the same call drops into both factories at the same moment, mirrored", () => {
+    for (const u of [0.38, 0.42, 0.47]) {
+      const rig = mount("CHAINS_MATCH", u).rig;
+      expect(rig.cmPackets.every((p) => p.visible), `u ${u}`).toBe(true);
+      expect(rig.cmPackets[0].position.y).toBeCloseTo(rig.cmPackets[1].position.y, 6);
+      expect(rig.cmPackets[0].position.x).toBeCloseTo(-rig.cmPackets[1].position.x, 6);
+    }
+    expect(mount("CHAINS_MATCH", 0.3).rig.cmPackets.every((p) => !p.visible)).toBe(true);
+    expect(mount("CHAINS_MATCH", 0.6).rig.cmPackets.every((p) => !p.visible)).toBe(true);
+  });
+  it("the same address tag lands in both panels, then the equals sign lights", () => {
+    const late = mount("CHAINS_MATCH", 0.72).rig;
+    const sig = (t) => t.children.slice(1).map((c) => c.geometry.parameters.width.toFixed(2)).join(",");
+    expect(sig(late.cmTags[0])).toBe(sig(late.cmTags[1]));
+    expect(late.cmTags[0].scale.x).toBeCloseTo(late.cmTags[1].scale.x, 6);
+    expect(late.cmTags[0].scale.x).toBeGreaterThan(0.9);
+    expect(late.cmEquals.scale.x).toBeLessThan(0.01);
+    expect(mount("CHAINS_MATCH", 0.5).rig.cmTags.every((t) => t.scale.x < 0.01)).toBe(true);
+    expect(mount("CHAINS_MATCH", 0.97).rig.cmEquals.scale.x).toBeGreaterThan(0.9);
   });
 });
 

@@ -73,6 +73,9 @@ import * as extensionTrust from "./lukso/extension-trust.js";
 import * as mutualAddress from "./lukso/mutual-address.js";
 import * as linkedDeploy from "./lukso/linked-deploy.js";
 import * as addressPreview from "./lukso/address-preview.js";
+import * as ownershipHandoff from "./lukso/ownership-handoff.js";
+import * as setupBundle from "./lukso/setup-bundle.js";
+import * as chainsMatch from "./lukso/chains-match.js";
 import * as vinyl from "./music/vinyl.js";
 import * as eqLedBars from "./music/eq-led-bars.js";
 import * as radialEqHalo from "./music/radial-eq-halo.js";
@@ -162,6 +165,9 @@ export const RIG_MODULES = [
   mutualAddress,
   linkedDeploy,
   addressPreview,
+  ownershipHandoff,
+  setupBundle,
+  chainsMatch,
   vinyl,
   eqLedBars,
   radialEqHalo,
