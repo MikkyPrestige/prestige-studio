@@ -6,7 +6,7 @@ import { TINT_CEILING } from "../src/studio/stage-constants.js";
 // The "received and issued assets" rigs (LSP5 and LSP12): each must draw what its line says.
 const ACCENTS = { gold: "#D4AF37", cyan: "#3DD6F5", white: "#FFFFFF", pink: "#FF2975" };
 const lum = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
-const ASSET_RIGS = ["OWNED_LIST", "ASSET_MAP", "AUTO_REGISTER"];
+const ASSET_RIGS = ["OWNED_LIST", "ASSET_MAP", "AUTO_REGISTER", "ENTRY_REMOVED", "ISSUED_LIST", "CROSS_LINK"];
 const camera = new THREE.PerspectiveCamera(42, 9 / 16, 0.1, 100);
 
 function mount(id, u, accent = "#FF2975", t = u * 5) {
@@ -158,6 +158,143 @@ describe("AUTO_REGISTER", () => {
     const rest = mount("AUTO_REGISTER", 0.9).rig;
     expect(mount("AUTO_REGISTER", 0.38).rig.atrSocket.scale.x).toBeGreaterThan(rest.atrSocket.scale.x * 1.3);
     expect(mount("AUTO_REGISTER", 0.54).rig.atrDelegate.scale.x).toBeGreaterThan(rest.atrDelegate.scale.x * 1.2);
+  });
+});
+
+describe("ENTRY_REMOVED", () => {
+  const TARGET = 1;
+  const segsShown = (rig, i) => rig.ermChips[i].userData.segs.map((s) => s.visible);
+  it("the middle chip drains one segment at a time, rightmost first", () => {
+    expect(segsShown(mount("ENTRY_REMOVED", 0.3).rig, TARGET)).toEqual([true, true, true]);
+    expect(segsShown(mount("ENTRY_REMOVED", 0.36).rig, TARGET)).toEqual([true, true, false]);
+    expect(segsShown(mount("ENTRY_REMOVED", 0.5).rig, TARGET)).toEqual([true, false, false]);
+    expect(segsShown(mount("ENTRY_REMOVED", 0.6).rig, TARGET)).toEqual([false, false, false]);
+  });
+  it("the other chips keep their whole balance all the way through", () => {
+    const at = sweep("ENTRY_REMOVED");
+    for (const u of us(40)) {
+      const rig = at(u);
+      if (u < 0.3) continue;
+      for (const i of [0, 2]) expect(segsShown(rig, i), `chip ${i} @${u}`).toEqual([true, true, true]);
+    }
+  });
+  it("a ring zero shows only once the balance is gone", () => {
+    expect(mount("ENTRY_REMOVED", 0.5).rig.ermZero.visible).toBe(false);
+    expect(mount("ENTRY_REMOVED", 0.62).rig.ermZero.visible).toBe(true);
+  });
+  it("the chip is removed after the zero, and the other two stay where they are", () => {
+    const before = mount("ENTRY_REMOVED", 0.62).rig;
+    const after = mount("ENTRY_REMOVED", 1).rig;
+    expect(before.ermChips[TARGET].visible).toBe(true);
+    expect(after.ermChips[TARGET].visible).toBe(false);
+    for (const i of [0, 2]) {
+      expect(after.ermChips[i].visible).toBe(true);
+      expect(after.ermChips[i].position.y).toBeCloseTo(before.ermChips[i].position.y, 6);
+    }
+  });
+  it("the packets leave the profile one at a time, going up", () => {
+    const at = sweep("ENTRY_REMOVED");
+    const seen = [];
+    for (const u of us(200)) {
+      const rig = at(u);
+      const shown = rig.ermPackets.filter((p) => p.visible);
+      expect(shown.length, `@${u}`).toBeLessThanOrEqual(1);
+      if (shown.length) {
+        expect(shown[0].position.x).toBeCloseTo(-0.95, 6);
+        seen.push(rig.ermPackets.indexOf(shown[0]));
+      }
+    }
+    expect([...new Set(seen)]).toEqual([0, 1, 2]);
+    expect(seen).toEqual([...seen].sort((a, b) => a - b));
+  });
+});
+
+describe("ISSUED_LIST", () => {
+  const firstShown = (id, pick) => {
+    const at = sweep(id);
+    for (const u of us(400)) if (pick(at(u))) return u;
+    return Infinity;
+  };
+  it("for each asset the order is branch, then block, then list entry", () => {
+    for (const i of [0, 1, 2]) {
+      const b = firstShown("ISSUED_LIST", (r) => r.islBranches[i].visible);
+      const k = firstShown("ISSUED_LIST", (r) => r.islBlocks[i].visible);
+      const c = firstShown("ISSUED_LIST", (r) => r.islChips[i].visible);
+      expect(b, `branch ${i}`).toBeLessThan(k);
+      expect(k, `block ${i}`).toBeLessThan(c);
+    }
+  });
+  it("the assets arrive one after another: the next branch starts after the last entry", () => {
+    for (const i of [0, 1]) {
+      const c = firstShown("ISSUED_LIST", (r) => r.islChips[i].visible);
+      const nb = firstShown("ISSUED_LIST", (r) => r.islBranches[i + 1].visible);
+      expect(c).toBeLessThan(nb);
+    }
+  });
+  it("the three blocks are three different shapes, and each entry carries its block's shape", () => {
+    const rig = mount("ISSUED_LIST", 1).rig;
+    const blocks = rig.islBlocks.map((h) => h.children[1].geometry.type);
+    expect(blocks).toEqual(["OctahedronGeometry", "CylinderGeometry", "DodecahedronGeometry"]);
+    expect(rig.islChips.map((c) => c.children[1].geometry.type)).toEqual(blocks);
+  });
+  it("the list has as many entries as there are blocks shown", () => {
+    const at = sweep("ISSUED_LIST");
+    for (const u of us(100)) {
+      const rig = at(u);
+      const blocks = rig.islBlocks.filter((b) => b.visible).length;
+      const chips = rig.islChips.filter((c) => c.visible).length;
+      expect(chips, `@${u}`).toBeLessThanOrEqual(blocks);
+      expect(blocks - chips, `@${u}`).toBeLessThanOrEqual(1);
+    }
+    const end = mount("ISSUED_LIST", 1).rig;
+    expect(end.islBlocks.filter((b) => b.visible)).toHaveLength(3);
+    expect(end.islChips.filter((c) => c.visible)).toHaveLength(3);
+  });
+});
+
+describe("CROSS_LINK", () => {
+  const MATCH = 1;
+  it("the match shows only after the second step: the packet reaches the list before the frame and the tick", () => {
+    const early = mount("CROSS_LINK", 0.6).rig;
+    expect(early.crlPacket2.visible).toBe(true);
+    expect(early.crlRing.visible).toBe(false);
+    expect(early.crlTick.visible).toBe(false);
+    const mid = mount("CROSS_LINK", 0.75).rig;
+    expect(mid.crlPacket2.visible).toBe(false);
+    expect(mid.crlRing.visible).toBe(true);
+    expect(mid.crlTick.visible).toBe(false);
+    expect(mount("CROSS_LINK", 0.9).rig.crlTick.visible).toBe(true);
+  });
+  it("the two packets run one after another, never together", () => {
+    const at = sweep("CROSS_LINK");
+    for (const u of us(200)) {
+      const rig = at(u);
+      expect(Number(rig.crlPacket1.visible) + Number(rig.crlPacket2.visible), `@${u}`).toBeLessThanOrEqual(1);
+    }
+  });
+  it("the creator pulses once the first packet has arrived", () => {
+    expect(mount("CROSS_LINK", 0.3).rig.crlCreator.scale.x).toBeCloseTo(1, 2);
+    expect(mount("CROSS_LINK", 0.48).rig.crlCreator.scale.x).toBeGreaterThan(1.2);
+  });
+  it("the lit chip has the same shape mark as the token, and the second token matches no chip", () => {
+    const rig = mount("CROSS_LINK", 1).rig;
+    const tokenA = rig.crlTokenA.children[1].geometry.type;
+    const tokenB = rig.crlTokenB.children[1].geometry.type;
+    const chips = rig.crlChips.map((c) => c.children[1].geometry.type);
+    expect(chips[MATCH]).toBe(tokenA);
+    expect(chips.filter((t) => t === tokenA)).toHaveLength(1);
+    expect(chips).not.toContain(tokenB);
+    expect(rig.crlRing.position.y).toBeCloseTo(rig.crlChips[MATCH].position.y, 6);
+  });
+  it("nothing ever reaches the second token: no packet, frame or tick near its row", () => {
+    const at = sweep("CROSS_LINK");
+    for (const u of us(200)) {
+      const rig = at(u);
+      const bY = rig.crlTokenB.position.y;
+      for (const o of [rig.crlPacket1, rig.crlPacket2, rig.crlRing, rig.crlTick]) {
+        if (o.visible) expect(Math.abs(o.position.y - bY), `@${u}`).toBeGreaterThan(0.3);
+      }
+    }
   });
 });
 

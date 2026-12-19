@@ -97,6 +97,9 @@ import * as acceptOrReject from "./lukso/accept-or-reject.js";
 import * as ownedList from "./lukso/owned-list.js";
 import * as assetMap from "./lukso/asset-map.js";
 import * as autoRegister from "./lukso/auto-register.js";
+import * as entryRemoved from "./lukso/entry-removed.js";
+import * as issuedList from "./lukso/issued-list.js";
+import * as crossLink from "./lukso/cross-link.js";
 import * as vinyl from "./music/vinyl.js";
 import * as eqLedBars from "./music/eq-led-bars.js";
 import * as radialEqHalo from "./music/radial-eq-halo.js";
@@ -210,6 +213,9 @@ export const RIG_MODULES = [
   ownedList,
   assetMap,
   autoRegister,
+  entryRemoved,
+  issuedList,
+  crossLink,
   vinyl,
   eqLedBars,
   radialEqHalo,

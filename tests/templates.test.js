@@ -132,6 +132,16 @@ describe("Universal Receiver", () => {
   });
 });
 
+describe("Received and issued assets", () => {
+  it("uses a different rig for each of its six cues, all of them LUKSO rigs", () => {
+    const t = TEMPLATES.find((x) => x.id === "assets-lists");
+    const rigs = t.sheet.cues.map((c) => c.action);
+    expect(rigs).toHaveLength(6);
+    expect(new Set(rigs).size).toBe(6);
+    for (const r of rigs) expect(ACTION_REGISTRY[r].category, r).toBe("lukso");
+  });
+});
+
 describe("Calling a profile directly", () => {
   it("uses a different rig for each of its six cues, all of them LUKSO rigs", () => {
     const t = TEMPLATES.find((x) => x.id === "calling-profile-directly");
@@ -174,9 +184,9 @@ describe("The Grid", () => {
 
 describe("music templates", () => {
   const music = TEMPLATES.filter((x) => x.group === "Music");
-  it("there are three, and the set is eighteen in all", () => {
+  it("there are three, and the set is nineteen in all", () => {
     expect(music.map((t) => t.id)).toEqual(["track-teaser", "lyric-video", "release-announcement"]);
-    expect(TEMPLATES).toHaveLength(18);
+    expect(TEMPLATES).toHaveLength(19);
   });
   it("are gold (pink is kept for LUKSO) and use only music rigs", () => {
     for (const t of music) {

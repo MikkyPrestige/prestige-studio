@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **114 action rigs** (20 motion, 75 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
+All **117 action rigs** (20 motion, 78 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 75 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
+The 78 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -83,7 +83,7 @@ Text is uppercased automatically.
 | `PENDULUM_SWING` | Three pendulums swinging out of phase. | none |
 | `GRID_RIPPLE` | 7x7 column grid with a radial ripple. | none |
 
-## LUKSO & Universal Profile rigs (75)
+## LUKSO & Universal Profile rigs (78)
 
 | Action ID | What you see | Rig-specific `params` |
 | :--- | :--- | :--- |
@@ -162,6 +162,9 @@ Text is uppercased automatically.
 | `OWNED_LIST` | A profile block linked to a list frame. Address chips fill the list one after another, each with a ring mark for a token or a diamond mark for an NFT. | label, labels. label: "RECEIVED ASSETS"; labels: "LSP5 LIST" |
 | `ASSET_MAP` | A list of three address chips linked to three map entries, each with a type tag and an index mark. A candidate chip for an address already listed rises toward the list; its map entry pulses and the candidate stops short and goes dim, so the list stays at three. | label, labels. label: "MAP KEY PER ASSET"; labels: "TYPE TAG, NO DUPLICATES" |
 | `AUTO_REGISTER` | A token rises into a profile block; its socket pulses and a call is passed to a delegate module, which pulses. A write packet runs from the module to a list frame with two chips, and a third chip appears in the empty slot. The owner makes no call. | label, labels. label: "LSP1 DELEGATE"; labels: "ADDS THE ENTRY" |
+| `ENTRY_REMOVED` | A profile block linked to a list of three chips, each with three balance segments. Three packets rise out of the profile one after another, each draining one segment of the middle chip. A ring zero shows, then that chip shrinks away while the other two stay put. | label, labels. label: "BALANCE ZERO"; labels: "ENTRY REMOVED" |
+| `ISSUED_LIST` | A creator profile with a trunk and elbow branches to three issued token blocks of three different shapes. For each asset a branch grows, the block appears, then an entry with the same shape mark joins the creator's list on the right. | label, labels. label: "ISSUED ASSETS"; labels: "LSP12 LIST" |
+| `CROSS_LINK` | A token (octahedron) sends a packet to its creator profile, which pulses; a second packet runs on to the creator's list of three chips. The chip with the same shape mark lights with a frame and a tick. A second, dim token of a different shape sits unlinked and never lights. | label, labels. label: "TOKEN > CREATOR > LIST"; labels: "CHECK THE CROSS-LINK" |
 
 ## Music rigs (19)
 

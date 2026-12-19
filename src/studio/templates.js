@@ -242,6 +242,25 @@ export const TEMPLATES = [
     },
   },
   {
+    id: "assets-lists",
+    name: "Received and issued assets",
+    description: "~30 s read-aloud: LSP5 and LSP12. The list of assets a profile owns, the map key per asset with its type tag, the LSP1 delegate adding an entry when a token arrives, the entry removed when the balance hits zero, the creator's list of issued assets, and checking a token across both. Six different rigs.",
+    group: "LUKSO",
+    sheet: {
+      title: "RECEIVED AND ISSUED ASSETS",
+      accent: BRAND_PALETTE.pink,
+      duration: 30,
+      cues: [
+        cue(0, 5, "OWNED_LIST", "LSP5: A PROFILE LISTS EVERY TOKEN AND NFT IT OWNS, IN ITS OWN STORAGE.", { label: "RECEIVED ASSETS", labels: ["LSP5 LIST"] }),
+        cue(5, 10, "ASSET_MAP", "A MAP KEY PER ASSET STORES ITS INTERFACE ID AND HELPS PREVENT DUPLICATES.", { label: "MAP KEY PER ASSET", labels: ["TYPE TAG, NO DUPLICATES"] }),
+        cue(10, 15, "AUTO_REGISTER", "WHEN A TOKEN ARRIVES, THE LSP1 DELEGATE ADDS IT TO THE LIST AUTOMATICALLY.", { label: "LSP1 DELEGATE", labels: ["ADDS THE ENTRY"] }),
+        cue(15, 20, "ENTRY_REMOVED", "SEND THE WHOLE BALANCE AND THE ENTRY IS REMOVED FROM THE LIST.", { label: "BALANCE ZERO", labels: ["ENTRY REMOVED"] }),
+        cue(20, 25, "ISSUED_LIST", "LSP12 IS THE OTHER SIDE: A CREATOR PROFILE LISTS THE ASSETS IT ISSUED.", { label: "ISSUED ASSETS", labels: ["LSP12 LIST"] }),
+        cue(25, 30, "CROSS_LINK", "CHECK A TOKEN: FIND ITS CREATOR, THEN LOOK FOR IT IN THAT CREATOR'S LIST.", { label: "TOKEN > CREATOR > LIST", labels: ["CHECK THE CROSS-LINK"] }),
+      ],
+    },
+  },
+  {
     id: "track-teaser",
     name: "Track teaser",
     description: "~20 s teaser for a new song: record, sub-bass, chord, meter. Replace TRACK TITLE and load the song as the voiceover so the rigs move with it.",

@@ -99,6 +99,9 @@ export const BADGE_DEFAULTS = {
   OWNED_LIST: { label: "RECEIVED ASSETS", labels: ["LSP5 LIST"] },
   ASSET_MAP: { label: "MAP KEY PER ASSET", labels: ["TYPE TAG, NO DUPLICATES"] },
   AUTO_REGISTER: { label: "LSP1 DELEGATE", labels: ["ADDS THE ENTRY"] },
+  ENTRY_REMOVED: { label: "BALANCE ZERO", labels: ["ENTRY REMOVED"] },
+  ISSUED_LIST: { label: "ISSUED ASSETS", labels: ["LSP12 LIST"] },
+  CROSS_LINK: { label: "TOKEN > CREATOR > LIST", labels: ["CHECK THE CROSS-LINK"] },
   ONCHAIN_REGISTRY: { label: "LSP3: PROFILE DATA", labels: ["LSP4: TOKEN METADATA", "LSP12: ISSUED ASSETS", "ERC725Y: STORAGE"] },
 };
 
