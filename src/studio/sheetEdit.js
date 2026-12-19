@@ -106,9 +106,11 @@ export function applySheetField(text, field, value) {
     } else {
       if (parsed.background === undefined) parsed = insertKey(parsed, "cues", "background", value); // sits with the other settings, before the cues
       else parsed.background = value;
-      message = value === "lift"
-        ? "Background: lift, a soft spotlight in the accent colour."
-        : "Background: bright, a stronger spotlight in the accent colour.";
+      message = {
+        lift: "Background: lift, a soft spotlight in the accent colour.",
+        bright: "Background: bright, a stronger spotlight in the accent colour.",
+        dusk: "Background: dusk, the LUKSO pink with a violet core and a coral glow. With another accent it shows as lift.",
+      }[value];
     }
   } else {
     return { error: "That field cannot be changed here." };

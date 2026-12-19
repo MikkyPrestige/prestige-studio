@@ -12,7 +12,7 @@ import { BRAND_PALETTE } from "./schema.js";
 const cue = (start, end, action, caption, params = {}) => ({ start, end, action, caption, params });
 const clone = (v) => JSON.parse(JSON.stringify(v));
 
-export const TEMPLATES = [
+const BUILT_IN = [
   {
     id: "lukso-architecture",
     name: "LUKSO in 30 seconds",
@@ -358,6 +358,16 @@ export const TEMPLATES = [
     },
   },
 ];
+
+// Every LUKSO template gets the dusk background (the LUKSO pink look). It is set
+// here, once, so a new LUKSO template cannot forget it and the entries above stay
+// as they are. Music and General templates keep the original dark.
+// `background` goes in front of the cues, next to the other sheet settings.
+export const TEMPLATES = BUILT_IN.map((t) => {
+  if (t.group !== "LUKSO") return t;
+  const { cues, ...settings } = t.sheet;
+  return { ...t, sheet: { ...settings, background: "dusk", cues } };
+});
 
 export const getTemplate = (id) => TEMPLATES.find((t) => t.id === id) || null;
 

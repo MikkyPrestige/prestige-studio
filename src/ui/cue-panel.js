@@ -22,6 +22,7 @@ const BACKDROPS = [
   { id: "void", label: "Dark", hint: "The original near-black" },
   { id: "lift", label: "Lift", hint: "A soft spotlight in the accent colour" },
   { id: "bright", label: "Bright", hint: "A stronger spotlight, for feeds where dark videos get skipped" },
+  { id: "dusk", label: "Dusk", hint: "LUKSO pink with a violet core and a coral glow. Built for the pink accent; other accents show Lift" },
 ];
 const STYLES = [
   { id: "box", label: "Box", hint: "Small text in a dark box" },

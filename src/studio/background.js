@@ -11,8 +11,28 @@
 // white all give the same lift. A white accent gives a neutral grey, not a
 // glare that the ivory captions would disappear into.
 
-export const BACKGROUNDS = ["void", "lift", "bright"];
+export const BACKGROUNDS = ["void", "lift", "bright", "dusk"];
 export const DEFAULT_BACKGROUND = "void";
+
+// "dusk" is the LUKSO look: a bright magenta-pink wall with a violet core behind
+// the rig and a warm coral glow along the bottom. Unlike lift and bright it is
+// a fixed palette, not the accent scaled down, so it is built for the LUKSO
+// pink. With any other accent it falls back to "lift" (see effectiveMode), and
+// the validator says so.
+//
+// Colours are sRGB hex, mixed in linear light. `stops` run top to bottom at a
+// fraction of the frame height; each spot pulls the colour towards `hex` by
+// `k` (0..1) at its centre, fading out smoothly at `r` (frame fractions).
+// `vig` darkens the corners a little so the middle stays the brightest part.
+export const DUSK_ACCENT = "#FF2975";
+export const DUSK = {
+  stops: [[0, "#B3185F"], [0.5, "#8C1C6E"], [1, "#C71F66"]],
+  spots: [
+    { x: 0.5, y: 0.44, r: 0.62, k: 0.9, hex: "#3B1FA8" }, // violet core behind the rig
+    { x: 0.5, y: 1.04, r: 0.72, k: 0.4, hex: "#FF8A6A" }, // coral glow along the bottom
+  ],
+  vig: 0.15,
+};
 
 // Relative luminance (linear light, 0..1) at the middle of the spotlight and
 // at the frame edge. Tuned on rendered frames: the stage's tone mapping lifts
@@ -43,6 +63,17 @@ export function parseHex(hex) {
 /** The mode a sheet asks for; anything unknown is the default. */
 export function resolveBackground(mode) {
   return BACKGROUNDS.includes(mode) ? mode : DEFAULT_BACKGROUND;
+}
+
+/** True for the LUKSO pink that "dusk" is designed around (any letter case). */
+export function isDuskAccent(accent) {
+  return String(accent || "").toUpperCase() === DUSK_ACCENT;
+}
+
+/** The mode that is really drawn: "dusk" with a non-pink accent is "lift". */
+export function effectiveMode(mode, accent) {
+  const m = resolveBackground(mode);
+  return m === "dusk" && !isDuskAccent(accent) ? "lift" : m;
 }
 
 /** Relative luminance of an sRGB colour given as 0..1 channels. */
@@ -76,6 +107,28 @@ export function spot(u, v) {
   return s;
 }
 
+const DUSK_STOPS = DUSK.stops.map(([at, hex]) => [at, parseHex(hex).map(toLinear)]);
+const DUSK_SPOTS = DUSK.spots.map((sp) => ({ ...sp, rgb: parseHex(sp.hex).map(toLinear) }));
+
+/** The dusk colour at one point (v from the top), as sRGB channels 0..1. */
+export function duskAt(u, v) {
+  let i = 0;
+  while (i < DUSK_STOPS.length - 2 && v > DUSK_STOPS[i + 1][0]) i++;
+  const [a, ca] = DUSK_STOPS[i];
+  const [b, cb] = DUSK_STOPS[i + 1];
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  let c = ca.map((q, k) => q + (cb[k] - q) * t);
+  for (const sp of DUSK_SPOTS) {
+    const dx = (u - sp.x) * (9 / 16); // equal units, as in spot()
+    const d = Math.min(1, Math.hypot(dx, v - sp.y) / (sp.r * (9 / 16)));
+    const w = (1 - d * d * (3 - 2 * d)) * sp.k;
+    c = c.map((q, k) => q + (sp.rgb[k] - q) * w);
+  }
+  const dx = (u - 0.5) * (9 / 16);
+  const vd = Math.min(1, Math.hypot(dx, v - 0.46) / 0.8);
+  return c.map((q) => Math.min(1, Math.max(0, toSrgb(q * (1 - DUSK.vig * vd * vd)))));
+}
+
 /**
  * The colour at one point of the frame, as sRGB channels 0..1, or null for the
  * plain void (the caller keeps its own flat colour for that).
@@ -85,8 +138,9 @@ export function spot(u, v) {
  * @param {number} v  0..1 from the top
  */
 export function backgroundAt(mode, accent, u, v) {
-  const m = resolveBackground(mode);
+  const m = effectiveMode(mode, accent);
   if (m === "void") return null;
+  if (m === "dusk") return duskAt(u, v);
   const { centre, edge } = LEVELS[m];
   const lum = edge + (centre - edge) * spot(u, v);
   return tintAt(accent, lum);
@@ -94,8 +148,9 @@ export function backgroundAt(mode, accent, u, v) {
 
 /** The edge colour, which the fog uses so far things fade into the background. */
 export function fogColour(mode, accent) {
-  const m = resolveBackground(mode);
+  const m = effectiveMode(mode, accent);
   if (m === "void") return null;
+  if (m === "dusk") return duskAt(0, 0.3); // the side edge, which is where far things fade out
   return tintAt(accent, LEVELS[m].edge);
 }
 

@@ -200,17 +200,21 @@ describe("cue panel", () => {
       e.styleBtns[0].fire("click");
       expect(calls.sheet).toEqual([["captionStyle", "lyric"], ["captionStyle", "box"]]);
     });
-    it("Dark, Lift and Bright send the background, and the pressed one follows the sheet", () => {
+    it("Dark, Lift, Bright and Dusk send the background, and the pressed one follows the sheet", () => {
       const { panel, state, e, calls } = setup();
-      expect(e.backdropBtns.map((b) => b.textContent)).toEqual(["Dark", "Lift", "Bright"]);
-      expect(e.backdropBtns.map((b) => b.attrs["aria-pressed"])).toEqual(["true", "false", "false"]);
+      expect(e.backdropBtns.map((b) => b.textContent)).toEqual(["Dark", "Lift", "Bright", "Dusk"]);
+      expect(e.backdropBtns.map((b) => b.attrs["aria-pressed"])).toEqual(["true", "false", "false", "false"]);
       e.backdropBtns[1].fire("click");
       e.backdropBtns[2].fire("click");
+      e.backdropBtns[3].fire("click");
       e.backdropBtns[0].fire("click");
-      expect(calls.sheet).toEqual([["background", "lift"], ["background", "bright"], ["background", "void"]]);
+      expect(calls.sheet).toEqual([["background", "lift"], ["background", "bright"], ["background", "dusk"], ["background", "void"]]);
       state.sheet = { ...state.sheet, background: "bright" };
       panel.refresh();
-      expect(e.backdropBtns.map((b) => b.attrs["aria-pressed"])).toEqual(["false", "false", "true"]);
+      expect(e.backdropBtns.map((b) => b.attrs["aria-pressed"])).toEqual(["false", "false", "true", "false"]);
+      state.sheet = { ...state.sheet, background: "dusk" };
+      panel.refresh();
+      expect(e.backdropBtns.map((b) => b.attrs["aria-pressed"])).toEqual(["false", "false", "false", "true"]);
     });
     it("rig and caption send the active cue's index", () => {
       const { panel, e, calls } = setup();
