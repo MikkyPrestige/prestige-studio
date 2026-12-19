@@ -579,6 +579,34 @@ h1 {
   gap: 6px;
 }
 
+.template-tabs,
+.template-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 8px;
+}
+
+.template-filters[hidden] {
+  display: none;
+}
+
+.template-search {
+  width: 100%;
+  background: var(--bg-input);
+  color: var(--ivory);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 14px;
+  margin: 2px 0 6px;
+}
+
+.show-more {
+  display: block;
+  margin: 12px auto 0;
+}
+
 .template-head-row {
   display: flex;
   align-items: center;

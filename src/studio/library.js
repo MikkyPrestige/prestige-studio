@@ -7,6 +7,7 @@
 // storage, corrupt entries. Functions return { ok, ... } and never throw.
 
 import { describeJsonError, formatProblem, validateCueSheet } from "./validate.js";
+import { TABS, resolveTab } from "./templateList.js";
 
 export const FORMAT = "prestige-studio";
 export const FORMAT_VERSION = 1;
@@ -20,6 +21,7 @@ export const MAX_RECOVERED = 5; // auto-kept copies of work that was replaced
 const SHEET_PREFIX = "prestige-studio/sheet/";
 const DRAFT_KEY = "prestige-studio/draft";
 const HIDDEN_KEY = "prestige-studio/hidden-templates";
+const TEMPLATES_TAB_KEY = "prestige-studio/templates-tab";
 
 const fail = (error) => ({ ok: false, error });
 const isPlainObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -513,6 +515,26 @@ export function createLibrary(storage, { now = Date.now, makeId = defaultMakeId 
         if (next.length === 0) storage.removeItem(HIDDEN_KEY);
         else storage.setItem(HIDDEN_KEY, JSON.stringify(next));
         return { ok: true, id, hidden: flag === true };
+      } catch {
+        return storageError();
+      }
+    },
+
+    /** The Templates dialog tab used last: "builtin" or "yours". Anything else, or no storage, is "builtin". */
+    templatesTab() {
+      try {
+        return resolveTab(storage.getItem(TEMPLATES_TAB_KEY));
+      } catch {
+        return resolveTab(null);
+      }
+    },
+
+    /** Remembers the tab. A tab that does not exist is refused. */
+    setTemplatesTab(tab) {
+      if (!TABS.includes(tab)) return fail("That tab does not exist.");
+      try {
+        storage.setItem(TEMPLATES_TAB_KEY, tab);
+        return { ok: true, tab };
       } catch {
         return storageError();
       }

@@ -7,6 +7,9 @@ import { isStarterText, loadedNote } from "../studio/loadNote.js";
 import { newTemplateText } from "../studio/newSheet.js";
 import { DEFAULT_CUE_SHEET } from "../studio/schema.js";
 import { cleanName, createLibrary, formatAgo, pickStorage, previewCues } from "../studio/library.js";
+import {
+  GROUP_CHIPS, PAGE_SIZE, TABS, emptyNote, filterTemplates, moreLabel, pageOf, resolveTab, showMore,
+} from "../studio/templateList.js";
 
 const DRAFT_DELAY_MS = 400;
 
@@ -222,16 +225,65 @@ export function createSheetUI({ editor, bar, apply, setStatus, storage }) {
   }
   const cueWord = (n) => `${n} cue${n === 1 ? "" : "s"}`;
 
-  const builtinGrid = h("div", { class: "template-grid" });
+  // ---- the Templates dialog: two tabs, group chips, search, "Show more" ----
+  // Built-in (the ones that ship, with Hide / Show) and Yours (saved from My sheets,
+  // with Add template). The tab used last is remembered; the chip, the search and
+  // the number of cards out start fresh each time it opens.
+  const view = { tab: "builtin", group: "All", query: "", shown: { builtin: PAGE_SIZE, yours: PAGE_SIZE } };
+  const tplNote = h("p", { class: "dialog-error", hidden: "" });
+  const tabBtns = TABS.map((id) => h("button", {
+    type: "button", class: "btn secondary small seg", role: "tab", "aria-selected": "false",
+    onclick: () => setTab(id),
+  }));
+  const tabRow = h("div", { class: "template-tabs", role: "tablist" }, ...tabBtns);
+  const searchBox = h("input", {
+    type: "search", class: "template-search", placeholder: "Search templates", "aria-label": "Search templates",
+    autocomplete: "off", maxlength: "60",
+  });
+  searchBox.addEventListener("input", () => { view.query = searchBox.value; resetShown(); renderTemplates(); });
+  const chipBtns = GROUP_CHIPS.map((g) => h("button", {
+    type: "button", class: "btn secondary small seg", text: g, "aria-pressed": "false",
+    onclick: () => { view.group = g; resetShown(); renderTemplates(); },
+  }));
+  const chipRow = h("div", { class: "template-filters" }, ...chipBtns);
+  const panel = h("div", { class: "template-panel", role: "tabpanel" });
   const hiddenBox = h("div", { class: "template-hidden" });
-  // Built-in templates can be hidden from this list (never edited or deleted); the
-  // choice is kept in this browser and each one can be shown again below the list.
-  function renderBuiltins() {
+  const tplDialog = makeDialog("Templates",
+    h("p", { class: "dialog-note", text: "Starting points. Pick one, then change it to suit." }),
+    tabRow, searchBox, chipRow, tplNote, panel, hiddenBox);
+
+  function resetShown() { view.shown = { builtin: PAGE_SIZE, yours: PAGE_SIZE }; }
+  function setTab(id) {
+    view.tab = resolveTab(id);
+    lib.setTemplatesTab(view.tab);
+    renderTemplates();
+  }
+  function setHidden(id, flag) {
+    const r = lib.setTemplateHidden(id, flag);
+    if (!r.ok) { tplNote.textContent = r.error; tplNote.hidden = false; return; }
+    tplNote.hidden = true;
+    renderTemplates();
+  }
+
+  // The cards that pass the chip and the search, a few at a time, then "Show more".
+  function cardsWithMore(all, shownKey, makeCard) {
+    const { count, remaining } = pageOf(all.length, view.shown[shownKey]);
+    const grid = h("div", { class: "template-grid" }, ...all.slice(0, count).map(makeCard));
+    const more = remaining > 0
+      ? btn(moreLabel(remaining), () => { view.shown[shownKey] = showMore(view.shown[shownKey], all.length); renderTemplates(); },
+        "secondary small show-more")
+      : null;
+    return [grid, more];
+  }
+
+  function builtinPanel() {
     const hidden = new Set(lib.hiddenTemplates());
-    builtinGrid.replaceChildren();
-    for (const t of TEMPLATES) {
-      if (hidden.has(t.id)) continue;
-      builtinGrid.append(templateCard({
+    const visible = TEMPLATES.filter((t) => !hidden.has(t.id));
+    const shown = filterTemplates(visible, { group: view.group, query: view.query });
+    const nodes = [];
+    if (shown.length === 0) nodes.push(h("p", { class: "empty", text: emptyNote(view) }));
+    else {
+      nodes.push(...cardsWithMore(shown, "builtin", (t) => templateCard({
         group: t.group,
         name: t.name,
         description: t.description,
@@ -246,31 +298,83 @@ export function createSheetUI({ editor, bar, apply, setStatus, storage }) {
           btn("Hide", () => setHidden(t.id, true), "secondary small",
             { title: "Take it off this list. You can show it again at the bottom." }),
         ],
-      }));
+      })));
     }
     const hiddenOnes = TEMPLATES.filter((t) => hidden.has(t.id));
-    if (hiddenOnes.length === 0) { hiddenBox.replaceChildren(); return; }
-    hiddenBox.replaceChildren(
+    const hiddenNodes = hiddenOnes.length === 0 ? [] : [
       h("h3", { class: "template-heading", text: `Hidden (${hiddenOnes.length})` }),
       ...hiddenOnes.map((t) => h("div", { class: "hidden-row" },
         h("span", { text: t.name }),
-        btn("Show", () => setHidden(t.id, false), "secondary small"))));
+        btn("Show", () => setHidden(t.id, false), "secondary small"))),
+    ];
+    return { nodes, hiddenNodes };
   }
-  function setHidden(id, flag) {
-    const r = lib.setTemplateHidden(id, flag);
-    if (!r.ok) { tplNote.textContent = r.error; tplNote.hidden = false; return; }
-    tplNote.hidden = true;
-    renderBuiltins();
+
+  function yoursPanel() {
+    const res = lib.templates();
+    const head = h("div", { class: "template-head-row" },
+      h("h3", { class: "template-heading", text: "Your templates" }),
+      btn("Add template", addTemplate, "primary small", { title: "Open a new sheet to write a template in" }));
+    if (!res.ok) return { nodes: [head, h("p", { class: "dialog-error", text: res.error })], hiddenNodes: [] };
+    if (res.templates.length === 0) {
+      return {
+        nodes: [head, h("p", { class: "empty", text: "Nothing here yet. Press Add template to write one, or tick “Also show in Templates” in Save as…, or press Add to Templates on a sheet in My sheets." })],
+        hiddenNodes: [],
+      };
+    }
+    const items = res.templates.map((t) => ({
+      t,
+      name: t.name,
+      description: t.title ? `Title: ${t.title}` : "Saved from My sheets.",
+    }));
+    const shown = filterTemplates(items, { query: view.query });
+    const nodes = [head];
+    if (shown.length === 0) nodes.push(h("p", { class: "empty", text: emptyNote({ query: view.query }) }));
+    else {
+      nodes.push(...cardsWithMore(shown, "yours", ({ t, description }) => {
+        const parts = [t.duration !== null ? `${t.duration}s` : null, t.cueCount !== null ? cueWord(t.cueCount) : null].filter(Boolean);
+        return templateCard({
+          group: "Yours",
+          name: t.name,
+          description,
+          cues: previewCues(t.text),
+          meta: parts.join(" · "),
+          warning: t.errors ? `needs fixes (${t.errors})` : null,
+          actions: [
+            btn("Use template", () => {
+              tplDialog.close();
+              // A new sheet that starts from the template: saving it does not change the template.
+              replaceEditor(t.text, { id: null, name: null, savedText: null },
+                (kept) => loadedNote(`Loaded your template "${t.name}".`, kept));
+            }, "primary small"),
+            btn("Remove", () => { lib.setTemplate(t.id, false); renderTemplates(); }, "secondary small",
+              { title: "Take it off this list. The sheet stays in My sheets." }),
+          ],
+        });
+      }));
+    }
+    return { nodes, hiddenNodes: [] };
   }
-  const tplNote = h("p", { class: "dialog-error", hidden: "" });
-  const yoursBox = h("div", { class: "template-section" });
-  const tplDialog = makeDialog("Templates",
-    h("p", { class: "dialog-note", text: "Starting points. Pick one, then change it to suit." }),
-    yoursBox,
-    h("h3", { class: "template-heading", text: "Built-in" }),
-    tplNote,
-    builtinGrid,
-    hiddenBox);
+
+  function renderTemplates() {
+    const out = view.tab === "yours" ? yoursPanel() : builtinPanel();
+    panel.replaceChildren(...out.nodes.filter(Boolean));
+    hiddenBox.replaceChildren(...out.hiddenNodes);
+    const yoursRes = lib.templates();
+    const hidden = new Set(lib.hiddenTemplates());
+    const counts = {
+      builtin: TEMPLATES.filter((t) => !hidden.has(t.id)).length,
+      yours: yoursRes.ok ? yoursRes.templates.length : 0,
+    };
+    tabBtns.forEach((b, i) => {
+      const id = TABS[i];
+      b.textContent = `${id === "builtin" ? "Built-in" : "Yours"} (${counts[id]})`;
+      b.setAttribute("aria-selected", String(id === view.tab));
+      b.setAttribute("aria-pressed", String(id === view.tab));
+    });
+    chipRow.hidden = view.tab !== "builtin";
+    chipBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(GROUP_CHIPS[i] === view.group)));
+  }
 
   // New sheet: a blank one, or pick a template to start from. Anything unsaved in
   // the editor is kept as for every other replacement (Recovered / Undo replace).
@@ -300,41 +404,16 @@ export function createSheetUI({ editor, bar, apply, setStatus, storage }) {
     editor.scrollIntoView?.({ block: "nearest" });
   }
 
-  function renderYourTemplates() {
-    const res = lib.templates();
-    const head = h("div", { class: "template-head-row" },
-      h("h3", { class: "template-heading", text: "Your templates" }),
-      btn("Add template", addTemplate, "primary small", { title: "Open a new sheet to write a template in" }));
-    if (!res.ok) { yoursBox.replaceChildren(head, h("p", { class: "dialog-error", text: res.error })); return; }
-    if (res.templates.length === 0) {
-      yoursBox.replaceChildren(head, h("p", { class: "empty", text: "Nothing here yet. Press Add template to write one, or tick “Also show in Templates” in Save as…, or press Add to Templates on a sheet in My sheets." }));
-      return;
-    }
-    const grid = h("div", { class: "template-grid" });
-    for (const t of res.templates) {
-      const parts = [t.duration !== null ? `${t.duration}s` : null, t.cueCount !== null ? cueWord(t.cueCount) : null].filter(Boolean);
-      grid.append(templateCard({
-        group: "Yours",
-        name: t.name,
-        description: t.title ? `Title: ${t.title}` : "Saved from My sheets.",
-        cues: previewCues(t.text),
-        meta: parts.join(" · "),
-        warning: t.errors ? `needs fixes (${t.errors})` : null,
-        actions: [
-          btn("Use template", () => {
-            tplDialog.close();
-            // A new sheet that starts from the template: saving it does not change the template.
-            replaceEditor(t.text, { id: null, name: null, savedText: null },
-              (kept) => loadedNote(`Loaded your template "${t.name}".`, kept));
-          }, "primary small"),
-          btn("Remove", () => { lib.setTemplate(t.id, false); renderYourTemplates(); }, "secondary small",
-            { title: "Take it off this list. The sheet stays in My sheets." }),
-        ],
-      }));
-    }
-    yoursBox.replaceChildren(head, grid);
+  function openTemplates() {
+    view.tab = lib.templatesTab();
+    view.group = "All";
+    view.query = "";
+    searchBox.value = "";
+    tplNote.hidden = true;
+    resetShown();
+    renderTemplates();
+    tplDialog.showModal();
   }
-  function openTemplates() { renderYourTemplates(); renderBuiltins(); tplDialog.showModal(); }
 
   // ---- my sheets dialog ----
   const listEl = h("div", { class: "sheet-list" });

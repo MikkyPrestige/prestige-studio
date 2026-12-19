@@ -320,3 +320,31 @@ describe("hidden built-in templates", () => {
     expect(lib.setTemplateHidden("", true).ok).toBe(false);
   });
 });
+
+describe("the Templates dialog's last tab", () => {
+  it("is Built-in until one is chosen, then remembered by a new library on the same storage", () => {
+    const { lib, storage } = mk();
+    expect(lib.templatesTab()).toBe("builtin");
+    expect(lib.setTemplatesTab("yours")).toMatchObject({ ok: true, tab: "yours" });
+    expect(createLibrary(storage).templatesTab()).toBe("yours");
+    lib.setTemplatesTab("builtin");
+    expect(createLibrary(storage).templatesTab()).toBe("builtin");
+  });
+  it("refuses a tab that does not exist and ignores a bad stored one", () => {
+    const { lib, storage } = mk();
+    expect(lib.setTemplatesTab("mine").ok).toBe(false);
+    expect(lib.setTemplatesTab(undefined).ok).toBe(false);
+    storage.setItem("prestige-studio/templates-tab", "mine");
+    expect(lib.templatesTab()).toBe("builtin");
+  });
+  it("blocked or full storage gives Built-in and an error, never a throw; it is not a saved sheet", () => {
+    const broken = { getItem() { throw new Error("blocked"); }, setItem() { throw new Error("full"); }, removeItem() {}, key: () => null, length: 0 };
+    const lib = createLibrary(broken);
+    expect(lib.templatesTab()).toBe("builtin");
+    expect(lib.setTemplatesTab("yours").ok).toBe(false);
+    const ok = mk();
+    ok.lib.setTemplatesTab("yours");
+    expect(ok.lib.list().sheets).toHaveLength(0);
+    expect(ok.lib.exportFile().ok).toBe(false);
+  });
+});
