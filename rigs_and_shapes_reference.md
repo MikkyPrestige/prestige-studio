@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **111 action rigs** (20 motion, 72 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
+All **114 action rigs** (20 motion, 75 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 72 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
+The 75 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -83,7 +83,7 @@ Text is uppercased automatically.
 | `PENDULUM_SWING` | Three pendulums swinging out of phase. | none |
 | `GRID_RIPPLE` | 7x7 column grid with a radial ripple. | none |
 
-## LUKSO & Universal Profile rigs (72)
+## LUKSO & Universal Profile rigs (75)
 
 | Action ID | What you see | Rig-specific `params` |
 | :--- | :--- | :--- |
@@ -159,6 +159,9 @@ Text is uppercased automatically.
 | `TRANSFER_HOOK` | Two contract blocks with receiver sockets. A token runs from the sender to the recipient and both sockets pulse. A second token runs from the sender to a plain wallet with no socket: only the sender's socket pulses and the wallet stays dark. | label, labels. label: "CALLS BOTH SIDES"; labels: "WALLET: NO CALL" |
 | `DELEGATE_SWAP` | A call packet reaches a profile block and is passed along a rail to a delegate module in a slot, which pulses. Then the module is swapped for a different shape and a second packet is passed to the new module. The profile never changes. | label, labels. label: "UNIVERSAL RECEIVER DELEGATE"; labels: "ADDRESS CAN CHANGE" |
 | `ACCEPT_OR_REJECT` | A tall delegate block across two lanes. A diamond asset runs in and is taken into the block, and a tick lights beside its lane. A cube asset runs to the block's face, stops there and goes dim, and a cross lights beside its lane. | label, labels. label: "ACCEPT OR REVERT"; labels: "REVERT TO REJECT" |
+| `OWNED_LIST` | A profile block linked to a list frame. Address chips fill the list one after another, each with a ring mark for a token or a diamond mark for an NFT. | label, labels. label: "RECEIVED ASSETS"; labels: "LSP5 LIST" |
+| `ASSET_MAP` | A list of three address chips linked to three map entries, each with a type tag and an index mark. A candidate chip for an address already listed rises toward the list; its map entry pulses and the candidate stops short and goes dim, so the list stays at three. | label, labels. label: "MAP KEY PER ASSET"; labels: "TYPE TAG, NO DUPLICATES" |
+| `AUTO_REGISTER` | A token rises into a profile block; its socket pulses and a call is passed to a delegate module, which pulses. A write packet runs from the module to a list frame with two chips, and a third chip appears in the empty slot. The owner makes no call. | label, labels. label: "LSP1 DELEGATE"; labels: "ADDS THE ENTRY" |
 
 ## Music rigs (19)
 

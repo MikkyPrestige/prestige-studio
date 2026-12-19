@@ -94,6 +94,9 @@ import * as typeIdTags from "./lukso/typeid-tags.js";
 import * as transferHook from "./lukso/transfer-hook.js";
 import * as delegateSwap from "./lukso/delegate-swap.js";
 import * as acceptOrReject from "./lukso/accept-or-reject.js";
+import * as ownedList from "./lukso/owned-list.js";
+import * as assetMap from "./lukso/asset-map.js";
+import * as autoRegister from "./lukso/auto-register.js";
 import * as vinyl from "./music/vinyl.js";
 import * as eqLedBars from "./music/eq-led-bars.js";
 import * as radialEqHalo from "./music/radial-eq-halo.js";
@@ -204,6 +207,9 @@ export const RIG_MODULES = [
   transferHook,
   delegateSwap,
   acceptOrReject,
+  ownedList,
+  assetMap,
+  autoRegister,
   vinyl,
   eqLedBars,
   radialEqHalo,
