@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **108 action rigs** (20 motion, 69 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
+All **111 action rigs** (20 motion, 72 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 69 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
+The 72 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -83,7 +83,7 @@ Text is uppercased automatically.
 | `PENDULUM_SWING` | Three pendulums swinging out of phase. | none |
 | `GRID_RIPPLE` | 7x7 column grid with a radial ripple. | none |
 
-## LUKSO & Universal Profile rigs (69)
+## LUKSO & Universal Profile rigs (72)
 
 | Action ID | What you see | Rig-specific `params` |
 | :--- | :--- | :--- |
@@ -156,6 +156,9 @@ Text is uppercased automatically.
 | `SILENT_TRANSFER` | A token runs from a wallet block to a contract block. A ledger bar under the contract fills, but the contract's socket and core stay dark and a cross lands over the socket: the recipient is never called. | label, labels. label: "ERC-20 TRANSFER"; labels: "RECIPIENT NEVER CALLED" |
 | `RECEIVER_SOCKET` | A socket block with a slot on each side. A diamond tag (the typeId) arrives from the left, then a data crate from the right; once both are seated an event ring fires outward. | label, labels. label: "UNIVERSALRECEIVER"; labels: "TYPEID + DATA" |
 | `TYPEID_TAGS` | Three packets of three different shapes run one after another into a socket block. Each carries its own tag with a different bar pattern, and a copy of its tag is pinned in a log row above once it lands. | label, labels. label: "TYPEID = HASH OF A NAME"; labels: "TOKENS · LYX · FOLLOW" |
+| `TRANSFER_HOOK` | Two contract blocks with receiver sockets. A token runs from the sender to the recipient and both sockets pulse. A second token runs from the sender to a plain wallet with no socket: only the sender's socket pulses and the wallet stays dark. | label, labels. label: "CALLS BOTH SIDES"; labels: "WALLET: NO CALL" |
+| `DELEGATE_SWAP` | A call packet reaches a profile block and is passed along a rail to a delegate module in a slot, which pulses. Then the module is swapped for a different shape and a second packet is passed to the new module. The profile never changes. | label, labels. label: "UNIVERSAL RECEIVER DELEGATE"; labels: "ADDRESS CAN CHANGE" |
+| `ACCEPT_OR_REJECT` | A tall delegate block across two lanes. A diamond asset runs in and is taken into the block, and a tick lights beside its lane. A cube asset runs to the block's face, stops there and goes dim, and a cross lights beside its lane. | label, labels. label: "ACCEPT OR REVERT"; labels: "REVERT TO REJECT" |
 
 ## Music rigs (19)
 

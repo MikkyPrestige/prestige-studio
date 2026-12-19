@@ -91,6 +91,9 @@ import * as renounceTwoStep from "./lukso/renounce-two-step.js";
 import * as silentTransfer from "./lukso/silent-transfer.js";
 import * as receiverSocket from "./lukso/receiver-socket.js";
 import * as typeIdTags from "./lukso/typeid-tags.js";
+import * as transferHook from "./lukso/transfer-hook.js";
+import * as delegateSwap from "./lukso/delegate-swap.js";
+import * as acceptOrReject from "./lukso/accept-or-reject.js";
 import * as vinyl from "./music/vinyl.js";
 import * as eqLedBars from "./music/eq-led-bars.js";
 import * as radialEqHalo from "./music/radial-eq-halo.js";
@@ -198,6 +201,9 @@ export const RIG_MODULES = [
   silentTransfer,
   receiverSocket,
   typeIdTags,
+  transferHook,
+  delegateSwap,
+  acceptOrReject,
   vinyl,
   eqLedBars,
   radialEqHalo,

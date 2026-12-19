@@ -223,6 +223,25 @@ export const TEMPLATES = [
     },
   },
   {
+    id: "universal-receiver",
+    name: "Universal Receiver",
+    description: "~30 s read-aloud: LSP1. Why an ERC-20 transfer cannot react, the one universalReceiver function with its typeId and data, what typeIds say, the call on each contract side of a token transfer, the delegate behind a profile whose address can change, and a delegate accepting or reverting an asset. Six different rigs.",
+    group: "LUKSO",
+    sheet: {
+      title: "UNIVERSAL RECEIVER",
+      accent: BRAND_PALETTE.pink,
+      duration: 30,
+      cues: [
+        cue(0, 5, "SILENT_TRANSFER", "AN ERC-20 TRANSFER NEVER CALLS THE RECIPIENT, SO IT CANNOT REACT.", { label: "ERC-20 TRANSFER", labels: ["RECIPIENT NEVER CALLED"] }),
+        cue(5, 10, "RECEIVER_SOCKET", "LSP1 ADDS ONE FUNCTION: UNIVERSALRECEIVER, WITH A TYPEID AND SOME DATA.", { label: "UNIVERSALRECEIVER", labels: ["TYPEID + DATA"] }),
+        cue(10, 15, "TYPEID_TAGS", "THE TYPEID SAYS WHAT HAPPENED: TOKENS RECEIVED, LYX RECEIVED, A NEW FOLLOWER.", { label: "TYPEID = HASH OF A NAME", labels: ["TOKENS · LYX · FOLLOW"] }),
+        cue(15, 20, "TRANSFER_HOOK", "A TOKEN TRANSFER CALLS UNIVERSALRECEIVER ON EACH SIDE THAT IS AN LSP1 CONTRACT.", { label: "CALLS BOTH SIDES", labels: ["WALLET: NO CALL"] }),
+        cue(20, 25, "DELEGATE_SWAP", "THE PROFILE PASSES THE CALL TO A DELEGATE. THE DELEGATE'S ADDRESS CAN BE CHANGED.", { label: "UNIVERSAL RECEIVER DELEGATE", labels: ["ADDRESS CAN CHANGE"] }),
+        cue(25, 30, "ACCEPT_OR_REJECT", "A DELEGATE CAN ACCEPT AN ASSET OR REVERT TO REJECT IT.", { label: "ACCEPT OR REVERT", labels: ["REVERT TO REJECT"] }),
+      ],
+    },
+  },
+  {
     id: "track-teaser",
     name: "Track teaser",
     description: "~20 s teaser for a new song: record, sub-bass, chord, meter. Replace TRACK TITLE and load the song as the voiceover so the rigs move with it.",
