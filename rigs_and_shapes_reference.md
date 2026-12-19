@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **105 action rigs** (20 motion, 66 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
+All **108 action rigs** (20 motion, 69 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 66 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
+The 69 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -83,7 +83,7 @@ Text is uppercased automatically.
 | `PENDULUM_SWING` | Three pendulums swinging out of phase. | none |
 | `GRID_RIPPLE` | 7x7 column grid with a radial ripple. | none |
 
-## LUKSO & Universal Profile rigs (66)
+## LUKSO & Universal Profile rigs (69)
 
 | Action ID | What you see | Rig-specific `params` |
 | :--- | :--- | :--- |
@@ -153,6 +153,9 @@ Text is uppercased automatically.
 | `NEVER_ACCEPTS` | The crown stays on the owner. The pending block stays dark with only a ghost crown, and a clock between them keeps going round while nothing happens. | label, labels. label: "NO ACCEPT"; labels: "CONTROL STAYS" |
 | `TRANSFER_NOTICE` | A packet runs from the owner block to a contract block with a receiver socket on its face. When it arrives the socket pulses, and a lit exclamation mark appears above the contract. | label, labels. label: "LSP1 NOTIFICATION"; labels: "PENDING TRANSFER" |
 | `RENOUNCE_TWO_STEP` | An owner holds a crown. Call one lights a pip and starts a bar filling along a track; when it is full, call two lights the second pip, and only then does the crown lift off and vanish, leaving a block with no owner. | label, labels. label: "RENOUNCE: TWO CALLS"; labels: "WAIT, THEN NO OWNER" |
+| `SILENT_TRANSFER` | A token runs from a wallet block to a contract block. A ledger bar under the contract fills, but the contract's socket and core stay dark and a cross lands over the socket: the recipient is never called. | label, labels. label: "ERC-20 TRANSFER"; labels: "RECIPIENT NEVER CALLED" |
+| `RECEIVER_SOCKET` | A socket block with a slot on each side. A diamond tag (the typeId) arrives from the left, then a data crate from the right; once both are seated an event ring fires outward. | label, labels. label: "UNIVERSALRECEIVER"; labels: "TYPEID + DATA" |
+| `TYPEID_TAGS` | Three packets of three different shapes run one after another into a socket block. Each carries its own tag with a different bar pattern, and a copy of its tag is pinned in a log row above once it lands. | label, labels. label: "TYPEID = HASH OF A NAME"; labels: "TOKENS · LYX · FOLLOW" |
 
 ## Music rigs (19)
 
