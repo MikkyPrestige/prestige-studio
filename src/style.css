@@ -1239,6 +1239,64 @@ h1 {
   gap: 6px;
 }
 
+.backdrop-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.backdrop-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.backdrop-group-name {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.backdrop-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.backdrop-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 54px;
+  padding: 4px 2px;
+  background: none;
+  color: var(--ivory);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.backdrop-swatch {
+  display: block;
+  width: 36px;
+  height: 56px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+}
+
+.backdrop-name {
+  font-size: 10px;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.backdrop-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--bg-input);
+}
+
 .seg[aria-pressed="true"] {
   background: var(--accent);
   color: #fff;

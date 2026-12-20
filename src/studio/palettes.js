@@ -1,0 +1,97 @@
+// The fixed-colour backgrounds. Pure data, no DOM, no WebGL: background.js turns
+// these into colours and stage.js turns those into a texture.
+//
+// Unlike "lift" and "bright" (the accent scaled down to a soft spotlight) a
+// palette has its own colours whatever the accent is, so clips from different
+// templates do not all look alike. Any palette can be used with any accent; the
+// validator warns when the accent is too close to the backdrop to read.
+//
+// Colours are sRGB hex, mixed in linear light. `stops` run top to bottom at a
+// fraction of the frame height; each spot pulls the colour towards `hex` by `k`
+// (0..1) at its centre, fading out smoothly at `r` (frame fractions, the frame
+// is 9:16 so distances are measured in equal units). `vig` darkens the corners a
+// little so the middle stays the lightest part.
+//
+// `group` is who it was designed for ("LUKSO" for the pink accent, "Music" for
+// gold). It decides where the swatch sits in the picker and nothing else.
+
+export const PALETTES = {
+  dusk: {
+    label: "Dusk", group: "LUKSO", hint: "Magenta-pink wall, violet core, coral glow",
+    stops: [[0, "#B3185F"], [0.5, "#8C1C6E"], [1, "#C71F66"]],
+    spots: [
+      { x: 0.5, y: 0.44, r: 0.62, k: 0.9, hex: "#3B1FA8" }, // violet core behind the rig
+      { x: 0.5, y: 1.04, r: 0.72, k: 0.4, hex: "#FF8A6A" }, // coral glow along the bottom
+    ],
+    vig: 0.15,
+  },
+  nightfall: {
+    label: "Nightfall", group: "LUKSO", hint: "Indigo into violet and magenta, a coral rise",
+    stops: [[0, "#14084F"], [0.45, "#3A1B9A"], [0.75, "#9A1F8E"], [1, "#F0605A"]],
+    spots: [
+      { x: 0.5, y: 0.44, r: 0.65, k: 0.45, hex: "#5B3BFF" },
+      { x: 0.5, y: 1.04, r: 0.7, k: 0.5, hex: "#FF8A6A" },
+    ],
+    vig: 0.2,
+  },
+  lagoon: {
+    label: "Lagoon", group: "LUKSO", hint: "Deep teal with a cyan glow",
+    stops: [[0, "#031C2E"], [0.5, "#06364F"], [1, "#09505F"]],
+    spots: [{ x: 0.5, y: 0.44, r: 0.6, k: 0.45, hex: "#0E8FA0" }],
+    vig: 0.25,
+  },
+  ember: {
+    label: "Ember", group: "LUKSO", hint: "Dark wine into red, an amber glow",
+    stops: [[0, "#2B0620"], [0.5, "#6A1030"], [1, "#C2432B"]],
+    spots: [
+      { x: 0.5, y: 0.44, r: 0.6, k: 0.5, hex: "#8A1A40" },
+      { x: 0.5, y: 1.04, r: 0.7, k: 0.45, hex: "#FFB04A" },
+    ],
+    vig: 0.2,
+  },
+  aurora: {
+    label: "Aurora", group: "LUKSO", hint: "Navy and violet with a green glow up high",
+    stops: [[0, "#071433"], [0.45, "#0B3B55"], [0.8, "#3B1B7A"], [1, "#5A1E8C"]],
+    spots: [{ x: 0.5, y: 0.3, r: 0.45, k: 0.5, hex: "#1FD6A0" }],
+    vig: 0.2,
+  },
+  royal: {
+    label: "Royal", group: "LUKSO", hint: "Electric blue with a light-blue core",
+    stops: [[0, "#0A1650"], [0.5, "#1432A8"], [1, "#2A1A8A"]],
+    spots: [{ x: 0.5, y: 0.44, r: 0.65, k: 0.5, hex: "#5C8CFF" }],
+    vig: 0.2,
+  },
+  velvet: {
+    label: "Velvet", group: "Music", hint: "Dark red with a warm glow at the bottom",
+    stops: [[0, "#2A0510"], [0.5, "#5A0F22"], [1, "#7A1A22"]],
+    spots: [
+      { x: 0.5, y: 0.44, r: 0.6, k: 0.6, hex: "#8A1A30" },
+      { x: 0.5, y: 1.04, r: 0.7, k: 0.35, hex: "#E0603A" },
+    ],
+    vig: 0.2,
+  },
+  emerald: {
+    label: "Emerald", group: "Music", hint: "Deep green with a lighter core",
+    stops: [[0, "#03231A"], [0.5, "#0A4A33"], [1, "#0E6B4A"]],
+    spots: [{ x: 0.5, y: 0.44, r: 0.65, k: 0.5, hex: "#1FA877" }],
+    vig: 0.2,
+  },
+  cobalt: {
+    label: "Cobalt", group: "Music", hint: "Deep blue with a bright blue core",
+    stops: [[0, "#06123F"], [0.5, "#0F2E8A"], [1, "#1B2FA0"]],
+    spots: [{ x: 0.5, y: 0.44, r: 0.65, k: 0.5, hex: "#3B6BFF" }],
+    vig: 0.2,
+  },
+  neonclub: {
+    label: "Neon club", group: "Music", hint: "Purple into hot magenta",
+    stops: [[0, "#22063D"], [0.5, "#4A0F6E"], [1, "#B1136A"]],
+    spots: [{ x: 0.5, y: 0.44, r: 0.6, k: 0.5, hex: "#6A22C8" }],
+    vig: 0.2,
+  },
+  rosewood: {
+    label: "Rosewood", group: "Music", hint: "Dark mauve with a dusty-rose core",
+    stops: [[0, "#2E1226"], [0.5, "#5A2342"], [1, "#7A3358"]],
+    spots: [{ x: 0.5, y: 0.44, r: 0.65, k: 0.55, hex: "#A24A78" }],
+    vig: 0.2,
+  },
+};

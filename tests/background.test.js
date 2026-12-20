@@ -19,7 +19,8 @@ const ACCENTS = { gold: "#D4AF37", pink: "#FF2975", cyan: "#3DD6F5", ivory: "#F4
 describe("background modes", () => {
   it("the default is the original dark, and unknown names fall back to it", () => {
     expect(DEFAULT_BACKGROUND).toBe("void");
-    expect(BACKGROUNDS).toEqual(["void", "lift", "bright", "dusk"]);
+    expect(BACKGROUNDS.slice(0, 3)).toEqual(["void", "lift", "bright"]);
+    expect(BACKGROUNDS).toContain("dusk");
     for (const bad of [undefined, null, "", "neon", 3, {}]) expect(resolveBackground(bad)).toBe("void");
     for (const ok of BACKGROUNDS) expect(resolveBackground(ok)).toBe(ok);
   });

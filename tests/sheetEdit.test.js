@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { DURATION_RANGE, MAX_CAPTION, MAX_TITLE, applyCueField, applyCueParam, applySheetField, normalizeHex } from "../src/studio/sheetEdit.js";
 import { validateCueSheet } from "../src/studio/validate.js";
+import { PALETTE_IDS } from "../src/studio/background.js";
+import { PALETTES } from "../src/studio/palettes.js";
 
 const sheet = (extra = {}, cues) => ({
   title: "T",
@@ -111,15 +113,17 @@ describe("applySheetField: background", () => {
     const back = applySheetField(bright.text, "background", "void");
     expect(read(back)).not.toHaveProperty("background");
   });
-  it("refuses a background that does not exist, and lists dusk among the real ones", () => {
+  it("refuses a background that does not exist, and lists the real ones", () => {
     expect(run(sheet(), "background", "neon").error).toMatch(/void, lift, bright, dusk/);
   });
-  it("writes dusk ahead of the cues, says what it is, and the sheet validates", () => {
-    const r = run(sheet(), "background", "dusk");
-    expect(read(r).background).toBe("dusk");
-    expect(Object.keys(read(r)).indexOf("background")).toBeLessThan(Object.keys(read(r)).indexOf("cues"));
-    expect(r.message).toMatch(/dusk.*LUKSO pink.*coral/);
-    expect(validateCueSheet(r.text).sheet.background).toBe("dusk");
+  it("writes every palette ahead of the cues, says what it is, and the sheet validates", () => {
+    for (const id of PALETTE_IDS) {
+      const r = run(sheet(), "background", id);
+      expect(read(r).background, id).toBe(id);
+      expect(Object.keys(read(r)).indexOf("background"), id).toBeLessThan(Object.keys(read(r)).indexOf("cues"));
+      expect(r.message, id).toMatch(new RegExp(`^Background: ${PALETTES[id].label}, `));
+      expect(validateCueSheet(r.text).sheet.background, id).toBe(id);
+    }
   });
   it("what it writes validates and comes back as the sheet's background", () => {
     const r = validateCueSheet(run(sheet(), "background", "lift").text);

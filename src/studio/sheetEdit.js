@@ -10,7 +10,7 @@ import { ACTION_REGISTRY } from "./actions.js";
 import { PARAM_LIMITS } from "./rigs/limits.js";
 import { CAPTION_STYLES, captionText, captionWords, readWordStarts } from "./captions.js";
 import { spreadWordStarts } from "./transcript.js";
-import { BACKGROUNDS, DEFAULT_BACKGROUND } from "./background.js";
+import { BACKGROUNDS, BACKGROUND_CHOICES, DEFAULT_BACKGROUND, isPalette } from "./background.js";
 import { inSync, insertKey } from "./cueOps.js";
 import { MAX_BADGE_TEXT, paramSpecs } from "./paramSpecs.js";
 import { formatProblem, validateCueSheet } from "./validate.js";
@@ -106,11 +106,14 @@ export function applySheetField(text, field, value) {
     } else {
       if (parsed.background === undefined) parsed = insertKey(parsed, "cues", "background", value); // sits with the other settings, before the cues
       else parsed.background = value;
-      message = {
-        lift: "Background: lift, a soft spotlight in the accent colour.",
-        bright: "Background: bright, a stronger spotlight in the accent colour.",
-        dusk: "Background: dusk, the LUKSO pink with a violet core and a coral glow. With another accent it shows as lift.",
-      }[value];
+      const pick = BACKGROUND_CHOICES.find((c) => c.id === value);
+      message = value === "lift"
+        ? "Background: lift, a soft spotlight in the accent colour."
+        : value === "bright"
+          ? "Background: bright, a stronger spotlight in the accent colour."
+          : isPalette(value)
+            ? `Background: ${pick.label}, ${pick.hint.charAt(0).toLowerCase()}${pick.hint.slice(1)}.`
+            : `Background: ${value}.`;
     }
   } else {
     return { error: "That field cannot be changed here." };

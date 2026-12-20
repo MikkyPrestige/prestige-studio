@@ -8,7 +8,7 @@ import { BRAND_PALETTE } from "./schema.js";
 import { ActionRig, PARAM_LIMITS, clampParam, clampRange } from "./actions.js";
 import { cueProgress } from "./cues.js";
 import { EXPOSURE, GLOW_BASE, glowStrength } from "./glow.js";
-import { backgroundPixels, effectiveMode, fogColour } from "./background.js";
+import { backgroundPixels, fogColour, isPalette, resolveBackground } from "./background.js";
 
 import { OUTPUT_WIDTH, OUTPUT_HEIGHT, OUTPUT_FPS } from "./stage-constants.js";
 
@@ -131,11 +131,12 @@ export class PrestigeStage {
   }
 
   // The backdrop: the original near-black ("void") or a soft spotlight in the
-  // accent colour ("lift", "bright") or the fixed LUKSO palette ("dusk"). Called every frame like setAccentColor, so
+  // accent colour ("lift", "bright") or one of the fixed palettes ("dusk", "ember", ...). Called every frame like setAccentColor, so
   // it does nothing unless the mode or the accent changed.
   setBackground(mode, accentHex) {
-    const m = effectiveMode(mode, accentHex);
-    const key = m === "void" ? "void" : `${m}|${String(accentHex).toUpperCase()}`;
+    const m = resolveBackground(mode);
+    // A palette has its own colours, so the accent is not part of its key.
+    const key = m === "void" || isPalette(m) ? m : `${m}|${String(accentHex).toUpperCase()}`;
     if (key === this._backgroundKey) return;
     this._backgroundKey = key;
     if (this._backgroundTexture) {

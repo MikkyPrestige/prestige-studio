@@ -11,28 +11,28 @@
 // white all give the same lift. A white accent gives a neutral grey, not a
 // glare that the ivory captions would disappear into.
 
-export const BACKGROUNDS = ["void", "lift", "bright", "dusk"];
+import { PALETTES } from "./palettes.js";
+
 export const DEFAULT_BACKGROUND = "void";
 
-// "dusk" is the LUKSO look: a bright magenta-pink wall with a violet core behind
-// the rig and a warm coral glow along the bottom. Unlike lift and bright it is
-// a fixed palette, not the accent scaled down, so it is built for the LUKSO
-// pink. With any other accent it falls back to "lift" (see effectiveMode), and
-// the validator says so.
-//
-// Colours are sRGB hex, mixed in linear light. `stops` run top to bottom at a
-// fraction of the frame height; each spot pulls the colour towards `hex` by
-// `k` (0..1) at its centre, fading out smoothly at `r` (frame fractions).
-// `vig` darkens the corners a little so the middle stays the brightest part.
-export const DUSK_ACCENT = "#FF2975";
-export const DUSK = {
-  stops: [[0, "#B3185F"], [0.5, "#8C1C6E"], [1, "#C71F66"]],
-  spots: [
-    { x: 0.5, y: 0.44, r: 0.62, k: 0.9, hex: "#3B1FA8" }, // violet core behind the rig
-    { x: 0.5, y: 1.04, r: 0.72, k: 0.4, hex: "#FF8A6A" }, // coral glow along the bottom
-  ],
-  vig: 0.15,
-};
+// Beside those three there are fixed-colour palettes (src/studio/palettes.js):
+// "dusk" for the LUKSO look, and more for LUKSO and for music. They keep their
+// own colours with any accent. The accent only matters for lift and bright, and
+// for the warning when an accent would blend into a palette (see accentBlend).
+export const PALETTE_IDS = Object.keys(PALETTES);
+export const BACKGROUNDS = ["void", "lift", "bright", ...PALETTE_IDS];
+
+/** The backgrounds in picker order: id, label, group ("Basic", "LUKSO", "Music"), hint. */
+export const BACKGROUND_CHOICES = [
+  { id: "void", label: "Dark", group: "Basic", hint: "The original near-black" },
+  { id: "lift", label: "Lift", group: "Basic", hint: "A soft spotlight in the accent colour" },
+  { id: "bright", label: "Bright", group: "Basic", hint: "A stronger spotlight, for feeds where dark videos get skipped" },
+  ...PALETTE_IDS.map((id) => ({ id, label: PALETTES[id].label, group: PALETTES[id].group, hint: PALETTES[id].hint })),
+];
+export const BACKGROUND_GROUPS = ["Basic", "LUKSO", "Music"];
+
+/** True for the fixed-colour palettes. */
+export const isPalette = (mode) => Object.hasOwn(PALETTES, mode);
 
 // Relative luminance (linear light, 0..1) at the middle of the spotlight and
 // at the frame edge. Tuned on rendered frames: the stage's tone mapping lifts
@@ -63,17 +63,6 @@ export function parseHex(hex) {
 /** The mode a sheet asks for; anything unknown is the default. */
 export function resolveBackground(mode) {
   return BACKGROUNDS.includes(mode) ? mode : DEFAULT_BACKGROUND;
-}
-
-/** True for the LUKSO pink that "dusk" is designed around (any letter case). */
-export function isDuskAccent(accent) {
-  return String(accent || "").toUpperCase() === DUSK_ACCENT;
-}
-
-/** The mode that is really drawn: "dusk" with a non-pink accent is "lift". */
-export function effectiveMode(mode, accent) {
-  const m = resolveBackground(mode);
-  return m === "dusk" && !isDuskAccent(accent) ? "lift" : m;
 }
 
 /** Relative luminance of an sRGB colour given as 0..1 channels. */
@@ -107,18 +96,31 @@ export function spot(u, v) {
   return s;
 }
 
-const DUSK_STOPS = DUSK.stops.map(([at, hex]) => [at, parseHex(hex).map(toLinear)]);
-const DUSK_SPOTS = DUSK.spots.map((sp) => ({ ...sp, rgb: parseHex(sp.hex).map(toLinear) }));
+const prepared = new Map();
+function prepare(id) {
+  let p = prepared.get(id);
+  if (!p) {
+    const pal = PALETTES[id];
+    p = {
+      vig: pal.vig,
+      stops: pal.stops.map(([at, hex]) => [at, parseHex(hex).map(toLinear)]),
+      spots: pal.spots.map((sp) => ({ ...sp, rgb: parseHex(sp.hex).map(toLinear) })),
+    };
+    prepared.set(id, p);
+  }
+  return p;
+}
 
-/** The dusk colour at one point (v from the top), as sRGB channels 0..1. */
-export function duskAt(u, v) {
+/** A palette's colour at one point (v from the top), as sRGB channels 0..1. */
+export function paletteAt(id, u, v) {
+  const { stops, spots, vig } = prepare(id);
   let i = 0;
-  while (i < DUSK_STOPS.length - 2 && v > DUSK_STOPS[i + 1][0]) i++;
-  const [a, ca] = DUSK_STOPS[i];
-  const [b, cb] = DUSK_STOPS[i + 1];
+  while (i < stops.length - 2 && v > stops[i + 1][0]) i++;
+  const [a, ca] = stops[i];
+  const [b, cb] = stops[i + 1];
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
   let c = ca.map((q, k) => q + (cb[k] - q) * t);
-  for (const sp of DUSK_SPOTS) {
+  for (const sp of spots) {
     const dx = (u - sp.x) * (9 / 16); // equal units, as in spot()
     const d = Math.min(1, Math.hypot(dx, v - sp.y) / (sp.r * (9 / 16)));
     const w = (1 - d * d * (3 - 2 * d)) * sp.k;
@@ -126,7 +128,67 @@ export function duskAt(u, v) {
   }
   const dx = (u - 0.5) * (9 / 16);
   const vd = Math.min(1, Math.hypot(dx, v - 0.46) / 0.8);
-  return c.map((q) => Math.min(1, Math.max(0, toSrgb(q * (1 - DUSK.vig * vd * vd)))));
+  return c.map((q) => Math.min(1, Math.max(0, toSrgb(q * (1 - vig * vd * vd)))));
+}
+
+// Where the rig sits: the part of the frame an accent-coloured outline has to stand out in.
+const RIG_ZONE = { u: [0.15, 0.85], v: [0.2, 0.7] };
+/** The accent you get when a sheet has none (the LUKSO pink). */
+export const DEFAULT_ACCENT = "#FF2975";
+/**
+ * An accent is flagged when, somewhere in the rig zone, it is both close in
+ * brightness (contrast ratio under BLEND_MIN_RATIO) and close in colour (distance
+ * in sRGB, 0..1.7, under BLEND_MIN_DISTANCE). Brightness alone would flag pink on
+ * a green backdrop, which reads fine because the colours differ.
+ */
+export const BLEND_MIN_RATIO = 1.5;
+export const BLEND_MIN_DISTANCE = 0.35;
+
+/**
+ * How well an accent colour stands out against a palette where the rig sits.
+ * null for the modes that follow the accent themselves, or an accent that is not a colour.
+ * `ratio` and `distance` are the worst (smallest) seen over that part of the frame.
+ * @returns {{ ratio: number, distance: number, blends: boolean } | null}
+ */
+export function accentBlend(mode, accent) {
+  const id = resolveBackground(mode);
+  const rgb = parseHex(accent);
+  if (!isPalette(id) || !rgb) return null;
+  const a = luminance(rgb);
+  let ratio = Infinity, distance = Infinity, blends = false;
+  for (let v = RIG_ZONE.v[0]; v <= RIG_ZONE.v[1] + 1e-9; v += 0.05) {
+    for (let u = RIG_ZONE.u[0]; u <= RIG_ZONE.u[1] + 1e-9; u += 0.1) {
+      const bg = paletteAt(id, u, v);
+      const b = luminance(bg);
+      const r = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      const d = Math.hypot(rgb[0] - bg[0], rgb[1] - bg[1], rgb[2] - bg[2]);
+      ratio = Math.min(ratio, r);
+      distance = Math.min(distance, d);
+      if (r < BLEND_MIN_RATIO && d < BLEND_MIN_DISTANCE) blends = true;
+    }
+  }
+  return { ratio, distance, blends };
+}
+
+/**
+ * A CSS background for a small preview swatch of a mode (a gradient made from the
+ * palette's own stops and spots; lift and bright get a neutral stand-in because
+ * their colour follows the accent).
+ */
+export function swatchCss(mode) {
+  const id = resolveBackground(mode);
+  if (id === "void") return "#050507";
+  if (id === "lift") return "radial-gradient(ellipse at 50% 44%, #4a3f46 0%, #14101a 85%)";
+  if (id === "bright") return "radial-gradient(ellipse at 50% 44%, #8a6f7a 0%, #2a2030 85%)";
+  const pal = PALETTES[id];
+  const rgba = (hex, a) => {
+    const [r, g, b] = parseHex(hex).map((x) => Math.round(x * 255));
+    return `rgba(${r},${g},${b},${a})`;
+  };
+  const layers = pal.spots.map((sp) =>
+    `radial-gradient(ellipse at ${Math.round(sp.x * 100)}% ${Math.round(sp.y * 100)}%, ${rgba(sp.hex, sp.k)} 0%, ${rgba(sp.hex, 0)} ${Math.round(sp.r * 100)}%)`);
+  const base = `linear-gradient(to bottom, ${pal.stops.map(([at, hex]) => `${hex} ${Math.round(at * 100)}%`).join(", ")})`;
+  return [...layers, base].join(", ");
 }
 
 /**
@@ -138,9 +200,9 @@ export function duskAt(u, v) {
  * @param {number} v  0..1 from the top
  */
 export function backgroundAt(mode, accent, u, v) {
-  const m = effectiveMode(mode, accent);
+  const m = resolveBackground(mode);
   if (m === "void") return null;
-  if (m === "dusk") return duskAt(u, v);
+  if (isPalette(m)) return paletteAt(m, u, v);
   const { centre, edge } = LEVELS[m];
   const lum = edge + (centre - edge) * spot(u, v);
   return tintAt(accent, lum);
@@ -148,9 +210,9 @@ export function backgroundAt(mode, accent, u, v) {
 
 /** The edge colour, which the fog uses so far things fade into the background. */
 export function fogColour(mode, accent) {
-  const m = effectiveMode(mode, accent);
+  const m = resolveBackground(mode);
   if (m === "void") return null;
-  if (m === "dusk") return duskAt(0, 0.3); // the side edge, which is where far things fade out
+  if (isPalette(m)) return paletteAt(m, 0, 0.3); // the side edge, which is where far things fade out
   return tintAt(accent, LEVELS[m].edge);
 }
 

@@ -26,7 +26,7 @@ import {
   estimateCaptionLines,
   readWordStarts,
 } from "./captions.js";
-import { BACKGROUNDS, DEFAULT_BACKGROUND, DUSK_ACCENT, isDuskAccent } from "./background.js";
+import { BACKGROUNDS, DEFAULT_ACCENT, DEFAULT_BACKGROUND, accentBlend } from "./background.js";
 
 const EPS = 1e-6;
 const FRAME_SEC = 1 / OUTPUT_FPS;
@@ -210,8 +210,9 @@ export function validateCueSheet(input) {
   if (data.background !== undefined) {
     if (typeof data.background === "string" && BACKGROUNDS.includes(data.background)) {
       if (data.background !== DEFAULT_BACKGROUND) sheetBackground = data.background;
-      if (data.background === "dusk" && !isDuskAccent(data.accent ?? DUSK_ACCENT)) {
-        add("warning", null, null, "background", `The "dusk" background is built for the LUKSO pink (${DUSK_ACCENT}). With another accent it shows as "lift".`);
+      const blend = accentBlend(data.background, data.accent ?? DEFAULT_ACCENT);
+      if (blend && blend.blends) {
+        add("warning", null, null, "background", `The accent colour is very close to the "${data.background}" background in brightness, so thin lines in the accent may be hard to see. Try a lighter or darker accent, or another background.`);
       }
     } else {
       add("warning", null, null, "background", `Unknown background ${JSON.stringify(data.background)}; the default "${DEFAULT_BACKGROUND}" is used.${typeof data.background === "string" ? didYouMean(data.background, BACKGROUNDS) : ""} Valid: ${BACKGROUNDS.join(", ")}.`);

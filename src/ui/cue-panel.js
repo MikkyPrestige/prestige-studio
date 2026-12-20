@@ -8,6 +8,7 @@
 import { btn, h } from "./dom.js";
 import { createInlineNote } from "./inline-note.js";
 import { BRAND_PALETTE } from "../studio/schema.js";
+import { BACKGROUND_CHOICES, BACKGROUND_GROUPS, swatchCss } from "../studio/background.js";
 import { DURATION_RANGE, MAX_CAPTION, MAX_TITLE } from "../studio/sheetEdit.js";
 import { paramSpecs } from "../studio/paramSpecs.js";
 import { captionText, captionWords, cueWordStarts } from "../studio/captions.js";
@@ -18,12 +19,7 @@ const SWATCHES = [
   { hex: BRAND_PALETTE.cyan, name: "Cyan", hint: "general" },
   { hex: BRAND_PALETTE.ivory, name: "Ivory", hint: "" },
 ];
-const BACKDROPS = [
-  { id: "void", label: "Dark", hint: "The original near-black" },
-  { id: "lift", label: "Lift", hint: "A soft spotlight in the accent colour" },
-  { id: "bright", label: "Bright", hint: "A stronger spotlight, for feeds where dark videos get skipped" },
-  { id: "dusk", label: "Dusk", hint: "LUKSO pink with a violet core and a coral glow. Built for the pink accent; other accents show Lift" },
-];
+const BACKDROPS = BACKGROUND_CHOICES;
 const STYLES = [
   { id: "box", label: "Box", hint: "Small text in a dark box" },
   { id: "lyric", label: "Lyric", hint: "Big outlined text, no box" },
@@ -71,11 +67,18 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
       onclick: () => commit(onSheet("captionStyle", s.id)),
     }));
 
+  // One swatch button per background, grouped Basic / LUKSO / Music. The swatch is a
+  // little picture of the gradient; the name is under it.
   const backdropBtns = BACKDROPS.map((s) =>
     h("button", {
-      type: "button", class: "btn secondary small seg", text: s.label, title: s.hint, "aria-pressed": "false",
+      type: "button", class: "backdrop-btn", "data-background": s.id, "aria-pressed": "false",
+      title: `${s.label}: ${s.hint}`, "aria-label": `${s.label}, ${s.hint}`,
       onclick: () => commit(onSheet("background", s.id)),
-    }));
+    }, h("span", { class: "backdrop-swatch", style: `background:${swatchCss(s.id)}` }), h("span", { class: "backdrop-name", text: s.label })));
+  const backdropPicker = h("div", { class: "backdrop-picker" },
+    ...BACKGROUND_GROUPS.map((g) => h("div", { class: "backdrop-group" },
+      h("span", { class: "backdrop-group-name", text: g }),
+      h("div", { class: "backdrop-row" }, ...backdropBtns.filter((_, i) => BACKDROPS[i].group === g)))));
 
   title.addEventListener("change", () => commit(onSheet("title", title.value)));
   custom.addEventListener("change", () => commit(onSheet("accent", custom.value)));
@@ -89,7 +92,7 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
     h("div", { class: "panel-pair" },
       field("Clip length (s)", duration),
       field("Captions", h("div", { class: "seg-row" }, ...styleBtns))),
-    field("Background", h("div", { class: "seg-row" }, ...backdropBtns)));
+    field("Background", backdropPicker));
 
   // ---- cue group ----
   const cueHeading = h("h3", { text: "Cue" });

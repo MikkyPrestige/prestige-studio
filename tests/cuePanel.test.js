@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createCuePanel } from "../src/ui/cue-panel.js";
+import { BACKGROUND_CHOICES, swatchCss } from "../src/studio/background.js";
 
 // A DOM just big enough for h() and the panel. Node has no document.
 class FakeEl {
@@ -200,21 +201,36 @@ describe("cue panel", () => {
       e.styleBtns[0].fire("click");
       expect(calls.sheet).toEqual([["captionStyle", "lyric"], ["captionStyle", "box"]]);
     });
-    it("Dark, Lift, Bright and Dusk send the background, and the pressed one follows the sheet", () => {
+    it("one swatch per background, grouped Basic / LUKSO / Music, each sending its own name", () => {
       const { panel, state, e, calls } = setup();
-      expect(e.backdropBtns.map((b) => b.textContent)).toEqual(["Dark", "Lift", "Bright", "Dusk"]);
-      expect(e.backdropBtns.map((b) => b.attrs["aria-pressed"])).toEqual(["true", "false", "false", "false"]);
-      e.backdropBtns[1].fire("click");
-      e.backdropBtns[2].fire("click");
-      e.backdropBtns[3].fire("click");
-      e.backdropBtns[0].fire("click");
-      expect(calls.sheet).toEqual([["background", "lift"], ["background", "bright"], ["background", "dusk"], ["background", "void"]]);
-      state.sheet = { ...state.sheet, background: "bright" };
-      panel.refresh();
-      expect(e.backdropBtns.map((b) => b.attrs["aria-pressed"])).toEqual(["false", "false", "true", "false"]);
-      state.sheet = { ...state.sheet, background: "dusk" };
-      panel.refresh();
-      expect(e.backdropBtns.map((b) => b.attrs["aria-pressed"])).toEqual(["false", "false", "false", "true"]);
+      const ids = e.backdropBtns.map((b) => b.attrs["data-background"]);
+      expect(ids).toEqual(BACKGROUND_CHOICES.map((c) => c.id));
+      expect(ids.slice(0, 3)).toEqual(["void", "lift", "bright"]);
+      expect(ids).toContain("dusk");
+      expect(ids).toContain("velvet");
+      for (const b of e.backdropBtns) {
+        expect(b.attrs.title, b.attrs["data-background"]).toMatch(/: /);
+        expect(b.attrs["aria-label"], b.attrs["data-background"]).toMatch(/, /);
+      }
+      expect(e.backdropBtns.map((b) => b.attrs["aria-pressed"])).toEqual(ids.map((id) => String(id === "void")));
+      const idx = (id) => ids.indexOf(id);
+      for (const id of ["lift", "bright", "dusk", "emerald", "void"]) e.backdropBtns[idx(id)].fire("click");
+      expect(calls.sheet).toEqual(["lift", "bright", "dusk", "emerald", "void"].map((id) => ["background", id]));
+      for (const id of ["bright", "dusk", "rosewood"]) {
+        state.sheet = { ...state.sheet, background: id };
+        panel.refresh();
+        expect(e.backdropBtns.map((b) => b.attrs["aria-pressed"]), id).toEqual(ids.map((x) => String(x === id)));
+      }
+    });
+    it("each swatch shows a picture of its gradient and its name", () => {
+      const { e } = setup();
+      for (const b of e.backdropBtns) {
+        const id = b.attrs["data-background"];
+        const sw = walk(b).find((x) => x.className === "backdrop-swatch");
+        expect(sw.attrs.style, id).toBe(`background:${swatchCss(id)}`);
+        const label = walk(b).find((x) => x.className === "backdrop-name");
+        expect(label.textContent, id).toBe(BACKGROUND_CHOICES.find((c) => c.id === id).label);
+      }
     });
     it("rig and caption send the active cue's index", () => {
       const { panel, e, calls } = setup();
