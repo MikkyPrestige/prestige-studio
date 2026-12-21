@@ -359,14 +359,38 @@ const BUILT_IN = [
   },
 ];
 
-// Every LUKSO template gets the dusk background (the LUKSO pink look). It is set
-// here, once, so a new LUKSO template cannot forget it and the entries above stay
-// as they are. Music and General templates keep the original dark.
+// The background each built-in template opens with, so exports do not all look the
+// same. It is set here, once, and the entries above stay as they are. Palettes keep
+// to their own group (LUKSO pink ones, music gold ones); General templates use ones
+// the cyan accent reads clearly on (4:1 or better).
 // `background` goes in front of the cues, next to the other sheet settings.
+const BACKGROUND_BY_TEMPLATE = {
+  "lukso-architecture": "dusk",
+  "gasless-in-3-beats": "aurora",
+  "permissions-explained": "nightfall",
+  "assets-explained": "ember",
+  "the-grid": "royal",
+  "social-recovery": "lagoon",
+  "follow-graph": "nightfall",
+  "extend-profile": "aurora",
+  "profile-one-transaction": "dusk",
+  "calling-profile-directly": "ember",
+  "transfer-ownership": "royal",
+  "universal-receiver": "lagoon",
+  "assets-lists": "dusk",
+  "track-teaser": "neonclub",
+  "lyric-video": "cobalt",
+  "release-announcement": "velvet",
+  "hook-proof-cta": "neonclub",
+  "camera-showcase": "rosewood",
+  "blank-starter": "nightfall",
+};
+
 export const TEMPLATES = BUILT_IN.map((t) => {
-  if (t.group !== "LUKSO") return t;
+  const background = BACKGROUND_BY_TEMPLATE[t.id];
+  if (!background) return t;
   const { cues, ...settings } = t.sheet;
-  return { ...t, sheet: { ...settings, background: "dusk", cues } };
+  return { ...t, sheet: { ...settings, background, cues } };
 });
 
 export const getTemplate = (id) => TEMPLATES.find((t) => t.id === id) || null;

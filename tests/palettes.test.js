@@ -16,6 +16,7 @@ import {
   isPalette,
   luminance,
   paletteAt,
+  parseHex,
   swatchCss,
 } from "../src/studio/background.js";
 import { PALETTES } from "../src/studio/palettes.js";
@@ -348,11 +349,39 @@ describe("the built-in templates and their backgrounds", () => {
       expect(r.sheet.background, t.id).toBe(t.sheet.background);
     }
   });
-  it("Music and General templates keep the original dark until they are given one", () => {
-    for (const t of TEMPLATES.filter((x) => x.group === "Music")) {
-      expect(t.sheet.background === undefined || MUSIC.includes(t.sheet.background), t.id).toBe(true);
+  it("every built-in template has a background, none of them the plain dark", () => {
+    for (const t of TEMPLATES) {
+      expect(PALETTE_IDS, t.id).toContain(t.sheet.background);
+      const r = validateCueSheet(templateText(t.id));
+      expect(r.errors, t.id).toEqual([]);
+      expect(r.warnings, t.id).toEqual([]);
     }
-    for (const t of TEMPLATES.filter((x) => x.group === "General")) expect(t.sheet, t.id).not.toHaveProperty("background");
+  });
+  it("Music templates use a music palette", () => {
+    for (const t of TEMPLATES.filter((x) => x.group === "Music")) expect(MUSIC, t.id).toContain(t.sheet.background);
+  });
+  it("the LUKSO templates are spread out: all six palettes used, none on more than three", () => {
+    const counts = {};
+    for (const t of lukso) counts[t.sheet.background] = (counts[t.sheet.background] || 0) + 1;
+    expect(Object.keys(counts).sort()).toEqual([...LUKSO].sort());
+    for (const n of Object.values(counts)) expect(n).toBeLessThanOrEqual(3);
+  });
+  it("two templates of the same group do not sit side by side with the same background", () => {
+    for (let i = 1; i < TEMPLATES.length; i++) {
+      const a = TEMPLATES[i - 1];
+      const b = TEMPLATES[i];
+      if (a.group === b.group) expect(b.sheet.background, `${a.id} then ${b.id}`).not.toBe(a.sheet.background);
+    }
+  });
+  it("the General templates sit on palettes the cyan accent reads on at 3.8:1 or better, where the rigs are", () => {
+    const cyan = luminance(parseHex(CYAN));
+    for (const t of TEMPLATES.filter((x) => x.group === "General")) {
+      let min = Infinity;
+      grid(t.sheet.background, (u, v, c) => {
+        if (u >= 0.15 && u <= 0.85 && v >= 0.2 && v <= 0.7) min = Math.min(min, contrast(cyan, luminance(c)));
+      });
+      expect(min, t.id).toBeGreaterThan(3.8);
+    }
   });
   it("a fresh copy each time: changing one does not change the template", () => {
     const text = templateText(lukso[0].id);
