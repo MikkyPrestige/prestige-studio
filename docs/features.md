@@ -1,0 +1,97 @@
+# Feature details
+
+The longer descriptions of what the studio does. The short version is in the [README](../README.md); the JSON side is in the [cue sheet reference](./cue-sheet.md).
+
+## Editing
+
+### Simple and Code views
+
+a *Simple | Code* switch at the top of the page. *Simple* (the default) hides the JSON box and the Apply button: the panel under the timeline, the timeline buttons and the Templates dialog change the sheet and apply it themselves, and problems are listed with plain names ("Cue 2 · Speed" instead of "params.speed"). *Code* shows the JSON box and the Apply button exactly as before. The choice is remembered in this browser. Going from Code to Simple applies the JSON first, and stays in Code, with the reason, if it has errors. A sheet with errors that the panel cannot fix shows a note with a button that opens Code. The JSON editor stays in the page in both views (only hidden), and it is still the one source of truth.
+
+### New sheet and the rig picker
+
+*New* in the sheet bar opens a dialog: a *Blank sheet* (one cue, 6 s) or *From a template* (opens Templates). Whatever was in the editor is kept as for any replacement (Recovered, Undo replace). *Add cue* shows a list of rigs with each one's description, grouped LUKSO / Motion / Music, with a search box (every word you type has to appear in the rig name, description or group).
+
+### Edit panel (no JSON needed)
+
+under the timeline, a *Sheet* box and a *Cue* box. *Sheet*: title, accent colour (pink, gold, cyan, ivory, or any colour from the picker), clip length (1 to 600 s) and caption style (Box or Lyric). *Cue*: the rig (grouped LUKSO, Motion, Music, with its one-line description) and the caption of the cue under the playhead; with the playhead in a gap it says so. A field is written when you leave it (or press Enter), as a safe edit of the JSON, so the JSON stays the one source of truth and you can still edit it by hand.
+
+Changing a cue's rig keeps the shared settings (`speed`, `scale`, `intensity`, `react`, `transition`) and the settings the new rig reads, drops the ones it would ignore (for example badge labels when moving off a LUKSO rig), and says which. Changing a caption keeps its word timing and tells you when the words no longer match it. A change that would leave the sheet with an error is refused: the reason shows in a red line under the panel and the field goes back to what the sheet says. Every change is one Undo replace step (Undo replace steps back one change only).
+
+Under the caption, a closed *Settings* section (it says how many you have changed) lists everything the chosen rig reads, built from the rig registry so a new rig gets the right fields with no extra work: the badge text on LUKSO rigs (the main badge, and one box per other badge showing its default text; leave a box empty to keep that badge's default, and the permission matrix adds `: ON` / `: LOCKED` itself), the rig's own settings (shape, how many, vinyl or disc, tempo in BPM, with the same ranges the validator checks), and for every rig speed, size, intensity, audio reaction and camera ease. Sliders send their value when you let go and each has a *Reset* that takes the setting out of the JSON; a camera ease you leave alone shows the sheet's own default. The default badge texts are written down in `src/studio/paramSpecs.js`, and a test builds every LUKSO rig to check they match what it really draws, so adding a LUKSO rig means adding its entry there (the test fails until you do).
+
+Under the caption, a closed *Word timing* section edits the lyric highlight by hand: one row per caption word with its start time, a field you can type in, − and + (0.05 s), and *Here*, which starts the word at the playhead (move the playhead to where you hear it, press Here). A word cannot start before the word before it, after the word after it, or outside the cue; such a change is refused with the reason, not moved. *Spread evenly* gives every word a start across the cue by word length and replaces the current timing (Undo replace brings it back); it is the starting point for a cue with no timing, or one whose caption was edited so the word count no longer matches. Changing a caption still keeps its old timing and warns, as before.
+
+Make your own template two ways: press *Templates* → *Add template* (opens a new small sheet in the editor, 2 cues, 5 s; rewrite it by hand or with the panel, then *Save as…*, where *Also show in Templates* is already ticked), or build a sheet any way you like and tick that box in *Save as…*. Anything unsaved that was in the editor is kept as usual (Recovered, Undo replace).
+
+### Cue Timeline
+
+A strip under the stage shows every cue as a block along the clip, with a ruler, a playhead and the cue on screen highlighted. Tap or drag it to scrub (Enter on a focused block jumps to that cue). Hatched areas mark where the camera and rig are easing in from the previous cue; overlapping cues stack in rows; cues cut off by the clip length or starting after it are flagged.
+
+### Drag to edit times
+
+On the cue timeline, each block has a handle on its left and right edge. Drag one to change that cue's start or end; it snaps to other cues' edges, the clip ends and the playhead, otherwise to 0.05 s. When two cues meet at a cut, dragging the cut moves both so there is no gap. No cue can be made shorter than 0.3 s. Esc cancels a drag. With a handle focused, the arrow keys nudge by 0.1 s (Shift: 0.5 s). The new times are written into the JSON in the editor (reformatted with 2-space indentation), and Undo replace steps back one change. Cues that start after the clip ends have no handles; edit those in the editor.
+
+### Add, split and delete cues
+
+Move the playhead, then use the buttons under the timeline. *Add cue* opens a small dialog (pick the rig, optional caption) and fills up to 2 s from the playhead, stopping at the next cue or the end of the clip; it needs a gap of at least 0.3 s. *Split* cuts the cue under the playhead in two, each half at least 0.3 s, keeping the action, caption and params (the second half does not inherit a per-cue `transition`). *Delete* removes the cue under the playhead (the last remaining cue can't be deleted; if the deleted cue was the last one and the sheet has no `duration`, the clip length is pinned so the clip does not shrink). Every change is a safe edit of the JSON in the editor: it is refused, with a reason, if the editor text no longer matches the timeline or the result would not validate.
+
+A refusal (for example Add cue with the playhead inside a cue, which is always the case on a template that fills the whole clip) shows its reason in a red line right under the buttons and pulses the playhead on the timeline for about a second, so you can see where it is; the line goes away after 8 seconds, on the next button press, or when you move the playhead. With reduced motion turned on in the system, the playhead turns into a thick bar instead of pulsing. The result is reformatted with 2-space indentation, and Undo replace steps back one change.
+
+## Voiceover and audio
+
+### Voiceover Preview Sync
+
+Load local audio tracks (`.mp3`, `.wav`, `.m4a`, `.ogg`, `.flac`, or the sound of a `.mp4`/`.mov`/`.webm` video; what works depends on your browser) to lock timeline playback and captions directly to `audio.currentTime` while keeping MP4 frame export strictly deterministic.
+
+### Audio-Reactive Visuals
+
+Load a voiceover or track and the glow and rig motion follow its loudness; `WAVEFORM_PULSE` draws it as real bars. The same loudness envelope drives the preview and the export, so they match. Set `params.react` to `0` to turn it off for a cue.
+
+### Remove audio
+
+a **Remove** button appears next to Record once audio is loaded. It stops the sound, clears the track and the copy the browser kept (so a reload does not bring it back), and the preview and exports are silent. Audio from Record is gone for good once removed, so keep the recording if you want it; a file you chose can be picked again with **Audio**.
+
+### Record Voiceover
+
+The **Record** button next to Audio records your microphone in the browser (nothing is uploaded), shows a live level and timer, lets you listen back, and then **Use this recording** loads it exactly like a chosen file, ready for Time to voiceover. Needs https and microphone permission; it stops by itself at 10 minutes, and the mic is released as soon as you stop or close the dialog.
+
+### Time to Voiceover
+
+With a voiceover loaded, **Time to voiceover** (next to Save) treats each cue as one line of the audio, in order. It proposes cue start times from the pauses between lines (the longest pauses win; if there are not enough clear ones, the rest are spread evenly and it says so), or you tap **Next line** (or the space bar) as each line begins while it plays. Drag the numbered markers, or use the arrow keys, to fine-tune, press Play to check, then **Apply**. It writes `start`/`end` for every cue (each ends where the next begins) and can set the clip length to the voiceover; everything else in the cues is kept, and Undo replace brings the old times back.
+
+## Templates and saved sheets
+
+### Templates & Saved Sheets
+
+Start from one of the built-in templates, each built from real rigs and validated with no warnings. Colour belongs to the group (LUKSO pink, music gold, general cyan) and nothing else is shared: no rig appears in two templates (a test checks it), so each template has its own shapes and motion. The LUKSO ones are ~30 s scripts you can read aloud at a normal pace (checked by a test at 2.8 words a second or slower), written from the LUKSO docs, with the on-screen badges set to match the words ("onchain" is one word, and a test checks the templates for it), then save your own sheets in the browser (My sheets: open, duplicate, rename, export, delete; Ctrl/Cmd+S saves).
+
+**Your own templates:** tick *Also show in Templates* in **Save as…**, or press *Add to Templates* on a sheet in My sheets (*Remove from Templates* undoes it). The sheet then also appears on the *Yours* tab of the Templates dialog, with a small timeline preview; *Use template* opens a new unsaved sheet from it, so editing that never changes the template, and *Remove* on the card takes it off the list without deleting the sheet. Saving over a template sheet keeps it a template, a duplicate is not one, and a recovered copy cannot be one. Export and import keep the template mark (a plain cue sheet imports as a normal sheet).
+
+The built-in templates stay under *Built-in* and cannot be changed or removed, but each has a *Hide* button that takes it off the list (a *Hidden* list at the bottom has *Show* to bring it back); the choice is kept in this browser only, the template itself is untouched, and a fix shipped for it still reaches you if you show it again.
+
+What is in the editor is autosaved and comes back after a reload. Replacing the editor text keeps a one-level Undo and stashes any unsaved work under "Recovered" (newest 5 kept). Starter text you have not changed (the default sheet, a built-in template or one of your own) is not stashed, and the status line only points at a Recovered copy when one was really saved. The start-up status line shows the real number of rigs from the registry.
+
+Export one sheet or all of them as `.cuesheet.json` and import them on another machine; a bare cue sheet imports too. Sheets live in this browser only (and are lost if site data is cleared), so export what matters. The voiceover is not saved with a sheet; load it again.
+
+### Templates dialog
+
+two tabs, *Built-in* and *Yours*, each with its count (Built-in counts only the ones you have not hidden). *Built-in* has group chips (*All*, *LUKSO*, *Music*, *General*) and keeps the *Hidden* list at the bottom; *Yours* has the *Add template* button. Both tabs have a search box that looks for every word you type in the template's name or description, in any order. Six cards show at a time and *Show more* adds six more. The dialog remembers the last tab you used (in this browser only); the chip and the search start fresh each time it opens. The list logic is in `src/studio/templateList.js`, so it is tested without a browser.
+
+## Export
+
+### Deterministic Frames, 1080×1920 @ 30fps MP4 Export
+
+Frame-by-frame offscreen rendering via Three.js and Mediabunny with optional AAC audio muxing—no cloud render server required. Rendered frames are identical run to run (the encoded bytes can differ slightly, as H.264 encoders aren't bit-exact). High-profile H.264 (with automatic fallback), cancelable, and the voiceover is trimmed or silence-padded to the clip length.
+
+### Batch export
+
+**Batch export** (in the sheet bar) lists your saved sheets. Tick the ones you want, press **Export selected**, and each is rendered to its own 1080×1920 MP4 in turn, using that sheet's own accent colour. When done, download each file, or all of them as one ZIP. Sheets with errors are greyed out. Failures are listed per sheet and don't stop the rest; **Cancel** stops after the current frame. Voiceovers are not saved with sheets, so audio is off by default; tick the box to add the currently loaded voiceover to every clip. Up to 25 sheets at a time. Finished clips are held in memory until you close the page, so do a few at a time on a phone. Keep the tab in front while it runs.
+
+### Smaller file
+
+a *Smaller file* switch next to **Export MP4** encodes the video at 5 Mbps instead of 8 (audio stays 128 kbps), and the file name ends in `-1080x1920-small.mp4` so you can tell it from a normal one. It is remembered in the browser, locked while an export runs, and Batch export follows it (a note in the dialog says so). A busy clip comes out about a third smaller; a simple one barely changes, because the encoder already uses less than it is allowed. The lower bitrate shows a little more blockiness in smooth backgrounds when the contrast is stretched far beyond what a viewer sees. The numbers live in `src/studio/exportSize.js`, checked by `tests/exportSize.test.js`.
+
+### Your logo in the MP4
+
+the exported video draws the same P logo as the preview (`src/assets/p-logo.jpg`), at the same size and spot (96 px on the 1080-wide frame, centred on the brand strip in both the preview and the export), instead of a drawn P in a box. If the image cannot load, the export still finishes and uses the drawn P box. To change the logo, replace that file.
