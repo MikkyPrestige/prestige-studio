@@ -72,12 +72,12 @@ function buildSetupBundle(rig) {
 
   const mainBadge = rig._registerBadge("SETUP DATA", "primary");
   mainBadge.sprite.position.set(0, 0.0, 0.4);
-  const subBadge = rig._registerBadge("PROFILE, RECEIVER, CONTROLLER", "secondary");
+  const subBadge = rig._registerBadge("INFO, RECEIVER, PERMS", "secondary");
   subBadge.sprite.position.set(0, -0.65, 0.3);
   rig.setupBundleGroup.add(mainBadge.sprite, subBadge.sprite);
   rig.setupBundleBadges = [
     { badge: mainBadge, defaultText: "SETUP DATA" },
-    { badge: subBadge, defaultText: "PROFILE, RECEIVER, CONTROLLER" },
+    { badge: subBadge, defaultText: "INFO, RECEIVER, PERMS" },
   ];
 }
 
@@ -90,7 +90,7 @@ export const entries = {
     category: "lukso",
     summary: "Three items wait above a profile block: a profile card, a receiver plug and a key with permission switches. They go into the profile one after another, each lighting one mark on it.",
     params: [
-      `${BADGE_NOTE}. label: "SETUP DATA"; labels: "PROFILE, RECEIVER, CONTROLLER"`,
+      `${BADGE_NOTE}. label: "SETUP DATA"; labels: "INFO, RECEIVER, PERMS"`,
     ],
     update(rig, { u, t, params }) {
       rig.setupBundleGroup.visible = true;

@@ -12,15 +12,46 @@ const TEXT_MAX_WIDTH = 520; // the box is 612 wide; the dot sits at the left
  * The canvas font for a badge label: big enough to read on a phone, shrinking a step at a time
  * until a long label fits the box. `measure(font, text)` returns the text width in canvas pixels.
  */
+const FACE = "Inter, system-ui, -apple-system, sans-serif";
+const WRAP_BELOW_PX = 33; // a one-line label that would shrink to 32 px or less is wrapped instead
+const WRAP_PX = 36; // two short lines at this size beat one long line at 32 or less
+const WRAP_LINE_HEIGHT = 42;
+const weightOf = (variant) => (variant === "primary" ? 700 : 600);
+
 export function badgeFont(text, variant, measure) {
-  const weight = variant === "primary" ? 700 : 600;
-  const face = "Inter, system-ui, -apple-system, sans-serif";
+  const weight = weightOf(variant);
   let px = variant === "primary" ? PRIMARY_PX : SECONDARY_PX;
   for (; px > MIN_PX; px -= 2) {
-    const width = measure(`${weight} ${px}px ${face}`, text);
+    const width = measure(`${weight} ${px}px ${FACE}`, text);
     if (typeof width !== "number" || width <= TEXT_MAX_WIDTH) break;
   }
-  return `${weight} ${px}px ${face}`;
+  return `${weight} ${px}px ${FACE}`;
+}
+
+/**
+ * How a label is drawn: `{ font, lines, lineHeight }`. Most labels are one line at the size
+ * `badgeFont` finds. A label that would end up at 32 px or smaller keeps all its words and goes
+ * on two lines at 36 px instead, split at the space that makes the longer line shortest, as long
+ * as both lines fit the box. Otherwise it stays on one line.
+ */
+export function badgeLayout(text, variant, measure) {
+  const font = badgeFont(text, variant, measure);
+  const single = { font, lines: [text], lineHeight: 0 };
+  const px = Number(/(\d+)px/.exec(font)[1]);
+  if (px >= WRAP_BELOW_PX) return single;
+  const words = text.split(" ");
+  const wrapFont = `${weightOf(variant)} ${WRAP_PX}px ${FACE}`;
+  let best = null;
+  for (let k = 1; k < words.length; k++) {
+    const a = words.slice(0, k).join(" ");
+    const b = words.slice(k).join(" ");
+    const wa = measure(wrapFont, a);
+    const wb = measure(wrapFont, b);
+    if (typeof wa !== "number" || typeof wb !== "number") continue;
+    const widest = Math.max(wa, wb);
+    if (widest <= TEXT_MAX_WIDTH && (!best || widest < best.widest)) best = { lines: [a, b], widest };
+  }
+  return best ? { font: wrapFont, lines: best.lines, lineHeight: WRAP_LINE_HEIGHT } : single;
 }
 
 export function createBadge(text, accentHex = "#FF2975", variant = "primary") {
@@ -75,11 +106,15 @@ export function createBadge(text, accentHex = "#FF2975", variant = "primary") {
       ctx.fillStyle = badge.variant === "muted" ? "#6b7280" : badge.accentHex;
       ctx.fill();
 
-      ctx.font = badgeFont(badge.text, badge.variant, (f, str) => { ctx.font = f; return ctx.measureText(str).width; });
+      const layout = badgeLayout(badge.text, badge.variant, (f, str) => { ctx.font = f; return ctx.measureText(str).width; });
+      ctx.font = layout.font;
       ctx.fillStyle = badge.variant === "muted" ? "#9CA3AF" : "#E6E2D8";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(badge.text, canvas.width / 2 + 10, canvas.height / 2 + 1);
+      layout.lines.forEach((line, i) => {
+        const y = canvas.height / 2 + 1 + (i - (layout.lines.length - 1) / 2) * layout.lineHeight;
+        ctx.fillText(line, canvas.width / 2 + 10, y);
+      });
 
       texture.needsUpdate = true;
     },

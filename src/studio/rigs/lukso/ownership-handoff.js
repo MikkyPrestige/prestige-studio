@@ -59,12 +59,12 @@ function buildOwnershipHandoff(rig) {
 
   const mainBadge = rig._registerBadge("POST-DEPLOYMENT MODULE", "primary");
   mainBadge.sprite.position.set(0, 0.0, 0.4);
-  const subBadge = rig._registerBadge("OWNERSHIP PASSES TO KEY MANAGER", "secondary");
+  const subBadge = rig._registerBadge("THEN TO KEY MANAGER", "secondary");
   subBadge.sprite.position.set(0, -0.65, 0.3);
   rig.ownershipHandoffGroup.add(mainBadge.sprite, subBadge.sprite);
   rig.ownershipHandoffBadges = [
     { badge: mainBadge, defaultText: "POST-DEPLOYMENT MODULE" },
-    { badge: subBadge, defaultText: "OWNERSHIP PASSES TO KEY MANAGER" },
+    { badge: subBadge, defaultText: "THEN TO KEY MANAGER" },
   ];
 }
 
@@ -77,7 +77,7 @@ export const entries = {
     category: "lukso",
     summary: "A module block owns the new profile first, over a lit link, while setup marks appear on the profile; then that link goes out and a new one joins the profile to the Key Manager, which gets a seal.",
     params: [
-      `${BADGE_NOTE}. label: "POST-DEPLOYMENT MODULE"; labels: "OWNERSHIP PASSES TO KEY MANAGER"`,
+      `${BADGE_NOTE}. label: "POST-DEPLOYMENT MODULE"; labels: "THEN TO KEY MANAGER"`,
     ],
     update(rig, { u, t, params }) {
       rig.ownershipHandoffGroup.visible = true;

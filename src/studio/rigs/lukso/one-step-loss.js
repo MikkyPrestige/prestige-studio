@@ -59,12 +59,12 @@ function buildOneStepLoss(rig) {
 
   const mainBadge = rig._registerBadge("ONE STEP", "primary");
   mainBadge.sprite.position.set(0, 0.0, 0.4);
-  const subBadge = rig._registerBadge("WRONG ADDRESS, CONTROL GONE", "secondary");
+  const subBadge = rig._registerBadge("MISTYPED, CONTROL LOST", "secondary");
   subBadge.sprite.position.set(0, -0.65, 0.3);
   rig.oneStepLossGroup.add(mainBadge.sprite, subBadge.sprite);
   rig.oneStepLossBadges = [
     { badge: mainBadge, defaultText: "ONE STEP" },
-    { badge: subBadge, defaultText: "WRONG ADDRESS, CONTROL GONE" },
+    { badge: subBadge, defaultText: "MISTYPED, CONTROL LOST" },
   ];
 }
 
@@ -77,7 +77,7 @@ export const entries = {
     category: "lukso",
     summary: "A crown slides in one move from an owner block to an address block that nobody controls. When it lands the block's core goes dim and a crack crosses it, and the owner is left with nothing.",
     params: [
-      `${BADGE_NOTE}. label: "ONE STEP"; labels: "WRONG ADDRESS, CONTROL GONE"`,
+      `${BADGE_NOTE}. label: "ONE STEP"; labels: "MISTYPED, CONTROL LOST"`,
     ],
     update(rig, { u, params }) {
       rig.oneStepLossGroup.visible = true;

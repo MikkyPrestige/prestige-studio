@@ -55,13 +55,13 @@ function buildDelegateSwap(rig) {
 
   rig.delegateSwapGroup.add(rig.dswProfile, rig.dswSocket, rig.dswSlot, rig.dswOld, rig.dswNew, rig.dswRail, rig.dswPacket);
 
-  const mainBadge = rig._registerBadge("UNIVERSAL RECEIVER DELEGATE", "primary");
+  const mainBadge = rig._registerBadge("RECEIVER DELEGATE", "primary");
   mainBadge.sprite.position.set(0, 0.0, 0.4);
   const subBadge = rig._registerBadge("ADDRESS CAN CHANGE", "secondary");
   subBadge.sprite.position.set(0, -0.65, 0.3);
   rig.delegateSwapGroup.add(mainBadge.sprite, subBadge.sprite);
   rig.delegateSwapBadges = [
-    { badge: mainBadge, defaultText: "UNIVERSAL RECEIVER DELEGATE" },
+    { badge: mainBadge, defaultText: "RECEIVER DELEGATE" },
     { badge: subBadge, defaultText: "ADDRESS CAN CHANGE" },
   ];
 }
@@ -75,7 +75,7 @@ export const entries = {
     category: "lukso",
     summary: "A call packet reaches a profile block and is passed along a rail to a delegate module in a slot, which pulses. Then the module is swapped for a different shape and a second packet is passed to the new module. The profile never changes.",
     params: [
-      `${BADGE_NOTE}. label: "UNIVERSAL RECEIVER DELEGATE"; labels: "ADDRESS CAN CHANGE"`,
+      `${BADGE_NOTE}. label: "RECEIVER DELEGATE"; labels: "ADDRESS CAN CHANGE"`,
     ],
     update(rig, { u, t, params }) {
       rig.delegateSwapGroup.visible = true;

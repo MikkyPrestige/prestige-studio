@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { SOLID_LIT } from "../../stage-constants.js";
 
 function buildWaveformPulse(rig) {
   rig.waveformGroup.visible = false;
@@ -17,7 +18,7 @@ function buildWaveformPulse(rig) {
 
     const tip = new THREE.Mesh(
       new THREE.BoxGeometry(0.18, 0.08, 0.26),
-      rig.glowMat,
+      rig.tintMat(SOLID_LIT), // the same lit level as the other rigs, not the full glow
     );
     tip.position.y = 0.84;
 
