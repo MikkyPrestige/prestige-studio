@@ -1,17 +1,20 @@
 // Pure helpers for exporting several saved sheets in one go.
 
 export const MAX_BATCH = 25;
-export const SUFFIX = "-1080x1920.mp4";
+import { fileSuffix } from "./exportSize.js";
+
+export const SUFFIX = fileSuffix(false);
 
 const slug = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50) || "clip";
 
-/** One distinct file name per name, in order: "a-1080x1920.mp4", "a-2-1080x1920.mp4". */
-export function fileNames(names) {
+/** One distinct file name per name, in order: "a-1080x1920.mp4", "a-2-1080x1920.mp4" (or "...-small.mp4" for smaller files). */
+export function fileNames(names, smaller = false) {
+  const suffix = fileSuffix(smaller);
   const used = new Set();
   return names.map((n) => {
     const base = slug(n);
-    let candidate = `${base}${SUFFIX}`;
-    for (let i = 2; used.has(candidate); i++) candidate = `${base}-${i}${SUFFIX}`;
+    let candidate = `${base}${suffix}`;
+    for (let i = 2; used.has(candidate); i++) candidate = `${base}-${i}${suffix}`;
     used.add(candidate);
     return candidate;
   });

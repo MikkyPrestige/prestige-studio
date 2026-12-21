@@ -26,6 +26,7 @@ import { defaultLowMemory } from "./studio/transcribe.js";
 import { queueJob, takeResult } from "./studio/captionsHandoff.js";
 import { INTERRUPTED_MESSAGE, takeInterrupted } from "./studio/crashGuard.js";
 import { pickStorage } from "./studio/library.js";
+import { fileSuffix, loadSmaller, saveSmaller } from "./studio/exportSize.js";
 import { createVoiceoverStore, idbKv } from "./studio/voiceoverStore.js";
 import { removeVoiceover } from "./studio/voiceoverRemove.js";
 import { createBatchDialog } from "./ui/batch-dialog.js";
@@ -66,6 +67,10 @@ let appliedText = ""; // the editor text that is on the stage now
 let lastProblems = { errors: [], warnings: [] };
 let storage = null;
 try { storage = localStorage; } catch { /* blocked: the view just is not remembered */ }
+// "Smaller file": a lower video bitrate for the MP4 (exportSize.js). Remembered here.
+const smallerEl = document.getElementById("smaller-file");
+smallerEl.checked = loadSmaller(storage);
+smallerEl.addEventListener("change", () => saveSmaller(storage, smallerEl.checked));
 const modeSwitch = createModeSwitch({
   app: document.getElementById("app"),
   mount: document.getElementById("mode-mount"),
@@ -520,16 +525,19 @@ const batchDialog = createBatchDialog({
     pausePlayback();
     audioCtrl.beforeExport();
     batchRunning = true;
+    smallerEl.disabled = true; // every clip of the batch uses the setting it started with
     btnExportEl.disabled = true;
     btnApplyCuesEl.disabled = true;
   },
   end: () => {
     batchRunning = false;
+    smallerEl.disabled = false;
     audioCtrl.afterExport();
     renderFrameAt(currentTime);
     btnExportEl.disabled = false;
     btnApplyCuesEl.disabled = false;
   },
+  getSmaller: () => smallerEl.checked,
   exportSheet: async (sheet, { signal, onProgress, withAudio }) => {
     const { exportStudioMp4 } = await import("./studio/exporter.js");
     stage.setAccentColor(sheet.accent);
@@ -541,6 +549,7 @@ const batchDialog = createBatchDialog({
       audio: withAudio ? audioEnv : null,
       signal,
       onProgress,
+      smaller: smallerEl.checked,
     });
   },
 });
@@ -582,13 +591,15 @@ btnExportEl.addEventListener("click", async () => {
   pausePlayback();
   audioCtrl.beforeExport();
   exportAbort = new AbortController();
+  const smaller = smallerEl.checked; // fixed for this export
+  smallerEl.disabled = true;
   btnExportEl.disabled = true;
   btnApplyCuesEl.disabled = true;
   btnCancelEl.hidden = false;
   btnCancelEl.disabled = false;
   progressBarEl.hidden = false;
   progressBarEl.value = 0;
-  setStatus("Rendering deterministic 1080×1920 @ 30fps MP4...");
+  setStatus(smaller ? "Rendering deterministic 1080×1920 @ 30fps MP4 (smaller file)..." : "Rendering deterministic 1080×1920 @ 30fps MP4...");
 
   try {
     // Loaded on demand: the encoder code is only needed when exporting.
@@ -599,6 +610,7 @@ btnExportEl.addEventListener("click", async () => {
       audioBuffer,
       audio: audioEnv,
       signal: exportAbort.signal,
+      smaller,
       onProgress: (p) => {
         progressBarEl.value = p;
         setStatus(`Encoding video... ${Math.round(p * 100)}%`);
@@ -611,7 +623,7 @@ btnExportEl.addEventListener("click", async () => {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-");
     a.href = url;
-    a.download = `${safeName}-1080x1920.mp4`;
+    a.download = `${safeName}${fileSuffix(smaller)}`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
 
@@ -628,6 +640,7 @@ btnExportEl.addEventListener("click", async () => {
     audioCtrl.afterExport();
     // Put the preview back on the frame the scrubber shows.
     renderFrameAt(currentTime);
+    smallerEl.disabled = false;
     btnExportEl.disabled = false;
     btnApplyCuesEl.disabled = false;
     setTimeout(() => {

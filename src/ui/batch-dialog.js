@@ -17,12 +17,13 @@ import { createZip } from "../studio/zip.js";
  * @param {() => void} o.end     called after the run (restore the preview)
  * @param {(blob:Blob, name:string) => void} [o.download]
  */
-export function createBatchDialog({ listSheets, getSheet, parse, getVoiceover, exportSheet, begin, end, download = defaultDownload }) {
+export function createBatchDialog({ listSheets, getSheet, parse, getVoiceover, exportSheet, begin, end, getSmaller = () => false, download = defaultDownload }) {
   let abort = null;
   let results = [];
   let names = [];
 
   const note = h("p", { class: "dialog-note", text: "Renders each selected sheet to its own 1080×1920 MP4, one after another. Keep this tab open and in front while it runs." });
+  const sizeNote = h("p", { class: "dialog-note" });
   const listEl = h("div", { class: "sheet-list" });
   const audioBox = h("input", { type: "checkbox", id: "batch-audio" });
   const audioRow = h("label", { class: "dialog-note" }, audioBox, " ");
@@ -36,7 +37,7 @@ export function createBatchDialog({ listSheets, getSheet, parse, getVoiceover, e
   const startBtn = btn("Export selected", () => start(), "primary small");
   const cancelBtn = btn("Cancel", () => { abort?.abort(); cancelBtn.disabled = true; say("Canceling…"); }, "secondary small", { hidden: "" });
   const zipBtn = btn("Download all as ZIP", () => zip(), "primary small", { hidden: "" });
-  const dlg = makeDialog("Batch export", note, h("div", { class: "sheet-actions" }, selectAll, selectNone), listEl, audioRow, h("div", { class: "sheet-actions" }, startBtn, cancelBtn), bar, msg, outEl, zipBtn);
+  const dlg = makeDialog("Batch export", note, h("div", { class: "sheet-actions" }, selectAll, selectNone), listEl, sizeNote, audioRow, h("div", { class: "sheet-actions" }, startBtn, cancelBtn), bar, msg, outEl, zipBtn);
 
   const boxes = () => [...listEl.querySelectorAll("input[type=checkbox]")];
   const say = (m, isError = false) => { msg.textContent = m; msg.className = isError ? "dialog-error" : "dialog-note"; };
@@ -82,7 +83,7 @@ export function createBatchDialog({ listSheets, getSheet, parse, getVoiceover, e
       if (!parsed.sheet) { say(`"${name}" could not be read. Leave it out or fix it first.`, true); return; }
       items.push({ id, name, sheet: parsed.sheet });
     }
-    const files = fileNames(items.map((i) => i.name));
+    const files = fileNames(items.map((i) => i.name), getSmaller());
     const withAudio = audioBox.checked && !!getVoiceover();
     abort = new AbortController();
     results = [];
@@ -150,6 +151,8 @@ export function createBatchDialog({ listSheets, getSheet, parse, getVoiceover, e
     const vo = getVoiceover();
     audioRow.hidden = !vo;
     audioBox.checked = false;
+    sizeNote.hidden = !getSmaller();
+    sizeNote.textContent = getSmaller() ? "Smaller files are on (the switch next to Export MP4): every clip is encoded at a lower bitrate and gets “small” added to its name." : "";
     audioText.textContent = vo ? `Add the loaded voiceover (${vo.name}) to every clip. Only tick this if it fits all of them.` : "";
     render();
     dlg.showModal();

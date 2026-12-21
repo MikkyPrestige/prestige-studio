@@ -14,6 +14,7 @@ import { buildTimeline } from './timeline.js';
 import { drawCaptionLayers } from './captions.js';
 import { BRAND_PALETTE } from './schema.js';
 import { LOGO_GAP, LOGO_SIZE, loadBrandLogo } from './brandLogo.js';
+import { bitrateFor } from './exportSize.js';
 
 // Draws the fixed 9:16 PRESTIGE Safe-Zone Wrapper onto a 1080x1920 2D context
 // `captions` are the layers from timeline.captionsAt; a plain `caption` string
@@ -59,7 +60,6 @@ export function drawSafeZoneOverlay(ctx, { title, accent, caption, captions, cap
   ctx.restore();
 }
 
-const VIDEO_BITRATE = 8_000_000; // 8 Mbps
 const AUDIO_BITRATE = 128_000; // 128 kbps AAC
 
 // H.264 profiles to try, best first. All are Level 4.0, which fits
@@ -78,13 +78,13 @@ export function isAbortError(err) {
   return err?.name === 'AbortError';
 }
 
-async function pickVideoCodecString() {
+async function pickVideoCodecString(bitrate) {
   for (const fullCodecString of AVC_CODEC_STRINGS) {
     const ok = await canEncodeVideo('avc', {
       width: OUTPUT_WIDTH,
       height: OUTPUT_HEIGHT,
       frameRate: OUTPUT_FPS,
-      quality: new Quality({ bitrate: VIDEO_BITRATE }),
+      quality: new Quality({ bitrate }),
       fullCodecString,
     });
     if (ok) return fullCodecString;
@@ -119,6 +119,7 @@ export async function exportStudioMp4({
   audio = null, // loudness envelope from computeEnergyEnvelope, or null
   onProgress,
   signal,
+  smaller = false, // the "Smaller file" export: a lower video bitrate (exportSize.js)
 }) {
   if (typeof VideoEncoder === 'undefined') {
     throw new Error(
@@ -143,7 +144,8 @@ export async function exportStudioMp4({
   const durationSec = cueSheet.duration;
   const totalFrames = Math.max(1, Math.round(durationSec * OUTPUT_FPS));
 
-  const fullCodecString = await pickVideoCodecString();
+  const bitrate = bitrateFor(smaller);
+  const fullCodecString = await pickVideoCodecString(bitrate);
   throwIfAborted();
 
   const audioBuffer = decoded ? fitAudioToDuration(decoded, durationSec) : null;
@@ -176,7 +178,7 @@ export async function exportStudioMp4({
   const videoSource = new CanvasSource(compositeCanvas, {
     codec: 'avc',
     fullCodecString,
-    quality: new Quality({ bitrate: VIDEO_BITRATE }),
+    quality: new Quality({ bitrate }),
     keyFrameInterval: 2,
   });
   output.addVideoTrack(videoSource, { frameRate: OUTPUT_FPS });
