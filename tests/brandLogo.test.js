@@ -70,7 +70,7 @@ describe("drawSafeZoneOverlay with the logo", () => {
 });
 
 describe("the export matches the preview badge", () => {
-  it("logo size and gap are the preview's 24px and 10px, scaled to 1080 wide", () => {
+  it("logo size and gap are the preview's 32px and 10px, scaled to 1080 wide", () => {
     const badge = css.match(/\.p-badge\s*\{[^}]*\}/)[0];
     const px = Number(badge.match(/width:\s*(\d+)px/)[1]);
     const gap = Number(css.match(/\.top-header\s*\{[^}]*\}/)[0].match(/gap:\s*(\d+)px/)[1]);

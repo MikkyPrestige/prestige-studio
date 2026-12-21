@@ -68,7 +68,8 @@ body {
 
 .top-header {
   position: absolute;
-  top: 6.25%; /* HEADER_Y 120 / 1920 */
+  top: 6.25%; /* HEADER_Y 120 / 1920: the middle of the strip, as in the export */
+  transform: translateY(-50%);
   left: 7.77%; /* ~84 / 1080 */
   right: 7.77%;
   display: flex;
@@ -79,8 +80,8 @@ body {
 .p-badge {
   overflow: hidden;
   padding: 0;
-  width: 24px;
-  height: 24px;
+  width: 32px;
+  height: 32px;
 }
 
 .p-badge img {

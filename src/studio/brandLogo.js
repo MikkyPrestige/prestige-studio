@@ -3,9 +3,9 @@
 // export falls back to the drawn P box and still finishes.
 import logoUrl from "../assets/p-logo.jpg";
 
-// Same size and gap as the preview badge (24px and a 10px gap on a 360px
+// Same size and gap as the preview badge (32px and a 10px gap on a 360px
 // wide stage), scaled to the 1080px frame.
-export const LOGO_SIZE = 72;
+export const LOGO_SIZE = 96;
 export const LOGO_GAP = 30;
 
 export function loadBrandLogo({ url = logoUrl, createImage = () => new Image(), timeoutMs = 4000 } = {}) {
