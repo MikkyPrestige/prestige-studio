@@ -39,15 +39,17 @@ export const PALETTES = {
   },
   lagoon: {
     label: "Lagoon", group: "LUKSO", hint: "Deep teal with a cyan glow",
-    stops: [[0, "#031C2E"], [0.5, "#06364F"], [1, "#09505F"]],
-    spots: [{ x: 0.5, y: 0.44, r: 0.6, k: 0.45, hex: "#0E8FA0" }],
+    stops: [[0, "#052A40"], [0.5, "#084A62"], [1, "#0B6C78"]],
+    spots: [
+      { x: 0.5, y: 0.44, r: 0.6, k: 0.5, hex: "#12A4B4" },
+    ],
     vig: 0.25,
   },
   ember: {
     label: "Ember", group: "LUKSO", hint: "Dark wine into red, an amber glow",
-    stops: [[0, "#2B0620"], [0.5, "#6A1030"], [1, "#C2432B"]],
+    stops: [[0, "#40092E"], [0.5, "#841A3E"], [1, "#D04A2C"]],
     spots: [
-      { x: 0.5, y: 0.44, r: 0.6, k: 0.5, hex: "#8A1A40" },
+      { x: 0.5, y: 0.44, r: 0.6, k: 0.5, hex: "#A02052" },
       { x: 0.5, y: 1.04, r: 0.7, k: 0.45, hex: "#FFB04A" },
     ],
     vig: 0.2,

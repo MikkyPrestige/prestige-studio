@@ -112,6 +112,13 @@ describe("every palette, measured", () => {
       expect(min, id).toBeGreaterThan(0.005);
     }
   });
+  it("Ember and Lagoon stay lifted: about 2.5 times Lift's brightness, so they do not read as dark on a feed", () => {
+    for (const id of ["ember", "lagoon"]) {
+      let sum = 0, cnt = 0;
+      grid(id, (u, v, c) => { sum += luminance(c); cnt++; });
+      expect(sum / cnt, id).toBeGreaterThan(liftMean * 2.4);
+    }
+  });
   it("keeps the ivory caption text at 3:1 or better in the caption zone, even without its box", () => {
     for (const id of PALETTE_IDS) {
       grid(id, (u, v, c) => {
@@ -162,8 +169,8 @@ describe("every palette, measured", () => {
     const want = {
       dusk: [[74, 31, 163], [173, 23, 92], [216, 89, 100]],
       nightfall: [[75, 44, 207], [19, 7, 75], [237, 114, 94]],
-      lagoon: [[10, 105, 123], [3, 26, 43], [8, 75, 90]],
-      ember: [[121, 21, 56], [41, 5, 30], [214, 124, 56]],
+      lagoon: [[13, 128, 145], [4, 39, 60], [10, 102, 113]],
+      ember: [[144, 28, 72], [61, 8, 44], [221, 126, 56]],
       aurora: [[17, 116, 106], [6, 19, 48], [86, 28, 134]],
       royal: [[67, 107, 215], [9, 21, 76], [40, 24, 132]],
       velvet: [[121, 22, 42], [40, 5, 15], [159, 58, 42]],
