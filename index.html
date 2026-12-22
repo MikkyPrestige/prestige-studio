@@ -66,12 +66,7 @@
       <!-- Right: Cue Sheet & Export -->
       <section class="editor-column">
         <div class="panel-header">
-          <div>
-            <h1>PRESTIGE STUDIO</h1>
-            <p class="subtitle">
-              Browser-Based 3D Motion Studio — 1080×1920 @ 30fps
-            </p>
-          </div>
+          <h1 class="sr-only">Prestige Studio</h1>
           <div class="header-actions">
             <label
               class="smaller-toggle"
@@ -90,7 +85,12 @@
             <button id="btn-cancel" type="button" class="btn secondary" hidden>
               Cancel
             </button>
-            <button id="btn-export" type="button" class="btn accent">
+            <button
+              id="btn-export"
+              type="button"
+              class="btn accent"
+              title="Renders a 1080×1920 MP4 at 30 fps, frame by frame"
+            >
               Export MP4
             </button>
           </div>
