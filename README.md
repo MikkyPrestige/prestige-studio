@@ -70,7 +70,7 @@ Every setting is explained in the [cue sheet reference](docs/cue-sheet.md). You 
 
 **Look**
 
-- **14 backgrounds.** Dark, Lift and Bright, plus 11 fixed-colour palettes (6 for LUKSO, 5 for music). Every built-in template opens with its own. [Cue sheet reference](docs/cue-sheet.md#background).
+- **18 backgrounds.** Dark, Lift and Bright, plus 15 fixed-colour palettes (9 for LUKSO, 6 for music). Every built-in template opens with its own. [Cue sheet reference](docs/cue-sheet.md#background).
 - **Readable by design.** Rig labels stay inside the frame and clear of the caption, and gold stays gold instead of clipping to white. Tests hold this in place. [Rendering notes](docs/notes/rendering.md).
 
 **Export**

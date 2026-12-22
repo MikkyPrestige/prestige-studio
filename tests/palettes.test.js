@@ -33,8 +33,12 @@ const byte = (c) => c.map((x) => Math.round(x * 255));
 const grid = (id, fn) => {
   for (let v = 0; v <= 1.0001; v += 0.02) for (let u = 0; u <= 1.0001; u += 0.05) fn(u, v, paletteAt(id, u, v));
 };
-const LUKSO = ["dusk", "nightfall", "lagoon", "ember", "aurora", "royal"];
-const MUSIC = ["velvet", "emerald", "cobalt", "neonclub", "rosewood"];
+// LUKSO palettes are the pink family (pink, magenta, rose, red, wine, purple); Music
+// palettes never are. The LUKSO templates use the first six; Velvet, Rosewood and
+// Neon club stay for sheets that already use them.
+const LUKSO = ["dusk", "nightfall", "lagoon", "ember", "aurora", "royal", "velvet", "rosewood", "neonclub"];
+const LUKSO_TEMPLATES = ["dusk", "nightfall", "lagoon", "ember", "aurora", "royal"];
+const MUSIC = ["cobalt", "emerald", "azure", "ocean", "forest", "copper"];
 
 describe("the palette registry", () => {
   it("has the LUKSO and the Music palettes, in picker order, after the three basic modes", () => {
@@ -116,6 +120,21 @@ describe("every palette, measured", () => {
       });
     }
   });
+  it("the Music palettes stay out of the pink family: no pink, magenta, rose, red, wine or purple anywhere in the frame", () => {
+    const hue = ([r, g, b]) => {
+      const mx = Math.max(r, g, b), d = mx - Math.min(r, g, b);
+      if (!d) return null;
+      const h = (mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
+      return { h: (h + 360) % 360, s: d / mx };
+    };
+    for (const id of MUSIC) {
+      grid(id, (u, v, c) => {
+        const x = hue(c);
+        if (!x || x.s < 0.25 || luminance(c) < 0.01) return;
+        expect(x.h < 250 && x.h >= 15, `${id} hue ${Math.round(x.h)} at ${u.toFixed(2)},${v.toFixed(2)}`).toBe(true);
+      });
+    }
+  });
   it("changes smoothly: no step bigger than 16 of 255 between neighbouring texture pixels (banding guard)", () => {
     const W = 32, H = 64;
     for (const id of PALETTE_IDS) {
@@ -150,6 +169,10 @@ describe("every palette, measured", () => {
       velvet: [[121, 22, 42], [40, 5, 15], [159, 58, 42]],
       emerald: [[22, 131, 92], [3, 33, 24], [13, 102, 71]],
       cobalt: [[43, 83, 206], [5, 17, 60], [25, 45, 153]],
+      azure: [[6, 40, 87], [26, 119, 211], [28, 115, 197]],
+      ocean: [[7, 57, 106], [11, 86, 161], [13, 132, 146]],
+      forest: [[6, 46, 20], [13, 86, 40], [20, 117, 51]],
+      copper: [[67, 29, 6], [101, 46, 9], [206, 137, 61]],
       neonclub: [[90, 26, 162], [32, 5, 58], [170, 18, 101]],
       rosewood: [[135, 60, 99], [44, 17, 36], [117, 48, 84]],
     };
@@ -357,13 +380,26 @@ describe("the built-in templates and their backgrounds", () => {
       expect(r.warnings, t.id).toEqual([]);
     }
   });
-  it("Music templates use a music palette", () => {
-    for (const t of TEMPLATES.filter((x) => x.group === "Music")) expect(MUSIC, t.id).toContain(t.sheet.background);
+  it("Music and General templates use a Music palette: pink and its relatives are for LUKSO only", () => {
+    for (const t of TEMPLATES.filter((x) => x.group !== "LUKSO")) {
+      expect(MUSIC, t.id).toContain(t.sheet.background);
+      expect(PALETTES[t.sheet.background].group, t.id).toBe("Music");
+    }
+  });
+  it("gold reads on the palettes of the Music templates, 3:1 or better where the rigs are", () => {
+    const gold = luminance(parseHex(GOLD));
+    for (const t of TEMPLATES.filter((x) => x.group === "Music")) {
+      let min = Infinity;
+      grid(t.sheet.background, (u, v, c) => {
+        if (u >= 0.15 && u <= 0.85 && v >= 0.2 && v <= 0.7) min = Math.min(min, contrast(gold, luminance(c)));
+      });
+      expect(min, t.id).toBeGreaterThan(3);
+    }
   });
   it("the LUKSO templates are spread out: all six palettes used, none on more than three", () => {
     const counts = {};
     for (const t of lukso) counts[t.sheet.background] = (counts[t.sheet.background] || 0) + 1;
-    expect(Object.keys(counts).sort()).toEqual([...LUKSO].sort());
+    expect(Object.keys(counts).sort()).toEqual([...LUKSO_TEMPLATES].sort());
     for (const n of Object.values(counts)) expect(n).toBeLessThanOrEqual(3);
   });
   it("two templates of the same group do not sit side by side with the same background", () => {

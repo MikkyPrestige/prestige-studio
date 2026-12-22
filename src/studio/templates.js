@@ -360,9 +360,10 @@ const BUILT_IN = [
 ];
 
 // The background each built-in template opens with, so exports do not all look the
-// same. It is set here, once, and the entries above stay as they are. Palettes keep
-// to their own group (LUKSO pink ones, music gold ones); General templates use ones
-// the cyan accent reads clearly on (4:1 or better).
+// same. It is set here, once, and the entries above stay as they are. Pink and its
+// relatives are for LUKSO only: LUKSO templates use LUKSO palettes, and Music and
+// General templates use Music palettes (no pink, magenta, rose, red or purple).
+// General templates also need a palette the cyan accent reads clearly on (3.8:1).
 // `background` goes in front of the cues, next to the other sheet settings.
 const BACKGROUND_BY_TEMPLATE = {
   "lukso-architecture": "dusk",
@@ -378,12 +379,12 @@ const BACKGROUND_BY_TEMPLATE = {
   "transfer-ownership": "royal",
   "universal-receiver": "lagoon",
   "assets-lists": "dusk",
-  "track-teaser": "neonclub",
+  "track-teaser": "forest",
   "lyric-video": "cobalt",
-  "release-announcement": "velvet",
-  "hook-proof-cta": "neonclub",
-  "camera-showcase": "rosewood",
-  "blank-starter": "nightfall",
+  "release-announcement": "azure",
+  "hook-proof-cta": "copper",
+  "camera-showcase": "ocean",
+  "blank-starter": "forest",
 };
 
 export const TEMPLATES = BUILT_IN.map((t) => {

@@ -14,6 +14,9 @@
 //
 // `group` is who it was designed for ("LUKSO" for the pink accent, "Music" for
 // gold). It decides where the swatch sits in the picker and nothing else.
+// Pink and its relatives (pink, magenta, rose, red, wine, purple) belong to LUKSO:
+// the Music palettes never use them, and a test checks the hues. Velvet, Rosewood
+// and Neon club are in that family, so they sit under LUKSO.
 
 export const PALETTES = {
   dusk: {
@@ -62,7 +65,7 @@ export const PALETTES = {
     vig: 0.2,
   },
   velvet: {
-    label: "Velvet", group: "Music", hint: "Dark red with a warm glow at the bottom",
+    label: "Velvet", group: "LUKSO", hint: "Dark red with a warm glow at the bottom",
     stops: [[0, "#2A0510"], [0.5, "#5A0F22"], [1, "#7A1A22"]],
     spots: [
       { x: 0.5, y: 0.44, r: 0.6, k: 0.6, hex: "#8A1A30" },
@@ -70,10 +73,16 @@ export const PALETTES = {
     ],
     vig: 0.2,
   },
-  emerald: {
-    label: "Emerald", group: "Music", hint: "Deep green with a lighter core",
-    stops: [[0, "#03231A"], [0.5, "#0A4A33"], [1, "#0E6B4A"]],
-    spots: [{ x: 0.5, y: 0.44, r: 0.65, k: 0.5, hex: "#1FA877" }],
+  rosewood: {
+    label: "Rosewood", group: "LUKSO", hint: "Dark mauve with a dusty-rose core",
+    stops: [[0, "#2E1226"], [0.5, "#5A2342"], [1, "#7A3358"]],
+    spots: [{ x: 0.5, y: 0.44, r: 0.65, k: 0.55, hex: "#A24A78" }],
+    vig: 0.2,
+  },
+  neonclub: {
+    label: "Neon club", group: "LUKSO", hint: "Purple into hot magenta",
+    stops: [[0, "#22063D"], [0.5, "#4A0F6E"], [1, "#B1136A"]],
+    spots: [{ x: 0.5, y: 0.44, r: 0.6, k: 0.5, hex: "#6A22C8" }],
     vig: 0.2,
   },
   cobalt: {
@@ -82,16 +91,37 @@ export const PALETTES = {
     spots: [{ x: 0.5, y: 0.44, r: 0.65, k: 0.5, hex: "#3B6BFF" }],
     vig: 0.2,
   },
-  neonclub: {
-    label: "Neon club", group: "Music", hint: "Purple into hot magenta",
-    stops: [[0, "#22063D"], [0.5, "#4A0F6E"], [1, "#B1136A"]],
-    spots: [{ x: 0.5, y: 0.44, r: 0.6, k: 0.5, hex: "#6A22C8" }],
+  emerald: {
+    label: "Emerald", group: "Music", hint: "Deep green with a lighter core",
+    stops: [[0, "#03231A"], [0.5, "#0A4A33"], [1, "#0E6B4A"]],
+    spots: [{ x: 0.5, y: 0.44, r: 0.65, k: 0.5, hex: "#1FA877" }],
     vig: 0.2,
   },
-  rosewood: {
-    label: "Rosewood", group: "Music", hint: "Dark mauve with a dusty-rose core",
-    stops: [[0, "#2E1226"], [0.5, "#5A2342"], [1, "#7A3358"]],
-    spots: [{ x: 0.5, y: 0.44, r: 0.65, k: 0.55, hex: "#A24A78" }],
+  azure: {
+    label: "Azure", group: "Music", hint: "Sky blue top and bottom, a deep navy core",
+    stops: [[0, "#1C7CDC"], [0.5, "#0C4390"], [1, "#1E78CE"]],
+    spots: [{ x: 0.5, y: 0.44, r: 0.8, k: 0.8, hex: "#041636" }],
+    vig: 0.2,
+  },
+  ocean: {
+    label: "Ocean", group: "Music", hint: "Blue sliding into teal, a dark blue core",
+    stops: [[0, "#0C5AA8"], [0.5, "#0A4A86"], [1, "#0E8A98"]],
+    spots: [{ x: 0.5, y: 0.44, r: 0.8, k: 0.65, hex: "#052A52" }],
+    vig: 0.2,
+  },
+  forest: {
+    label: "Forest", group: "Music", hint: "Green, a darker green core",
+    stops: [[0, "#0E5A2A"], [0.5, "#093D1C"], [1, "#157A36"]],
+    spots: [{ x: 0.5, y: 0.44, r: 0.75, k: 0.6, hex: "#03180B" }],
+    vig: 0.2,
+  },
+  copper: {
+    label: "Copper", group: "Music", hint: "Brown into amber, a dark core and a golden glow below",
+    stops: [[0, "#6A300A"], [0.5, "#5A280A"], [1, "#B8601A"]],
+    spots: [
+      { x: 0.5, y: 0.44, r: 0.75, k: 0.6, hex: "#2A1204" },
+      { x: 0.5, y: 1.04, r: 0.7, k: 0.4, hex: "#FFC060" },
+    ],
     vig: 0.2,
   },
 };
