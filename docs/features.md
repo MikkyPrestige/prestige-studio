@@ -92,6 +92,10 @@ Frame-by-frame offscreen rendering via Three.js and Mediabunny with optional AAC
 
 a *Smaller file* switch next to **Export MP4** encodes the video at 5 Mbps instead of 8 (audio stays 128 kbps), and the file name ends in `-1080x1920-small.mp4` so you can tell it from a normal one. It is remembered in the browser, locked while an export runs, and Batch export follows it (a note in the dialog says so). A busy clip comes out about a third smaller; a simple one barely changes, because the encoder already uses less than it is allowed. The lower bitrate shows a little more blockiness in smooth backgrounds when the contrast is stretched far beyond what a viewer sees. The numbers live in `src/studio/exportSize.js`, checked by `tests/exportSize.test.js`.
 
+### Louder voice
+
+a *Louder voice* switch next to **Smaller file** measures your voiceover with the standard LUFS method (ITU-R BS.1770: K-weighting, 400 ms blocks, silence and pauses gated out) and, in the export only, raises it to about -16 LUFS, which is close to what social apps play at. It is on by default and remembered in the browser. It only ever raises: a voice already at or above -16 is left alone, the gain stops 1 dB below full scale (sample peak) so it cannot clip, and it never adds more than 12 dB. It is a plain volume change, so the voice sounds the same, only louder; it does not remove noise or compress the dynamics. The status line under the voiceover shows the measured level and what the export will do ("Voice -20.8 LUFS: the export is 4.8 dB louder."). The preview plays at the original level, because a plain audio element cannot go above full volume. Batch export follows the switch, and it is locked while an export runs. The maths lives in `src/studio/loudness.js`.
+
 ### Your logo in the MP4
 
 the exported video draws the same P logo as the preview (`src/assets/p-logo.jpg`), at the same size and spot (96 px on the 1080-wide frame, centred on the brand strip in both the preview and the export), instead of a drawn P in a box. If the image cannot load, the export still finishes and uses the drawn P box. To change the logo, replace that file.

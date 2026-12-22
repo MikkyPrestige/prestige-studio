@@ -15,6 +15,7 @@ import { drawCaptionLayers } from './captions.js';
 import { BRAND_PALETTE } from './schema.js';
 import { LOGO_GAP, LOGO_SIZE, loadBrandLogo } from './brandLogo.js';
 import { bitrateFor } from './exportSize.js';
+import { applyGain, measureBuffer, planVoiceGain } from './loudness.js';
 
 // Draws the fixed 9:16 PRESTIGE Safe-Zone Wrapper onto a 1080x1920 2D context
 // `captions` are the layers from timeline.captionsAt; a plain `caption` string
@@ -120,6 +121,7 @@ export async function exportStudioMp4({
   onProgress,
   signal,
   smaller = false, // the "Smaller file" export: a lower video bitrate (exportSize.js)
+  louderVoice = false, // raise a quiet voiceover towards -16 LUFS, never past -1 dB (loudness.js)
 }) {
   if (typeof VideoEncoder === 'undefined') {
     throw new Error(
@@ -149,6 +151,8 @@ export async function exportStudioMp4({
   throwIfAborted();
 
   const audioBuffer = decoded ? fitAudioToDuration(decoded, durationSec) : null;
+  // fitAudioToDuration made a copy, so the original voiceover is left as it was.
+  if (audioBuffer && louderVoice) applyGain(audioBuffer, planVoiceGain(measureBuffer(audioBuffer)).gain);
   if (audioBuffer) {
     const ok = await canEncodeAudio('aac', {
       numberOfChannels: audioBuffer.numberOfChannels,

@@ -27,6 +27,7 @@ import { queueJob, takeResult } from "./studio/captionsHandoff.js";
 import { INTERRUPTED_MESSAGE, takeInterrupted } from "./studio/crashGuard.js";
 import { pickStorage } from "./studio/library.js";
 import { fileSuffix, loadSmaller, saveSmaller } from "./studio/exportSize.js";
+import { describeVoiceLevel, loadLouder, measureBuffer, planVoiceGain, saveLouder } from "./studio/loudness.js";
 import { createVoiceoverStore, idbKv } from "./studio/voiceoverStore.js";
 import { removeVoiceover } from "./studio/voiceoverRemove.js";
 import { createBatchDialog } from "./ui/batch-dialog.js";
@@ -71,6 +72,15 @@ try { storage = localStorage; } catch { /* blocked: the view just is not remembe
 const smallerEl = document.getElementById("smaller-file");
 smallerEl.checked = loadSmaller(storage);
 smallerEl.addEventListener("change", () => saveSmaller(storage, smallerEl.checked));
+// "Louder voice": the export raises a quiet voiceover (loudness.js). On unless turned off.
+const louderEl = document.getElementById("louder-voice");
+louderEl.checked = loadLouder(storage);
+let voicePlan = null; // what the export would do to the loaded voiceover, for the status line
+const voiceLevelNote = () => (voicePlan ? ` ${describeVoiceLevel(voicePlan, louderEl.checked)}` : "");
+louderEl.addEventListener("change", () => {
+  saveLouder(storage, louderEl.checked);
+  if (voicePlan) setStatus(`Voiceover: ${audioCtrl.getFileName()}.${voiceLevelNote()}`);
+});
 const modeSwitch = createModeSwitch({
   app: document.getElementById("app"),
   mount: document.getElementById("mode-mount"),
@@ -320,6 +330,7 @@ async function loadVoiceoverFile(file, { remember = true } = {}) {
   const loadId = ++audioLoadId;
   audioBuffer = null;
   audioEnv = null;
+  voicePlan = null;
   renderFrameAt(0);
   setStatus(`Analysing ${file.name}...`);
 
@@ -328,9 +339,10 @@ async function loadVoiceoverFile(file, { remember = true } = {}) {
     if (loadId !== audioLoadId) return; // a newer file was chosen meanwhile
     audioBuffer = decoded;
     audioEnv = computeEnergyEnvelope(decoded);
+    try { voicePlan = planVoiceGain(measureBuffer(decoded, 120)); } catch { voicePlan = null; } // only the readout depends on it
     if (remember) voiceoverStore.save(file); // so a reload (or a crashed tab) keeps it
     renderFrameAt(currentTime);
-    setStatus(`Voiceover synced: ${file.name} (visuals react to its loudness).${audioFitNote()}`);
+    setStatus(`Voiceover synced: ${file.name} (visuals react to its loudness).${audioFitNote()}${voiceLevelNote()}`);
   } catch (err) {
     if (loadId !== audioLoadId) return;
     // Playback still works; only reactivity and export audio are unavailable.
@@ -349,7 +361,7 @@ audioRemoveEl.addEventListener("click", async () => {
     pause: pausePlayback,
     cancelLoad: () => { audioLoadId++; }, // a decode still running must not bring the audio back
     clearAudio: () => audioCtrl.clearFile(),
-    clearData: () => { audioBuffer = null; audioEnv = null; },
+    clearData: () => { audioBuffer = null; audioEnv = null; voicePlan = null; },
     clearSaved: () => voiceoverStore.clear(),
     refresh: () => {
       audioNameEl.textContent = "No audio";
@@ -525,13 +537,15 @@ const batchDialog = createBatchDialog({
     pausePlayback();
     audioCtrl.beforeExport();
     batchRunning = true;
-    smallerEl.disabled = true; // every clip of the batch uses the setting it started with
+    smallerEl.disabled = true; // every clip of the batch uses the settings it started with
+    louderEl.disabled = true;
     btnExportEl.disabled = true;
     btnApplyCuesEl.disabled = true;
   },
   end: () => {
     batchRunning = false;
     smallerEl.disabled = false;
+    louderEl.disabled = false;
     audioCtrl.afterExport();
     renderFrameAt(currentTime);
     btnExportEl.disabled = false;
@@ -550,6 +564,7 @@ const batchDialog = createBatchDialog({
       signal,
       onProgress,
       smaller: smallerEl.checked,
+      louderVoice: louderEl.checked,
     });
   },
 });
@@ -592,7 +607,9 @@ btnExportEl.addEventListener("click", async () => {
   audioCtrl.beforeExport();
   exportAbort = new AbortController();
   const smaller = smallerEl.checked; // fixed for this export
+  const louderVoice = louderEl.checked;
   smallerEl.disabled = true;
+  louderEl.disabled = true;
   btnExportEl.disabled = true;
   btnApplyCuesEl.disabled = true;
   btnCancelEl.hidden = false;
@@ -611,6 +628,7 @@ btnExportEl.addEventListener("click", async () => {
       audio: audioEnv,
       signal: exportAbort.signal,
       smaller,
+      louderVoice,
       onProgress: (p) => {
         progressBarEl.value = p;
         setStatus(`Encoding video... ${Math.round(p * 100)}%`);
@@ -641,6 +659,7 @@ btnExportEl.addEventListener("click", async () => {
     // Put the preview back on the frame the scrubber shows.
     renderFrameAt(currentTime);
     smallerEl.disabled = false;
+    louderEl.disabled = false;
     btnExportEl.disabled = false;
     btnApplyCuesEl.disabled = false;
     setTimeout(() => {
