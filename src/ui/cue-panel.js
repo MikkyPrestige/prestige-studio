@@ -7,18 +7,13 @@
 
 import { btn, h } from "./dom.js";
 import { createInlineNote } from "./inline-note.js";
-import { BRAND_PALETTE } from "../studio/schema.js";
+import { ACCENT_SWATCHES, accentFit, autoAccent } from "../studio/looks.js";
 import { BACKGROUND_CHOICES, BACKGROUND_GROUPS, swatchCss } from "../studio/background.js";
 import { DURATION_RANGE, MAX_CAPTION, MAX_TITLE } from "../studio/sheetEdit.js";
 import { paramSpecs } from "../studio/paramSpecs.js";
 import { captionText, captionWords, cueWordStarts } from "../studio/captions.js";
 
-const SWATCHES = [
-  { hex: BRAND_PALETTE.pink, name: "Pink", hint: "LUKSO" },
-  { hex: BRAND_PALETTE.gold, name: "Gold", hint: "music" },
-  { hex: BRAND_PALETTE.cyan, name: "Cyan", hint: "general" },
-  { hex: BRAND_PALETTE.ivory, name: "Ivory", hint: "" },
-];
+const SWATCHES = ACCENT_SWATCHES;
 const BACKDROPS = BACKGROUND_CHOICES;
 const STYLES = [
   { id: "box", label: "Box", hint: "Small text in a dark box" },
@@ -58,6 +53,18 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
       onclick: () => commit(onSheet("accent", s.hex)),
     }));
   const custom = h("input", { type: "color", class: "swatch-custom", "aria-label": "Custom accent colour", title: "Pick another colour" });
+  // Auto colour: keeps the accent if it reads on this background, otherwise suggests
+  // one that does. A button, never automatic. Its answer stays until the sheet changes.
+  let lastAuto = null; // { text, accent, background }
+  const autoBtn = btn("Auto colour", () => onAuto(), "secondary small", { title: "Check that the accent can be seen on this background, and switch to one that can if not" });
+  const fitNote = h("p", { class: "setting-hint accent-note", role: "status", hidden: "" });
+  function onAuto() {
+    const { sheet } = getState();
+    const r = autoAccent(sheet.background, sheet.accent);
+    lastAuto = { text: r.text, accent: r.accent, background: sheet.background };
+    if (r.changed) commit(onSheet("accent", r.accent));
+    else paintSheet();
+  }
   const duration = h("input", {
     type: "number", class: "name-input", min: String(DURATION_RANGE[0]), max: String(DURATION_RANGE[1]), step: "0.5", inputmode: "decimal", "aria-label": "Clip length in seconds",
   });
@@ -88,7 +95,7 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
   const sheetGroup = h("div", { class: "panel-group" },
     h("h3", { text: "Sheet" }),
     field("Title", title),
-    field("Accent", h("div", { class: "swatch-row" }, ...swatchBtns, custom)),
+    field("Accent", h("div", { class: "swatch-row" }, ...swatchBtns, custom), h("div", { class: "accent-tools" }, autoBtn), fitNote),
     h("div", { class: "panel-pair" },
       field("Clip length (s)", duration),
       field("Captions", h("div", { class: "seg-row" }, ...styleBtns))),
@@ -269,6 +276,21 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
     setValue(title, sheet.title ?? "");
     setValue(duration, num(sheet.duration));
     swatchBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(sameHex(sheet.accent, SWATCHES[i].hex))));
+    // How each accent reads on the current background; a low one gets a mark and says so.
+    const bg = typeof sheet.background === "string" ? sheet.background : "void";
+    swatchBtns.forEach((b, i) => {
+      const sw = SWATCHES[i];
+      const low = accentFit(bg, sw.hex)?.level === "low";
+      b.setAttribute("data-fit", low ? "low" : "ok");
+      b.setAttribute("aria-label", `${sw.name} ${sw.hex}${low ? ", hard to see on this background" : ""}`);
+      b.setAttribute("title", `${sw.name}${sw.hint ? ` (${sw.hint})` : ""}${low ? ": hard to see on this background" : ""}`);
+    });
+    const mine = lastAuto && sameHex(lastAuto.accent, sheet.accent) && lastAuto.background === sheet.background;
+    if (!mine) lastAuto = null;
+    const currentFit = accentFit(bg, sheet.accent);
+    const text = mine ? lastAuto.text : currentFit?.level === "low" ? "This accent is hard to see on this background. Press Auto colour." : "";
+    fitNote.textContent = text;
+    fitNote.hidden = !text;
     custom.value = /^#[0-9a-f]{6}$/i.test(sheet.accent) ? sheet.accent.toLowerCase() : "#ff2975";
     const style = sheet.captionStyle === "lyric" ? "lyric" : "box";
     styleBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(STYLES[i].id === style)));
@@ -317,6 +339,6 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
     },
     clearNote: note.clear,
     // For tests and callers that want the pieces.
-    els: { title, duration, rig, caption, swatchBtns, styleBtns, backdropBtns, custom, noteEl, cueHeading, noCue, cueBody, rigSummary, settings, settingsSummary, settingsBody, wtDetails, wtSummary, wtHint, wtList, spreadBtn },
+    els: { title, duration, rig, caption, swatchBtns, styleBtns, backdropBtns, custom, autoBtn, fitNote, noteEl, cueHeading, noCue, cueBody, rigSummary, settings, settingsSummary, settingsBody, wtDetails, wtSummary, wtHint, wtList, spreadBtn },
   };
 }

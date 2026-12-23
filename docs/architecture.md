@@ -41,6 +41,7 @@ prestige-studio/
 │   │   ├── glow.js         # Glow level: bloom base, audio boost, exposure, and the strength formula (pure)
 │   │   ├── palettes.js     # The fixed-colour backgrounds: stops, spots, vignette (pure data)
 │   │   ├── background.js   # Background colours worked out from a sheet's background and accent, plus the accent-blend check (pure)
+│   │   ├── looks.js        # How well an accent reads on a background, and the accent Auto colour suggests (pure)
 │   │   ├── templateList.js # What the Templates dialog shows: tab, chip, search, Show more (pure)
 │   │   ├── cueLayout.js    # Layout maths for the cue strip (pure)
 │   │   ├── batch.js        # Batch export runner and file names
