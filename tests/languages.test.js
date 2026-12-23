@@ -11,9 +11,9 @@ const memStorage = (init = {}) => {
 };
 
 describe("languages", () => {
-  it("lists English first, then Chinese, Japanese and Korean, in that order", () => {
+  it("lists English first, then the languages in the order they were added", () => {
     expect(DEFAULT_LANGUAGE).toBe("en");
-    expect(LANGUAGE_CODES).toEqual(["en", "zh", "ja", "ko"]);
+    expect(LANGUAGE_CODES).toEqual(["en", "zh", "ja", "ko", "de", "fr", "es", "id", "nl"]);
   });
 
   it("tells the model which language to expect, except for English", () => {
@@ -21,13 +21,18 @@ describe("languages", () => {
     expect(whisperLanguage("zh")).toBe("chinese");
     expect(whisperLanguage("ja")).toBe("japanese");
     expect(whisperLanguage("ko")).toBe("korean");
+    expect(whisperLanguage("de")).toBe("german");
+    expect(whisperLanguage("fr")).toBe("french");
+    expect(whisperLanguage("es")).toBe("spanish");
+    expect(whisperLanguage("id")).toBe("indonesian");
+    expect(whisperLanguage("nl")).toBe("dutch");
     expect(whisperLanguage("xx")).toBeNull();
   });
 
   it("keeps the small English-only models for English and uses the multilingual Base and Small for the rest", () => {
     expect(modelSpec("en", "quick").id).toBe("Xenova/whisper-tiny.en");
     expect(modelSpec("en", "better").id).toBe("Xenova/whisper-base.en");
-    for (const code of ["zh", "ja", "ko"]) {
+    for (const code of LANGUAGE_CODES.filter((c) => c !== "en")) {
       expect(modelSpec(code, "quick").id).toBe("Xenova/whisper-base");
       expect(modelSpec(code, "better").id).toBe("Xenova/whisper-small");
       // an English-only model would refuse a language, and tiny is too weak outside English
@@ -51,13 +56,19 @@ describe("languages", () => {
     }
   });
 
-  it("has a name and a native name for every language, and only English is cased", () => {
+  it("has a name and a native name for every language, and only the scripts without capitals are uncased", () => {
     for (const l of Object.values(LANGUAGES)) {
       expect(l.name).toBeTruthy();
       expect(l.native).toBeTruthy();
     }
-    expect(isCased("en")).toBe(true);
+    for (const code of ["en", "de", "fr", "es", "id", "nl"]) expect(isCased(code)).toBe(true);
     for (const code of ["zh", "ja", "ko"]) expect(isCased(code)).toBe(false);
+  });
+
+  it("every language has its own whisper name, with no two the same", () => {
+    const names = LANGUAGE_CODES.filter((c) => c !== "en").map(whisperLanguage);
+    expect(names.every(Boolean)).toBe(true);
+    expect(new Set(names).size).toBe(names.length);
   });
 
   it("remembers the choice, falls back to English, and never throws", () => {

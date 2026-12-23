@@ -11,6 +11,11 @@ export const LANGUAGES = {
   zh: { name: "Chinese", native: "中文", whisper: "chinese", cased: false },
   ja: { name: "Japanese", native: "日本語", whisper: "japanese", cased: false },
   ko: { name: "Korean", native: "한국어", whisper: "korean", cased: false },
+  de: { name: "German", native: "Deutsch", whisper: "german", cased: true },
+  fr: { name: "French", native: "Français", whisper: "french", cased: true },
+  es: { name: "Spanish", native: "Español", whisper: "spanish", cased: true },
+  id: { name: "Indonesian", native: "Bahasa Indonesia", whisper: "indonesian", cased: true },
+  nl: { name: "Dutch", native: "Nederlands", whisper: "dutch", cased: true },
 };
 
 export const LANGUAGE_CODES = Object.keys(LANGUAGES);

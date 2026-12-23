@@ -11,9 +11,9 @@ With a voiceover loaded or recorded, **Auto-captions** listens to it on your dev
 
 ### Languages
 
-The dialog has a language picker (English, Chinese, Japanese, Korean) that is remembered between visits. English uses the small English-only models. The other languages use Whisper's multilingual models: Quick is the Base model and Better is the Small one, both larger downloads than the English pair. The Tiny model is too weak outside English to offer.
+The dialog has a language picker (English, Chinese, Japanese, Korean, German, French, Spanish, Indonesian, Dutch) that is remembered between visits. English uses the small English-only models. The other languages use Whisper's multilingual models: Quick is the Base model and Better is the Small one, both larger downloads than the English pair. The Tiny model is too weak outside English to offer.
 
-Chinese and Japanese are written without spaces, so every character is one caption word: lines break between characters, punctuation stays with the character before it, and the word highlight steps character by character. A Latin word or number inside the text stays whole. Korean uses spaces like English.
+Chinese and Japanese are written without spaces, so every character is one caption word: lines break between characters, punctuation stays with the character before it, and the word highlight steps character by character. A Latin word or number inside the text stays whole. Korean, German, French, Spanish, Indonesian and Dutch use spaces like English; UPPERCASE follows each language's own letters (German ß becomes SS).
 
 The word fixes (LUKSO, LYX, LSP numbers) and UPPERCASE are English only. Accuracy depends on the language, the model and the recording, so read the lines before applying them.
 ### Survives a crashed tab

@@ -91,6 +91,38 @@ describe("cues from Chinese phrases", () => {
   });
 });
 
+describe("European languages", () => {
+  it("upper-cases with each language's own letters: ß, accents, ñ and œ", () => {
+    expect(cleanText("die straße ist größer", { upper: true, glossary: false })).toBe("DIE STRASSE IST GRÖSSER");
+    expect(cleanText("l'œuvre est déjà là", { upper: true, glossary: false })).toBe("L'ŒUVRE EST DÉJÀ LÀ");
+    expect(cleanText("¿qué tal, mañana?", { upper: true, glossary: false })).toBe("¿QUÉ TAL, MAÑANA?");
+  });
+
+  it("keeps the word times of a caption whose letters change length in upper case", () => {
+    const ph = toPhrases(chunks([[" die", 0, 0.3], [" straße", 0.3, 0.9], [" ist", 0.9, 1.1]]));
+    const plan = planCues(sheet(), ph, { mode: "phrases", upper: true, glossary: false, audioSeconds: 2 });
+    const cue = plan.sheet.cues[0];
+    expect(cue.caption).toBe("DIE STRASSE IST");
+    expect(cueWordStarts(cue)).toEqual([0, 0.3, 0.9]);
+  });
+
+  it("splits on sentence ends in these languages, including a Spanish question", () => {
+    const ph = toPhrases(chunks([[" ¿Qué", 0, 0.3], [" tal?", 0.3, 0.6], [" Muy", 1.0, 1.2], [" bien.", 1.2, 1.5]]));
+    expect(ph.map((p) => p.text)).toEqual(["¿Qué tal?", "Muy bien."]);
+  });
+
+  it("names every European language to the model and gives it Base or Small", async () => {
+    const buf = { duration: 5, numberOfChannels: 1, sampleRate: 44100 };
+    for (const [code, name] of [["de", "german"], ["fr", "french"], ["es", "spanish"], ["id", "indonesian"], ["nl", "dutch"]]) {
+      let posted = null;
+      const make = () => ({ terminate() {}, postMessage(m) { posted = m; queueMicrotask(() => this.onmessage({ data: { type: "result", output: { text: "", chunks: [] } } })); } });
+      await transcribe({ buffer: buf, language: code, model: "better", resample: async () => new Float32Array(16000), makeWorker: make }).promise;
+      expect(posted.language).toBe(name);
+      expect(posted.model).toBe("Xenova/whisper-small");
+    }
+  });
+});
+
 describe("transcribe with a language", () => {
   const buf = { duration: 5, numberOfChannels: 1, sampleRate: 44100 };
   const okResample = async () => new Float32Array(16000);
