@@ -12,9 +12,12 @@
 export const LIB_VERSION = "4.3.2";
 export const LIB_URL = `https://cdn.jsdelivr.net/npm/@huggingface/transformers@${LIB_VERSION}`;
 
+import { DEFAULT_LANGUAGE, isLanguage, modelSpec, whisperLanguage } from "./languages.js";
+
+// The English models. Other languages have their own (see languages.js).
 export const MODELS = {
-  quick: { id: "Xenova/whisper-tiny.en", label: "Quick (smallest download)" },
-  better: { id: "Xenova/whisper-base.en", label: "Better (larger download, slower)" },
+  quick: modelSpec(DEFAULT_LANGUAGE, "quick"),
+  better: modelSpec(DEFAULT_LANGUAGE, "better"),
 };
 
 /**
@@ -62,7 +65,7 @@ let pipe = null;
 let loadedModel = null;
 const post = (m) => self.postMessage(m);
 self.onmessage = async (e) => {
-  const { libUrl, model, audio, lowMemory } = e.data;
+  const { libUrl, model, audio, lowMemory, language } = e.data;
   try {
     post({ type: "progress", stage: "download", pct: 0, message: "Loading the speech library..." });
     const lib = await import(libUrl);
@@ -88,7 +91,8 @@ self.onmessage = async (e) => {
       loadedModel = key;
     }
     post({ type: "progress", stage: "listen", pct: null, message: "Listening..." });
-    const opts = { chunk_length_s: 30, stride_length_s: 5 };
+    // The English-only models take no language; the others are told which one to expect.
+    const opts = { chunk_length_s: 30, stride_length_s: 5, ...(language ? { language, task: "transcribe" } : {}) };
     let out;
     try {
       // Word times need the model to keep extra data for every word, which is
@@ -125,6 +129,7 @@ export function explainTranscribeError(message) {
  * @param {object} o
  * @param {AudioBuffer} o.buffer
  * @param {"quick"|"better"} [o.model]
+ * @param {string} [o.language]  a code from languages.js (default English)
  * @param {boolean} [o.lowMemory]  line times only, smallest model build (for phones)
  * @param {(p: {stage: string, pct: number|null, message: string}) => void} [o.onProgress]
  * @param {string} [o.libUrl]
@@ -134,6 +139,7 @@ export function explainTranscribeError(message) {
 export function transcribe({
   buffer,
   model = "quick",
+  language = DEFAULT_LANGUAGE,
   lowMemory = false,
   onProgress = () => {},
   libUrl = LIB_URL,
@@ -151,7 +157,8 @@ export function transcribe({
       if (buffer.duration > MAX_SECONDS) {
         throw new TranscribeError("tooLong", `That audio is ${Math.round(buffer.duration / 60)} minutes long. Transcribing is limited to ${MAX_SECONDS / 60} minutes.`);
       }
-      const spec = MODELS[model];
+      if (!isLanguage(language)) throw new TranscribeError("language", "That language is not available.");
+      const spec = modelSpec(language, model);
       if (!spec) throw new TranscribeError("model", "Unknown model.");
       onProgress({ stage: "prepare", pct: null, message: "Preparing the audio..." });
       const audio = await resample(buffer);
@@ -164,7 +171,7 @@ export function transcribe({
         else if (m.type === "error") { cleanup(); reject(new TranscribeError("model", explainTranscribeError(m.message))); }
       };
       worker.onerror = (e) => { cleanup(); reject(new TranscribeError("worker", explainTranscribeError(e?.message || "the worker failed to start"))); };
-      worker.postMessage({ libUrl, model: spec.id, audio, lowMemory: !!lowMemory }, [audio.buffer]);
+      worker.postMessage({ libUrl, model: spec.id, audio, lowMemory: !!lowMemory, language: whisperLanguage(language) }, [audio.buffer]);
     })().catch((err) => { cleanup(); reject(err instanceof TranscribeError ? err : new TranscribeError("prepare", explainTranscribeError(err?.message))); });
   });
 

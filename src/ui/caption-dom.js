@@ -2,6 +2,8 @@
 // `active` (the word being spoken) is built from one span per word, and only
 // the "active" class moves from frame to frame. Text is set with textContent.
 
+import { captionUnits } from "../studio/captions.js";
+
 export function paintCaption(el, layer) {
   const highlighted = typeof layer.active === "number";
   const key = highlighted ? `w:${layer.text}` : `t:${layer.text}`;
@@ -10,16 +12,17 @@ export function paintCaption(el, layer) {
     if (!highlighted) {
       el.textContent = layer.text;
     } else {
-      // Lines are split on "\n" and words on spaces, the way the export counts them.
+      // Lines are split on "\n" and words the way the export counts them
+      // (on spaces, and one per character in Chinese and Japanese).
       const nodes = [];
       let index = 0;
       layer.text.split("\n").forEach((line, li) => {
         if (li > 0) nodes.push(document.createTextNode("\n"));
-        line.split(" ").filter(Boolean).forEach((word, wi) => {
-          if (wi > 0) nodes.push(document.createTextNode(" "));
+        captionUnits(line).forEach((unit, wi) => {
+          if (wi > 0 && !unit.tight) nodes.push(document.createTextNode(" "));
           const span = document.createElement("span");
           span.className = "cap-word";
-          span.textContent = word;
+          span.textContent = unit.text;
           span.dataset.i = String(index++);
           nodes.push(span);
         });

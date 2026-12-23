@@ -502,12 +502,13 @@ const transcribeDialog = createTranscribeDialog({
   // memory, so the picture steps aside while Auto-captions runs.
   sleepStage: () => { pausePlayback(); stage.sleep(); },
   wakeStage: () => { if (stage.asleep) { stage.wake(); renderFrameAt(currentTime); } },
-  handOff: listenOnCleanPage ? async ({ model, lowMemory }) => {
+  prefStorage: storage,
+  handOff: listenOnCleanPage ? async ({ model, language, lowMemory }) => {
     // The plain page reads the voiceover from storage, so it has to be there
     // and be the file that is loaded now; otherwise listen here as before.
     const saved = await voiceoverStore.load();
     if (!saved || !crashStorage || saved.name !== audioCtrl.getFileName()) return false;
-    if (!queueJob(crashStorage, { model, lowMemory, libUrl: asrLibUrl })) return false;
+    if (!queueJob(crashStorage, { model, language, lowMemory, libUrl: asrLibUrl })) return false;
     location.assign("captions.html");
     return true;
   } : null,

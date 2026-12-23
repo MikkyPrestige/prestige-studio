@@ -81,12 +81,78 @@ export function estimateCaptionLines(text, charsPerLine = CAPTION_CHARS_PER_LINE
   if (!text) return 0;
   return text
     .split("\n")
-    .reduce((n, line) => n + Math.max(1, Math.ceil(line.length / charsPerLine)), 0);
+    .reduce((n, line) => n + Math.max(1, Math.ceil(captionLength(line) / charsPerLine)), 0);
 }
 
-/** The words of a caption, as the highlight counts them (split on any whitespace). */
+// Chinese and Japanese are written without spaces between words, so each
+// character is its own caption word: that is what the word highlight steps
+// through and where a line may break. Punctuation sticks to the character
+// before it (an opening bracket to the one after), so a line never starts with
+// a full stop. Text with no such characters is split on whitespace, as ever.
+const IDEOGRAPH = /[\u3041-\u3096\u30A1-\u30FA\u30FC\u31F0-\u31FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\uFF66-\uFF9D\u{20000}-\u{3134F}]/u;
+const OPENING = /[「『（〈《【〔［｛]/u;
+const ATTACHES = /[\p{P}\p{S}\p{M}]/u;
+
+export const isIdeograph = (ch) => IDEOGRAPH.test(ch);
+
+function splitToken(token) {
+  if (!IDEOGRAPH.test(token)) return [token];
+  const units = [];
+  let pending = ""; // an opening bracket waiting for the next character
+  let inRun = false; // the last unit is a run of letters or digits
+  for (const ch of token) {
+    if (OPENING.test(ch)) { pending += ch; continue; }
+    if (IDEOGRAPH.test(ch)) { units.push(pending + ch); pending = ""; inRun = false; continue; }
+    if (ATTACHES.test(ch) && units.length) { units[units.length - 1] += ch; continue; }
+    if (inRun && units.length) { units[units.length - 1] += ch; continue; }
+    units.push(pending + ch);
+    pending = "";
+    inRun = !ATTACHES.test(ch);
+  }
+  if (pending) {
+    if (units.length) units[units.length - 1] += pending;
+    else units.push(pending);
+  }
+  return units;
+}
+
+/**
+ * The caption's words as { text, tight? }, in reading order. `tight` marks a
+ * word that follows the one before it with no space between (the characters
+ * of one Chinese or Japanese run).
+ */
+export function captionUnits(text) {
+  const out = [];
+  for (const token of String(text ?? "").split(/\s+/).filter(Boolean)) {
+    splitToken(token).forEach((unit, i) => out.push(i === 0 ? { text: unit } : { text: unit, tight: true }));
+  }
+  return out;
+}
+
+/** The words of a caption, as the highlight counts them. */
 export function captionWords(text) {
-  return String(text ?? "").split(/\s+/).filter(Boolean);
+  return captionUnits(text).map((u) => u.text);
+}
+
+const WIDE = /[\u1100-\u11FF\u3000-\u303F\u3041-\u30FF\u3130-\u318F\u31F0-\u31FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7A3\uF900-\uFAFF\uFF00-\uFF60\uFFE0-\uFFE6\u{20000}-\u{3134F}]/u;
+
+/** How long a line looks, in Latin-letter widths: Chinese, Japanese and Korean characters count double. */
+export function captionLength(text) {
+  let n = 0;
+  for (const ch of String(text ?? "")) n += WIDE.test(ch) ? 2 : 1;
+  return n;
+}
+
+/** Where each word of a laid-out line starts and how wide the line is: `space` goes between words except tight ones. */
+export function layoutLine(line, widths, space) {
+  const xs = [];
+  let x = 0;
+  line.forEach((tok, k) => {
+    if (k > 0 && !tok.tight) x += space;
+    xs.push(x);
+    x += widths[k];
+  });
+  return { xs, total: x };
 }
 
 /**
@@ -132,7 +198,9 @@ export function wrapCaption(text, measure, maxWidth) {
   const lines = [];
   for (const manual of String(text).split("\n")) {
     let current = "";
-    for (const word of manual.split(" ").filter(Boolean)) {
+    for (const unit of captionUnits(manual)) {
+      const word = unit.text;
+      const sep = unit.tight ? "" : " ";
       if (measure(word) > maxWidth) {
         // Too long for any line: close the current line, then break the word.
         if (current) lines.push(current);
@@ -144,11 +212,11 @@ export function wrapCaption(text, measure, maxWidth) {
           } else piece += ch;
         }
         current = piece;
-      } else if (current && measure(`${current} ${word}`) > maxWidth) {
+      } else if (current && measure(`${current}${sep}${word}`) > maxWidth) {
         lines.push(current);
         current = word;
       } else {
-        current = current ? `${current} ${word}` : word;
+        current = current ? `${current}${sep}${word}` : word;
       }
     }
     if (current) lines.push(current);
@@ -165,10 +233,12 @@ export function wrapCaption(text, measure, maxWidth) {
 export function wrapCaptionWords(text, measure, maxWidth) {
   const lines = [];
   let word = -1;
-  const width = (toks) => measure(toks.map((t) => t.text).join(" "));
+  const width = (toks) => measure(toks.map((t, i) => (i > 0 && !t.tight ? " " : "") + t.text).join(""));
   for (const manual of String(text).split("\n")) {
     let current = [];
-    for (const raw of manual.split(" ").filter(Boolean)) {
+    for (const unit of captionUnits(manual)) {
+      const raw = unit.text;
+      const tight = unit.tight ? { tight: true } : {};
       word += 1;
       if (measure(raw) > maxWidth) {
         if (current.length) lines.push(current);
@@ -180,11 +250,11 @@ export function wrapCaptionWords(text, measure, maxWidth) {
           } else piece += ch;
         }
         current = [{ text: piece, word }];
-      } else if (current.length && width([...current, { text: raw }]) > maxWidth) {
+      } else if (current.length && width([...current, { text: raw, ...tight }]) > maxWidth) {
         lines.push(current);
         current = [{ text: raw, word }];
       } else {
-        current.push({ text: raw, word });
+        current.push({ text: raw, word, ...tight });
       }
     }
     if (current.length) lines.push(current);
@@ -235,13 +305,12 @@ export function drawCaptionLayers(ctx, layers, { color = "#F4F1EA", centerYPerce
       const space = measure(" ");
       wrapCaptionWords(layer.text, measure, maxBox - S.padX * 2).forEach((line, i) => {
         const widths = line.map((tok) => measure(tok.text));
-        const total = widths.reduce((a, b) => a + b, 0) + space * (line.length - 1);
+        const { xs, total } = layoutLine(line, widths, space);
         const y = top + S.padY + S.lineHeight * (i + 0.5);
-        let x = (OUTPUT_WIDTH - total) / 2;
+        const x0 = (OUTPUT_WIDTH - total) / 2;
         line.forEach((tok, k) => {
           ctx.fillStyle = tok.word === layer.active ? highlight : color;
-          ctx.fillText(tok.text, x, y);
-          x += widths[k] + space;
+          ctx.fillText(tok.text, x0 + xs[k], y);
         });
       });
     } else {
@@ -282,16 +351,16 @@ function drawLyricLayers(ctx, layers, { color, centerYPercent, highlight }) {
     const hasActive = typeof layer.active === "number";
     lines.forEach((line, i) => {
       const widths = line.map((tok) => measure(tok.text));
-      const total = widths.reduce((a, b) => a + b, 0) + space * (line.length - 1);
+      const { xs, total } = layoutLine(line, widths, space);
       const y = centerY + (i - (lines.length - 1) / 2) * S.lineHeight;
-      let x = (OUTPUT_WIDTH - total) / 2;
+      const x0 = (OUTPUT_WIDTH - total) / 2;
       line.forEach((tok, k) => {
+        const x = x0 + xs[k];
         const unsung = hasActive && tok.word > layer.active;
         ctx.globalAlpha = alpha * (unsung ? S.unsungAlpha : 1);
         ctx.fillStyle = hasActive && highlight && tok.word === layer.active ? highlight : color;
         ctx.strokeText(tok.text, x, y);
         ctx.fillText(tok.text, x, y);
-        x += widths[k] + space;
       });
     });
     ctx.restore();

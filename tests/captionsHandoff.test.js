@@ -17,9 +17,18 @@ describe("job for the captions page", () => {
   it("is handed over once, with its settings", () => {
     const s = memStorage();
     expect(queueJob(s, { model: "quick", lowMemory: true, libUrl: "/lib.js" }, () => 1000)).toBe(true);
-    expect(takeJob(s, () => 2000)).toEqual({ model: "quick", lowMemory: true, libUrl: "/lib.js" });
+    expect(takeJob(s, () => 2000)).toEqual({ model: "quick", language: "en", lowMemory: true, libUrl: "/lib.js" });
     expect(takeJob(s, () => 3000)).toBeNull();
     expect(s.has(JOB_KEY)).toBe(false);
+  });
+  it("carries the language, and an unknown or missing one means English", () => {
+    const s = memStorage();
+    queueJob(s, { model: "better", language: "ja" }, () => 1000);
+    expect(takeJob(s, () => 2000).language).toBe("ja");
+    queueJob(s, { model: "better", language: "xx" }, () => 1000);
+    expect(takeJob(s, () => 2000).language).toBe("en");
+    s.setItem(JOB_KEY, JSON.stringify({ model: "quick", at: 1000 })); // a job left by an older version
+    expect(takeJob(s, () => 2000).language).toBe("en");
   });
 
   it("a job nobody picked up in time is dropped (and removed)", () => {

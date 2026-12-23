@@ -3,9 +3,9 @@
 // with timestamps; this decides what a caption is and where each cue starts.
 
 import { LEAD_SEC, MIN_CUE_SEC, applyStarts, durationFor, normalizeStarts } from "./voTiming.js";
-import { captionWords } from "./captions.js";
+import { captionLength, captionWords, isIdeograph } from "./captions.js";
 
-const SENTENCE_END = /[.!?…]["')\]]?$/;
+const SENTENCE_END = /[.!?…。！？]["')\]」』）]?$/;
 const NON_SPEECH = /^\s*[\[(*♪].*[\])*♪]\s*$/; // "[MUSIC]", "(applause)", "*laughs*"
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
@@ -62,15 +62,23 @@ export function toPhrases(pieces, { pauseSec = 0.45, maxChars = 90 } = {}) {
   for (const p of pieces) {
     if (cur) {
       const gap = p.start - cur.end;
-      const joined = tidy(cur.text + p.text).length;
+      const joined = captionLength(tidy(cur.text + p.text));
       if (gap >= pauseSec || SENTENCE_END.test(cur.text.trim()) || joined > maxChars) flush();
     }
     if (!cur) cur = { text: "", start: p.start, end: p.end, words: [], reliable: true };
     else cur.end = Math.max(cur.end, p.end);
+    const before = captionWords(cur.text).length;
     cur.text += p.text;
-    // One piece = one word. A piece with no leading space continues the word before it.
-    if (captionWords(p.text).length !== 1) cur.reliable = false;
-    else if (/^\s/.test(p.text) || cur.words.length === 0) cur.words.push(p.start);
+    const added = captionWords(cur.text).length - before;
+    if (captionWords(p.text).length > 1 && ![...p.text].some(isIdeograph)) {
+      cur.reliable = false; // several words in one piece is a whole phrase: no word times
+    } else {
+      // Words this piece starts: none when it continues the word before it, one
+      // for an ordinary word, and one per character in Chinese and Japanese. A
+      // piece of several characters shares its time out over them.
+      const span = Math.max(0, p.end - p.start);
+      for (let k = 0; k < added; k++) cur.words.push(p.start + (span * k) / added);
+    }
   }
   flush();
   return phrases;
@@ -87,11 +95,15 @@ const GLOSSARY = [
 ];
 
 /** A caption from raw recognised text: tidy spacing, fix known words, optionally UPPERCASE. */
-export function cleanText(text, { upper = false } = {}) {
+export function cleanText(text, { upper = false, glossary = true } = {}) {
   let t = tidy(String(text ?? ""));
-  for (const [re, fn] of GLOSSARY) t = t.replace(re, fn);
+  if (glossary) for (const [re, fn] of GLOSSARY) t = t.replace(re, fn);
   return upper ? t.toUpperCase() : t;
 }
+
+// Joins two phrases into one caption: with a space, except between two
+// Chinese or Japanese characters, which are written without one.
+const joinText = (a, b) => (isIdeograph(a.slice(-1)) && isIdeograph(b.charAt(0)) ? a + b : `${a} ${b}`);
 
 /**
  * Splits phrases into `cueCount` consecutive groups, cutting where the speaker
@@ -117,7 +129,7 @@ export function groupPhrases(phrases, cueCount) {
   const out = [];
   for (let i = 0; i + 1 < bounds.length; i++) {
     const part = phrases.slice(bounds[i], bounds[i + 1]);
-    const g = { text: tidy(part.map((p) => p.text).join(" ")), start: part[0].start, end: part[part.length - 1].end };
+    const g = { text: tidy(part.map((p) => p.text).reduce(joinText)), start: part[0].start, end: part[part.length - 1].end };
     if (part.every((p) => p.wordStarts)) g.wordStarts = part.flatMap((p) => p.wordStarts);
     out.push(g);
   }
@@ -133,7 +145,7 @@ export function groupPhrases(phrases, cueCount) {
  *   sheet's existing cues.
  * @returns {{ sheet: object|null, items: {text:string,start:number,end:number}[], notes: string[] }}
  */
-export function planCues(sheet, phrases, { mode = "fit", upper = true, matchLength = true, audioSeconds = 0 } = {}) {
+export function planCues(sheet, phrases, { mode = "fit", upper = true, matchLength = true, audioSeconds = 0, glossary = true } = {}) {
   const notes = [];
   if (!sheet || !Array.isArray(sheet.cues) || sheet.cues.length === 0) return { sheet: null, items: [], notes: ["The cue sheet needs at least one cue."] };
   if (phrases.length === 0) return { sheet: null, items: [], notes: ["No speech was found to turn into captions."] };
@@ -154,7 +166,7 @@ export function planCues(sheet, phrases, { mode = "fit", upper = true, matchLeng
   const starts = normalizeStarts(items.map((it, i) => (i === 0 ? 0 : Math.max(0, it.start - LEAD_SEC))), duration);
   const next = applyStarts({ ...sheet, cues }, starts, duration);
   if (!next) return { sheet: null, items, notes: [...notes, "Could not apply the captions."] };
-  next.cues.forEach((c, i) => { c.caption = cleanText(items[i].text, { upper }); });
+  next.cues.forEach((c, i) => { c.caption = cleanText(items[i].text, { upper, glossary }); });
   addWordStarts(next.cues, items, notes);
   if (starts.length * MIN_CUE_SEC > duration) notes.push("The clip is too short for that many cues; they were spread evenly.");
   return { sheet: next, items, notes };

@@ -930,6 +930,10 @@ body {
   font-size: 18px;
 }
 
+.vo-check[hidden] {
+  display: none;
+}
+
 .vo-check {
   display: flex;
   align-items: center;

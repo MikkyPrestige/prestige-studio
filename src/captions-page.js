@@ -23,6 +23,7 @@ const backToStudio = () => location.replace("./");
     try { const u = new URL(job.libUrl, location.href); return job.libUrl && u.origin === location.origin ? u.href : LIB_URL; } catch { return LIB_URL; }
   })();
   const model = MODELS[job.model] ? job.model : "quick";
+  const language = job.language;
   let running = null;
   let cancelled = false;
   $("cancel").addEventListener("click", () => {
@@ -53,7 +54,7 @@ const backToStudio = () => location.replace("./");
     if (cancelled) return;
 
     running = transcribe({
-      buffer, model, lowMemory: job.lowMemory, libUrl,
+      buffer, model, language, lowMemory: job.lowMemory, libUrl,
       onProgress: (p) => {
         $("status").textContent = p.message;
         if (Number.isFinite(p.pct)) $("bar").value = Math.max(0, Math.min(100, p.pct)); else $("bar").removeAttribute("value");

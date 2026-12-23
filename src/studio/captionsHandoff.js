@@ -5,16 +5,18 @@
 // storage and the result comes back through the key-value store. No DOM:
 // both stores are passed in so every case can be tested.
 
+import { DEFAULT_LANGUAGE, isLanguage } from "./languages.js";
+
 export const JOB_KEY = "prestige-studio/captions-job";
 export const RESULT_KEY = "captions-result";
 export const JOB_MAX_AGE_MS = 10 * 60 * 1000; // a job nobody picked up is not for a later visit
 export const RESULT_MAX_AGE_MS = 60 * 60 * 1000;
 
 /** Leave a job for the captions page. Resolves false when storage refuses it. */
-export function queueJob(storage, { model, lowMemory = false, libUrl = "" }, now = Date.now) {
+export function queueJob(storage, { model, language = DEFAULT_LANGUAGE, lowMemory = false, libUrl = "" }, now = Date.now) {
   if (typeof model !== "string" || !model) return false;
   try {
-    storage.setItem(JOB_KEY, JSON.stringify({ model, lowMemory: !!lowMemory, libUrl: String(libUrl || ""), at: now() }));
+    storage.setItem(JOB_KEY, JSON.stringify({ model, language: isLanguage(language) ? language : DEFAULT_LANGUAGE, lowMemory: !!lowMemory, libUrl: String(libUrl || ""), at: now() }));
     return true;
   } catch { return false; }
 }
@@ -32,7 +34,7 @@ export function takeJob(storage, now = Date.now) {
   if (!job || typeof job !== "object" || typeof job.model !== "string" || !job.model) return null;
   const age = now() - Number(job.at);
   if (!Number.isFinite(age) || age < 0 || age > JOB_MAX_AGE_MS) return null;
-  return { model: job.model, lowMemory: job.lowMemory === true, libUrl: typeof job.libUrl === "string" ? job.libUrl : "" };
+  return { model: job.model, language: isLanguage(job.language) ? job.language : DEFAULT_LANGUAGE, lowMemory: job.lowMemory === true, libUrl: typeof job.libUrl === "string" ? job.libUrl : "" };
 }
 
 /** Store what the run came to: { ok: true, output } or { ok: false, message }. */

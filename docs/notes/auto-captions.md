@@ -4,10 +4,18 @@ How Auto-captions listens on a device, what survives a crashed tab, and what was
 
 ## How it works
 
-### Auto-captions (English)
+### Auto-captions
 
 With a voiceover loaded or recorded, **Auto-captions** listens to it on your device with a Whisper speech model and shows what it heard, one line per phrase. Fix wrong words, untick lines that are not speech, then choose **Fit my N cues** (keeps your actions, groups the lines at the longest pauses) or **One cue per line**. Apply writes the captions and cue times. The model runs in a Web Worker so the page stays responsive; **Quick** (smallest download) or **Better** (larger, slower). Nothing about your audio is uploaded: the speech library loads from jsDelivr (pinned to one version) and the model files from Hugging Face once, then they are cached in your browser. A short list of LUKSO terms (LUKSO, LYX, LSP6, ERC725Y) is corrected automatically; check names and jargon, because small models mishear them. Limit: 10 minutes of audio. Music and singing transcribe badly.
 
+
+### Languages
+
+The dialog has a language picker (English, Chinese, Japanese, Korean) that is remembered between visits. English uses the small English-only models. The other languages use Whisper's multilingual models: Quick is the Base model and Better is the Small one, both larger downloads than the English pair. The Tiny model is too weak outside English to offer.
+
+Chinese and Japanese are written without spaces, so every character is one caption word: lines break between characters, punctuation stays with the character before it, and the word highlight steps character by character. A Latin word or number inside the text stays whole. Korean uses spaces like English.
+
+The word fixes (LUKSO, LYX, LSP numbers) and UPPERCASE are English only. Accuracy depends on the language, the model and the recording, so read the lines before applying them.
 ### Survives a crashed tab
 
 The loaded voiceover is kept in your browser (IndexedDB, up to 40 MB, never uploaded), so it comes back after a reload. While Auto-captions is listening, a small note is left in browser storage; if the page is gone at the next start, the status bar says Auto-captions did not finish and that the device most likely ran out of memory. That is a message, not a fix: a phone that cannot hold the speech model will still drop the page. Try a computer or a shorter recording.

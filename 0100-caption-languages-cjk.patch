@@ -1,0 +1,1174 @@
+From 68e417adb197ed4b0b16160f2d52d121c49399f5 Mon Sep 17 00:00:00 2001
+From: local <local@local>
+Date: Tue, 22 Dec 2026 21:14:22 +0100
+Subject: [PATCH] wip: patch 100 (local only)
+
+---
+ README.md                         |   4 +-
+ docs/architecture.md              |   1 +
+ docs/notes/auto-captions.md       |  10 +-
+ src/captions-page.js              |   3 +-
+ src/main.js                       |   5 +-
+ src/studio/captions.js            | 103 ++++++++++++++++----
+ src/studio/captionsHandoff.js     |   8 +-
+ src/studio/languages.js           |  63 ++++++++++++
+ src/studio/transcribe.js          |  19 ++--
+ src/studio/transcript.js          |  34 ++++---
+ src/style.css                     |   4 +
+ src/ui/caption-dom.js             |  11 ++-
+ src/ui/transcribe-dialog.js       |  42 ++++++--
+ tests/captionScripts.test.js      | 154 ++++++++++++++++++++++++++++++
+ tests/captionsHandoff.test.js     |  11 ++-
+ tests/languages.test.js           | 107 +++++++++++++++++++++
+ tests/transcriptLanguages.test.js | 131 +++++++++++++++++++++++++
+ 17 files changed, 652 insertions(+), 58 deletions(-)
+ create mode 100644 src/studio/languages.js
+ create mode 100644 tests/captionScripts.test.js
+ create mode 100644 tests/languages.test.js
+ create mode 100644 tests/transcriptLanguages.test.js
+
+diff --git a/README.md b/README.md
+index 3e93622..58026a1 100644
+--- a/README.md
++++ b/README.md
+@@ -66,7 +66,7 @@ Every setting is explained in the [cue sheet reference](docs/cue-sheet.md). You
+ 
+ - **Captions** in a box or a lyric style, with word-by-word highlighting.
+ - **Voiceover.** Load a file or record one, remove it, and let **Time to voiceover** place the cues from the pauses. The glow and rig motion follow its loudness.
+-- **Auto-captions (English)** turn a voiceover into captions and cue times on your device. [Notes](docs/notes/auto-captions.md).
++- **Auto-captions** turn a voiceover into captions and cue times on your device, in English, Chinese, Japanese or Korean. [Notes](docs/notes/auto-captions.md).
+ 
+ **Look**
+ 
+@@ -85,7 +85,7 @@ Every setting is explained in the [cue sheet reference](docs/cue-sheet.md). You
+ 
+ - MP4 export needs a desktop browser with WebCodecs and an H.264 + AAC encoder (Chrome or Edge). Chromium builds without proprietary codecs can export video only; with a voiceover loaded they stop with an explicit error.
+ - Sheets live in the browser only, and are lost if site data is cleared. Export what matters.
+-- Auto-captions: English, up to 10 minutes of audio, and music or singing transcribes badly. On iPhone it is parked: the browser closes the page while the model listens. See the [notes](docs/notes/auto-captions.md).
++- Auto-captions: up to 10 minutes of audio, and music or singing transcribes badly. Accuracy differs by language. On iPhone it is parked: the browser closes the page while the model listens. See the [notes](docs/notes/auto-captions.md).
+ 
+ ## Privacy
+ 
+diff --git a/docs/architecture.md b/docs/architecture.md
+index 11a650f..f83fc66 100644
+--- a/docs/architecture.md
++++ b/docs/architecture.md
+@@ -45,6 +45,7 @@ prestige-studio/
+ │   │   ├── cueLayout.js    # Layout maths for the cue strip (pure)
+ │   │   ├── batch.js        # Batch export runner and file names
+ │   │   ├── zip.js          # Small store-only ZIP writer
++│   │   ├── languages.js    # Auto-captions languages and their speech models, remembered choice (pure)
+ │   │   ├── transcribe.js   # Speech to text in a Web Worker (Whisper via Transformers.js)
+ │   │   ├── crashGuard.js   # Notices an Auto-captions run that was cut off (note in storage)
+ │   │   ├── captionsHandoff.js # Hand-off between the studio and the plain Auto-captions page on phones
+diff --git a/docs/notes/auto-captions.md b/docs/notes/auto-captions.md
+index c661f0b..c4be5e6 100644
+--- a/docs/notes/auto-captions.md
++++ b/docs/notes/auto-captions.md
+@@ -4,10 +4,18 @@ How Auto-captions listens on a device, what survives a crashed tab, and what was
+ 
+ ## How it works
+ 
+-### Auto-captions (English)
++### Auto-captions
+ 
+ With a voiceover loaded or recorded, **Auto-captions** listens to it on your device with a Whisper speech model and shows what it heard, one line per phrase. Fix wrong words, untick lines that are not speech, then choose **Fit my N cues** (keeps your actions, groups the lines at the longest pauses) or **One cue per line**. Apply writes the captions and cue times. The model runs in a Web Worker so the page stays responsive; **Quick** (smallest download) or **Better** (larger, slower). Nothing about your audio is uploaded: the speech library loads from jsDelivr (pinned to one version) and the model files from Hugging Face once, then they are cached in your browser. A short list of LUKSO terms (LUKSO, LYX, LSP6, ERC725Y) is corrected automatically; check names and jargon, because small models mishear them. Limit: 10 minutes of audio. Music and singing transcribe badly.
+ 
++
++### Languages
++
++The dialog has a language picker (English, Chinese, Japanese, Korean) that is remembered between visits. English uses the small English-only models. The other languages use Whisper's multilingual models: Quick is the Base model and Better is the Small one, both larger downloads than the English pair. The Tiny model is too weak outside English to offer.
++
++Chinese and Japanese are written without spaces, so every character is one caption word: lines break between characters, punctuation stays with the character before it, and the word highlight steps character by character. A Latin word or number inside the text stays whole. Korean uses spaces like English.
++
++The word fixes (LUKSO, LYX, LSP numbers) and UPPERCASE are English only. Accuracy depends on the language, the model and the recording, so read the lines before applying them.
+ ### Survives a crashed tab
+ 
+ The loaded voiceover is kept in your browser (IndexedDB, up to 40 MB, never uploaded), so it comes back after a reload. While Auto-captions is listening, a small note is left in browser storage; if the page is gone at the next start, the status bar says Auto-captions did not finish and that the device most likely ran out of memory. That is a message, not a fix: a phone that cannot hold the speech model will still drop the page. Try a computer or a shorter recording.
+diff --git a/src/captions-page.js b/src/captions-page.js
+index 4ffef98..0726c60 100644
+--- a/src/captions-page.js
++++ b/src/captions-page.js
+@@ -23,6 +23,7 @@ const backToStudio = () => location.replace("./");
+     try { const u = new URL(job.libUrl, location.href); return job.libUrl && u.origin === location.origin ? u.href : LIB_URL; } catch { return LIB_URL; }
+   })();
+   const model = MODELS[job.model] ? job.model : "quick";
++  const language = job.language;
+   let running = null;
+   let cancelled = false;
+   $("cancel").addEventListener("click", () => {
+@@ -53,7 +54,7 @@ const backToStudio = () => location.replace("./");
+     if (cancelled) return;
+ 
+     running = transcribe({
+-      buffer, model, lowMemory: job.lowMemory, libUrl,
++      buffer, model, language, lowMemory: job.lowMemory, libUrl,
+       onProgress: (p) => {
+         $("status").textContent = p.message;
+         if (Number.isFinite(p.pct)) $("bar").value = Math.max(0, Math.min(100, p.pct)); else $("bar").removeAttribute("value");
+diff --git a/src/main.js b/src/main.js
+index 92dfc1f..9a42a1f 100644
+--- a/src/main.js
++++ b/src/main.js
+@@ -502,12 +502,13 @@ const transcribeDialog = createTranscribeDialog({
+   // memory, so the picture steps aside while Auto-captions runs.
+   sleepStage: () => { pausePlayback(); stage.sleep(); },
+   wakeStage: () => { if (stage.asleep) { stage.wake(); renderFrameAt(currentTime); } },
+-  handOff: listenOnCleanPage ? async ({ model, lowMemory }) => {
++  prefStorage: storage,
++  handOff: listenOnCleanPage ? async ({ model, language, lowMemory }) => {
+     // The plain page reads the voiceover from storage, so it has to be there
+     // and be the file that is loaded now; otherwise listen here as before.
+     const saved = await voiceoverStore.load();
+     if (!saved || !crashStorage || saved.name !== audioCtrl.getFileName()) return false;
+-    if (!queueJob(crashStorage, { model, lowMemory, libUrl: asrLibUrl })) return false;
++    if (!queueJob(crashStorage, { model, language, lowMemory, libUrl: asrLibUrl })) return false;
+     location.assign("captions.html");
+     return true;
+   } : null,
+diff --git a/src/studio/captions.js b/src/studio/captions.js
+index 6df979d..34f13a0 100644
+--- a/src/studio/captions.js
++++ b/src/studio/captions.js
+@@ -81,12 +81,78 @@ export function estimateCaptionLines(text, charsPerLine = CAPTION_CHARS_PER_LINE
+   if (!text) return 0;
+   return text
+     .split("\n")
+-    .reduce((n, line) => n + Math.max(1, Math.ceil(line.length / charsPerLine)), 0);
++    .reduce((n, line) => n + Math.max(1, Math.ceil(captionLength(line) / charsPerLine)), 0);
+ }
+ 
+-/** The words of a caption, as the highlight counts them (split on any whitespace). */
++// Chinese and Japanese are written without spaces between words, so each
++// character is its own caption word: that is what the word highlight steps
++// through and where a line may break. Punctuation sticks to the character
++// before it (an opening bracket to the one after), so a line never starts with
++// a full stop. Text with no such characters is split on whitespace, as ever.
++const IDEOGRAPH = /[\u3041-\u3096\u30A1-\u30FA\u30FC\u31F0-\u31FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\uFF66-\uFF9D\u{20000}-\u{3134F}]/u;
++const OPENING = /[「『（〈《【〔［｛]/u;
++const ATTACHES = /[\p{P}\p{S}\p{M}]/u;
++
++export const isIdeograph = (ch) => IDEOGRAPH.test(ch);
++
++function splitToken(token) {
++  if (!IDEOGRAPH.test(token)) return [token];
++  const units = [];
++  let pending = ""; // an opening bracket waiting for the next character
++  let inRun = false; // the last unit is a run of letters or digits
++  for (const ch of token) {
++    if (OPENING.test(ch)) { pending += ch; continue; }
++    if (IDEOGRAPH.test(ch)) { units.push(pending + ch); pending = ""; inRun = false; continue; }
++    if (ATTACHES.test(ch) && units.length) { units[units.length - 1] += ch; continue; }
++    if (inRun && units.length) { units[units.length - 1] += ch; continue; }
++    units.push(pending + ch);
++    pending = "";
++    inRun = !ATTACHES.test(ch);
++  }
++  if (pending) {
++    if (units.length) units[units.length - 1] += pending;
++    else units.push(pending);
++  }
++  return units;
++}
++
++/**
++ * The caption's words as { text, tight? }, in reading order. `tight` marks a
++ * word that follows the one before it with no space between (the characters
++ * of one Chinese or Japanese run).
++ */
++export function captionUnits(text) {
++  const out = [];
++  for (const token of String(text ?? "").split(/\s+/).filter(Boolean)) {
++    splitToken(token).forEach((unit, i) => out.push(i === 0 ? { text: unit } : { text: unit, tight: true }));
++  }
++  return out;
++}
++
++/** The words of a caption, as the highlight counts them. */
+ export function captionWords(text) {
+-  return String(text ?? "").split(/\s+/).filter(Boolean);
++  return captionUnits(text).map((u) => u.text);
++}
++
++const WIDE = /[\u1100-\u11FF\u3000-\u303F\u3041-\u30FF\u3130-\u318F\u31F0-\u31FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7A3\uF900-\uFAFF\uFF00-\uFF60\uFFE0-\uFFE6\u{20000}-\u{3134F}]/u;
++
++/** How long a line looks, in Latin-letter widths: Chinese, Japanese and Korean characters count double. */
++export function captionLength(text) {
++  let n = 0;
++  for (const ch of String(text ?? "")) n += WIDE.test(ch) ? 2 : 1;
++  return n;
++}
++
++/** Where each word of a laid-out line starts and how wide the line is: `space` goes between words except tight ones. */
++export function layoutLine(line, widths, space) {
++  const xs = [];
++  let x = 0;
++  line.forEach((tok, k) => {
++    if (k > 0 && !tok.tight) x += space;
++    xs.push(x);
++    x += widths[k];
++  });
++  return { xs, total: x };
+ }
+ 
+ /**
+@@ -132,7 +198,9 @@ export function wrapCaption(text, measure, maxWidth) {
+   const lines = [];
+   for (const manual of String(text).split("\n")) {
+     let current = "";
+-    for (const word of manual.split(" ").filter(Boolean)) {
++    for (const unit of captionUnits(manual)) {
++      const word = unit.text;
++      const sep = unit.tight ? "" : " ";
+       if (measure(word) > maxWidth) {
+         // Too long for any line: close the current line, then break the word.
+         if (current) lines.push(current);
+@@ -144,11 +212,11 @@ export function wrapCaption(text, measure, maxWidth) {
+           } else piece += ch;
+         }
+         current = piece;
+-      } else if (current && measure(`${current} ${word}`) > maxWidth) {
++      } else if (current && measure(`${current}${sep}${word}`) > maxWidth) {
+         lines.push(current);
+         current = word;
+       } else {
+-        current = current ? `${current} ${word}` : word;
++        current = current ? `${current}${sep}${word}` : word;
+       }
+     }
+     if (current) lines.push(current);
+@@ -165,10 +233,12 @@ export function wrapCaption(text, measure, maxWidth) {
+ export function wrapCaptionWords(text, measure, maxWidth) {
+   const lines = [];
+   let word = -1;
+-  const width = (toks) => measure(toks.map((t) => t.text).join(" "));
++  const width = (toks) => measure(toks.map((t, i) => (i > 0 && !t.tight ? " " : "") + t.text).join(""));
+   for (const manual of String(text).split("\n")) {
+     let current = [];
+-    for (const raw of manual.split(" ").filter(Boolean)) {
++    for (const unit of captionUnits(manual)) {
++      const raw = unit.text;
++      const tight = unit.tight ? { tight: true } : {};
+       word += 1;
+       if (measure(raw) > maxWidth) {
+         if (current.length) lines.push(current);
+@@ -180,11 +250,11 @@ export function wrapCaptionWords(text, measure, maxWidth) {
+           } else piece += ch;
+         }
+         current = [{ text: piece, word }];
+-      } else if (current.length && width([...current, { text: raw }]) > maxWidth) {
++      } else if (current.length && width([...current, { text: raw, ...tight }]) > maxWidth) {
+         lines.push(current);
+         current = [{ text: raw, word }];
+       } else {
+-        current.push({ text: raw, word });
++        current.push({ text: raw, word, ...tight });
+       }
+     }
+     if (current.length) lines.push(current);
+@@ -235,13 +305,12 @@ export function drawCaptionLayers(ctx, layers, { color = "#F4F1EA", centerYPerce
+       const space = measure(" ");
+       wrapCaptionWords(layer.text, measure, maxBox - S.padX * 2).forEach((line, i) => {
+         const widths = line.map((tok) => measure(tok.text));
+-        const total = widths.reduce((a, b) => a + b, 0) + space * (line.length - 1);
++        const { xs, total } = layoutLine(line, widths, space);
+         const y = top + S.padY + S.lineHeight * (i + 0.5);
+-        let x = (OUTPUT_WIDTH - total) / 2;
++        const x0 = (OUTPUT_WIDTH - total) / 2;
+         line.forEach((tok, k) => {
+           ctx.fillStyle = tok.word === layer.active ? highlight : color;
+-          ctx.fillText(tok.text, x, y);
+-          x += widths[k] + space;
++          ctx.fillText(tok.text, x0 + xs[k], y);
+         });
+       });
+     } else {
+@@ -282,16 +351,16 @@ function drawLyricLayers(ctx, layers, { color, centerYPercent, highlight }) {
+     const hasActive = typeof layer.active === "number";
+     lines.forEach((line, i) => {
+       const widths = line.map((tok) => measure(tok.text));
+-      const total = widths.reduce((a, b) => a + b, 0) + space * (line.length - 1);
++      const { xs, total } = layoutLine(line, widths, space);
+       const y = centerY + (i - (lines.length - 1) / 2) * S.lineHeight;
+-      let x = (OUTPUT_WIDTH - total) / 2;
++      const x0 = (OUTPUT_WIDTH - total) / 2;
+       line.forEach((tok, k) => {
++        const x = x0 + xs[k];
+         const unsung = hasActive && tok.word > layer.active;
+         ctx.globalAlpha = alpha * (unsung ? S.unsungAlpha : 1);
+         ctx.fillStyle = hasActive && highlight && tok.word === layer.active ? highlight : color;
+         ctx.strokeText(tok.text, x, y);
+         ctx.fillText(tok.text, x, y);
+-        x += widths[k] + space;
+       });
+     });
+     ctx.restore();
+diff --git a/src/studio/captionsHandoff.js b/src/studio/captionsHandoff.js
+index b0053b6..4bf2cc9 100644
+--- a/src/studio/captionsHandoff.js
++++ b/src/studio/captionsHandoff.js
+@@ -5,16 +5,18 @@
+ // storage and the result comes back through the key-value store. No DOM:
+ // both stores are passed in so every case can be tested.
+ 
++import { DEFAULT_LANGUAGE, isLanguage } from "./languages.js";
++
+ export const JOB_KEY = "prestige-studio/captions-job";
+ export const RESULT_KEY = "captions-result";
+ export const JOB_MAX_AGE_MS = 10 * 60 * 1000; // a job nobody picked up is not for a later visit
+ export const RESULT_MAX_AGE_MS = 60 * 60 * 1000;
+ 
+ /** Leave a job for the captions page. Resolves false when storage refuses it. */
+-export function queueJob(storage, { model, lowMemory = false, libUrl = "" }, now = Date.now) {
++export function queueJob(storage, { model, language = DEFAULT_LANGUAGE, lowMemory = false, libUrl = "" }, now = Date.now) {
+   if (typeof model !== "string" || !model) return false;
+   try {
+-    storage.setItem(JOB_KEY, JSON.stringify({ model, lowMemory: !!lowMemory, libUrl: String(libUrl || ""), at: now() }));
++    storage.setItem(JOB_KEY, JSON.stringify({ model, language: isLanguage(language) ? language : DEFAULT_LANGUAGE, lowMemory: !!lowMemory, libUrl: String(libUrl || ""), at: now() }));
+     return true;
+   } catch { return false; }
+ }
+@@ -32,7 +34,7 @@ export function takeJob(storage, now = Date.now) {
+   if (!job || typeof job !== "object" || typeof job.model !== "string" || !job.model) return null;
+   const age = now() - Number(job.at);
+   if (!Number.isFinite(age) || age < 0 || age > JOB_MAX_AGE_MS) return null;
+-  return { model: job.model, lowMemory: job.lowMemory === true, libUrl: typeof job.libUrl === "string" ? job.libUrl : "" };
++  return { model: job.model, language: isLanguage(job.language) ? job.language : DEFAULT_LANGUAGE, lowMemory: job.lowMemory === true, libUrl: typeof job.libUrl === "string" ? job.libUrl : "" };
+ }
+ 
+ /** Store what the run came to: { ok: true, output } or { ok: false, message }. */
+diff --git a/src/studio/languages.js b/src/studio/languages.js
+new file mode 100644
+index 0000000..f79d323
+--- /dev/null
++++ b/src/studio/languages.js
+@@ -0,0 +1,63 @@
++// The languages Auto-captions can listen for, and which speech model each one
++// uses. Pure: no DOM, no model. English keeps the small English-only models;
++// every other language needs Whisper's multilingual models, which are larger.
++// `whisper` is the language name the model is told to expect, `cased` says
++// whether UPPERCASE means anything in that script.
++
++export const DEFAULT_LANGUAGE = "en";
++
++export const LANGUAGES = {
++  en: { name: "English", native: "English", whisper: null, cased: true },
++  zh: { name: "Chinese", native: "中文", whisper: "chinese", cased: false },
++  ja: { name: "Japanese", native: "日本語", whisper: "japanese", cased: false },
++  ko: { name: "Korean", native: "한국어", whisper: "korean", cased: false },
++};
++
++export const LANGUAGE_CODES = Object.keys(LANGUAGES);
++
++const ENGLISH_MODELS = {
++  quick: { id: "Xenova/whisper-tiny.en", label: "Quick (smallest download)" },
++  better: { id: "Xenova/whisper-base.en", label: "Better (larger download, slower)" },
++};
++
++// Outside English the tiny model is too weak to use, so Quick is Base and
++// Better is Small.
++const MULTILINGUAL_MODELS = {
++  quick: { id: "Xenova/whisper-base", label: "Quick (Base model)" },
++  better: { id: "Xenova/whisper-small", label: "Better (Small model, larger download, slower)" },
++};
++
++export const isLanguage = (code) => typeof code === "string" && Object.hasOwn(LANGUAGES, code);
++
++/** The model for a language and a quality ("quick" or "better"), or null. */
++export function modelSpec(language, quality) {
++  if (!isLanguage(language)) return null;
++  const set = language === DEFAULT_LANGUAGE ? ENGLISH_MODELS : MULTILINGUAL_MODELS;
++  return Object.hasOwn(set, quality) ? set[quality] : null;
++}
++
++/** [["quick", spec], ["better", spec]] for the picker. */
++export function modelChoices(language) {
++  const set = language === DEFAULT_LANGUAGE || !isLanguage(language) ? ENGLISH_MODELS : MULTILINGUAL_MODELS;
++  return Object.entries(set);
++}
++
++/** The language name the model is told to expect, or null for English. */
++export const whisperLanguage = (code) => (isLanguage(code) ? LANGUAGES[code].whisper : null);
++
++export const isCased = (code) => (isLanguage(code) ? LANGUAGES[code].cased : true);
++
++// ---- the remembered choice ----
++export const LANGUAGE_KEY = "prestige-studio/caption-language";
++
++/** The language picked last time, or English. Never throws. */
++export function loadLanguage(storage) {
++  try {
++    const v = storage?.getItem(LANGUAGE_KEY);
++    return isLanguage(v) ? v : DEFAULT_LANGUAGE;
++  } catch { return DEFAULT_LANGUAGE; }
++}
++
++export function saveLanguage(storage, code) {
++  try { if (isLanguage(code)) storage?.setItem(LANGUAGE_KEY, code); } catch { /* blocked: not remembered */ }
++}
+diff --git a/src/studio/transcribe.js b/src/studio/transcribe.js
+index 3f50f02..39d5248 100644
+--- a/src/studio/transcribe.js
++++ b/src/studio/transcribe.js
+@@ -12,9 +12,12 @@
+ export const LIB_VERSION = "4.3.2";
+ export const LIB_URL = `https://cdn.jsdelivr.net/npm/@huggingface/transformers@${LIB_VERSION}`;
+ 
++import { DEFAULT_LANGUAGE, isLanguage, modelSpec, whisperLanguage } from "./languages.js";
++
++// The English models. Other languages have their own (see languages.js).
+ export const MODELS = {
+-  quick: { id: "Xenova/whisper-tiny.en", label: "Quick (smallest download)" },
+-  better: { id: "Xenova/whisper-base.en", label: "Better (larger download, slower)" },
++  quick: modelSpec(DEFAULT_LANGUAGE, "quick"),
++  better: modelSpec(DEFAULT_LANGUAGE, "better"),
+ };
+ 
+ /**
+@@ -62,7 +65,7 @@ let pipe = null;
+ let loadedModel = null;
+ const post = (m) => self.postMessage(m);
+ self.onmessage = async (e) => {
+-  const { libUrl, model, audio, lowMemory } = e.data;
++  const { libUrl, model, audio, lowMemory, language } = e.data;
+   try {
+     post({ type: "progress", stage: "download", pct: 0, message: "Loading the speech library..." });
+     const lib = await import(libUrl);
+@@ -88,7 +91,8 @@ self.onmessage = async (e) => {
+       loadedModel = key;
+     }
+     post({ type: "progress", stage: "listen", pct: null, message: "Listening..." });
+-    const opts = { chunk_length_s: 30, stride_length_s: 5 };
++    // The English-only models take no language; the others are told which one to expect.
++    const opts = { chunk_length_s: 30, stride_length_s: 5, ...(language ? { language, task: "transcribe" } : {}) };
+     let out;
+     try {
+       // Word times need the model to keep extra data for every word, which is
+@@ -125,6 +129,7 @@ export function explainTranscribeError(message) {
+  * @param {object} o
+  * @param {AudioBuffer} o.buffer
+  * @param {"quick"|"better"} [o.model]
++ * @param {string} [o.language]  a code from languages.js (default English)
+  * @param {boolean} [o.lowMemory]  line times only, smallest model build (for phones)
+  * @param {(p: {stage: string, pct: number|null, message: string}) => void} [o.onProgress]
+  * @param {string} [o.libUrl]
+@@ -134,6 +139,7 @@ export function explainTranscribeError(message) {
+ export function transcribe({
+   buffer,
+   model = "quick",
++  language = DEFAULT_LANGUAGE,
+   lowMemory = false,
+   onProgress = () => {},
+   libUrl = LIB_URL,
+@@ -151,7 +157,8 @@ export function transcribe({
+       if (buffer.duration > MAX_SECONDS) {
+         throw new TranscribeError("tooLong", `That audio is ${Math.round(buffer.duration / 60)} minutes long. Transcribing is limited to ${MAX_SECONDS / 60} minutes.`);
+       }
+-      const spec = MODELS[model];
++      if (!isLanguage(language)) throw new TranscribeError("language", "That language is not available.");
++      const spec = modelSpec(language, model);
+       if (!spec) throw new TranscribeError("model", "Unknown model.");
+       onProgress({ stage: "prepare", pct: null, message: "Preparing the audio..." });
+       const audio = await resample(buffer);
+@@ -164,7 +171,7 @@ export function transcribe({
+         else if (m.type === "error") { cleanup(); reject(new TranscribeError("model", explainTranscribeError(m.message))); }
+       };
+       worker.onerror = (e) => { cleanup(); reject(new TranscribeError("worker", explainTranscribeError(e?.message || "the worker failed to start"))); };
+-      worker.postMessage({ libUrl, model: spec.id, audio, lowMemory: !!lowMemory }, [audio.buffer]);
++      worker.postMessage({ libUrl, model: spec.id, audio, lowMemory: !!lowMemory, language: whisperLanguage(language) }, [audio.buffer]);
+     })().catch((err) => { cleanup(); reject(err instanceof TranscribeError ? err : new TranscribeError("prepare", explainTranscribeError(err?.message))); });
+   });
+ 
+diff --git a/src/studio/transcript.js b/src/studio/transcript.js
+index 87d64cb..70ca937 100644
+--- a/src/studio/transcript.js
++++ b/src/studio/transcript.js
+@@ -3,9 +3,9 @@
+ // with timestamps; this decides what a caption is and where each cue starts.
+ 
+ import { LEAD_SEC, MIN_CUE_SEC, applyStarts, durationFor, normalizeStarts } from "./voTiming.js";
+-import { captionWords } from "./captions.js";
++import { captionLength, captionWords, isIdeograph } from "./captions.js";
+ 
+-const SENTENCE_END = /[.!?…]["')\]]?$/;
++const SENTENCE_END = /[.!?…。！？]["')\]」』）]?$/;
+ const NON_SPEECH = /^\s*[\[(*♪].*[\])*♪]\s*$/; // "[MUSIC]", "(applause)", "*laughs*"
+ 
+ const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+@@ -62,15 +62,23 @@ export function toPhrases(pieces, { pauseSec = 0.45, maxChars = 90 } = {}) {
+   for (const p of pieces) {
+     if (cur) {
+       const gap = p.start - cur.end;
+-      const joined = tidy(cur.text + p.text).length;
++      const joined = captionLength(tidy(cur.text + p.text));
+       if (gap >= pauseSec || SENTENCE_END.test(cur.text.trim()) || joined > maxChars) flush();
+     }
+     if (!cur) cur = { text: "", start: p.start, end: p.end, words: [], reliable: true };
+     else cur.end = Math.max(cur.end, p.end);
++    const before = captionWords(cur.text).length;
+     cur.text += p.text;
+-    // One piece = one word. A piece with no leading space continues the word before it.
+-    if (captionWords(p.text).length !== 1) cur.reliable = false;
+-    else if (/^\s/.test(p.text) || cur.words.length === 0) cur.words.push(p.start);
++    const added = captionWords(cur.text).length - before;
++    if (captionWords(p.text).length > 1 && ![...p.text].some(isIdeograph)) {
++      cur.reliable = false; // several words in one piece is a whole phrase: no word times
++    } else {
++      // Words this piece starts: none when it continues the word before it, one
++      // for an ordinary word, and one per character in Chinese and Japanese. A
++      // piece of several characters shares its time out over them.
++      const span = Math.max(0, p.end - p.start);
++      for (let k = 0; k < added; k++) cur.words.push(p.start + (span * k) / added);
++    }
+   }
+   flush();
+   return phrases;
+@@ -87,12 +95,16 @@ const GLOSSARY = [
+ ];
+ 
+ /** A caption from raw recognised text: tidy spacing, fix known words, optionally UPPERCASE. */
+-export function cleanText(text, { upper = false } = {}) {
++export function cleanText(text, { upper = false, glossary = true } = {}) {
+   let t = tidy(String(text ?? ""));
+-  for (const [re, fn] of GLOSSARY) t = t.replace(re, fn);
++  if (glossary) for (const [re, fn] of GLOSSARY) t = t.replace(re, fn);
+   return upper ? t.toUpperCase() : t;
+ }
+ 
++// Joins two phrases into one caption: with a space, except between two
++// Chinese or Japanese characters, which are written without one.
++const joinText = (a, b) => (isIdeograph(a.slice(-1)) && isIdeograph(b.charAt(0)) ? a + b : `${a} ${b}`);
++
+ /**
+  * Splits phrases into `cueCount` consecutive groups, cutting where the speaker
+  * paused longest (and a little more readily after a full stop).
+@@ -117,7 +129,7 @@ export function groupPhrases(phrases, cueCount) {
+   const out = [];
+   for (let i = 0; i + 1 < bounds.length; i++) {
+     const part = phrases.slice(bounds[i], bounds[i + 1]);
+-    const g = { text: tidy(part.map((p) => p.text).join(" ")), start: part[0].start, end: part[part.length - 1].end };
++    const g = { text: tidy(part.map((p) => p.text).reduce(joinText)), start: part[0].start, end: part[part.length - 1].end };
+     if (part.every((p) => p.wordStarts)) g.wordStarts = part.flatMap((p) => p.wordStarts);
+     out.push(g);
+   }
+@@ -133,7 +145,7 @@ export function groupPhrases(phrases, cueCount) {
+  *   sheet's existing cues.
+  * @returns {{ sheet: object|null, items: {text:string,start:number,end:number}[], notes: string[] }}
+  */
+-export function planCues(sheet, phrases, { mode = "fit", upper = true, matchLength = true, audioSeconds = 0 } = {}) {
++export function planCues(sheet, phrases, { mode = "fit", upper = true, matchLength = true, audioSeconds = 0, glossary = true } = {}) {
+   const notes = [];
+   if (!sheet || !Array.isArray(sheet.cues) || sheet.cues.length === 0) return { sheet: null, items: [], notes: ["The cue sheet needs at least one cue."] };
+   if (phrases.length === 0) return { sheet: null, items: [], notes: ["No speech was found to turn into captions."] };
+@@ -154,7 +166,7 @@ export function planCues(sheet, phrases, { mode = "fit", upper = true, matchLeng
+   const starts = normalizeStarts(items.map((it, i) => (i === 0 ? 0 : Math.max(0, it.start - LEAD_SEC))), duration);
+   const next = applyStarts({ ...sheet, cues }, starts, duration);
+   if (!next) return { sheet: null, items, notes: [...notes, "Could not apply the captions."] };
+-  next.cues.forEach((c, i) => { c.caption = cleanText(items[i].text, { upper }); });
++  next.cues.forEach((c, i) => { c.caption = cleanText(items[i].text, { upper, glossary }); });
+   addWordStarts(next.cues, items, notes);
+   if (starts.length * MIN_CUE_SEC > duration) notes.push("The clip is too short for that many cues; they were spread evenly.");
+   return { sheet: next, items, notes };
+diff --git a/src/style.css b/src/style.css
+index 4a37186..984f178 100644
+--- a/src/style.css
++++ b/src/style.css
+@@ -930,6 +930,10 @@ body {
+   font-size: 18px;
+ }
+ 
++.vo-check[hidden] {
++  display: none;
++}
++
+ .vo-check {
+   display: flex;
+   align-items: center;
+diff --git a/src/ui/caption-dom.js b/src/ui/caption-dom.js
+index 101b91f..e47ce92 100644
+--- a/src/ui/caption-dom.js
++++ b/src/ui/caption-dom.js
+@@ -2,6 +2,8 @@
+ // `active` (the word being spoken) is built from one span per word, and only
+ // the "active" class moves from frame to frame. Text is set with textContent.
+ 
++import { captionUnits } from "../studio/captions.js";
++
+ export function paintCaption(el, layer) {
+   const highlighted = typeof layer.active === "number";
+   const key = highlighted ? `w:${layer.text}` : `t:${layer.text}`;
+@@ -10,16 +12,17 @@ export function paintCaption(el, layer) {
+     if (!highlighted) {
+       el.textContent = layer.text;
+     } else {
+-      // Lines are split on "\n" and words on spaces, the way the export counts them.
++      // Lines are split on "\n" and words the way the export counts them
++      // (on spaces, and one per character in Chinese and Japanese).
+       const nodes = [];
+       let index = 0;
+       layer.text.split("\n").forEach((line, li) => {
+         if (li > 0) nodes.push(document.createTextNode("\n"));
+-        line.split(" ").filter(Boolean).forEach((word, wi) => {
+-          if (wi > 0) nodes.push(document.createTextNode(" "));
++        captionUnits(line).forEach((unit, wi) => {
++          if (wi > 0 && !unit.tight) nodes.push(document.createTextNode(" "));
+           const span = document.createElement("span");
+           span.className = "cap-word";
+-          span.textContent = word;
++          span.textContent = unit.text;
+           span.dataset.i = String(index++);
+           nodes.push(span);
+         });
+diff --git a/src/ui/transcribe-dialog.js b/src/ui/transcribe-dialog.js
+index 544de04..a88f0b6 100644
+--- a/src/ui/transcribe-dialog.js
++++ b/src/ui/transcribe-dialog.js
+@@ -3,7 +3,8 @@
+ // All text is set with textContent.
+ 
+ import { btn, h, makeDialog } from "./dom.js";
+-import { MODELS, WARN_SECONDS, MAX_SECONDS, LIB_URL, transcribe } from "../studio/transcribe.js";
++import { WARN_SECONDS, MAX_SECONDS, LIB_URL, transcribe } from "../studio/transcribe.js";
++import { DEFAULT_LANGUAGE, LANGUAGES, isCased, loadLanguage, modelChoices, saveLanguage } from "../studio/languages.js";
+ import { markDone, markStart } from "../studio/crashGuard.js";
+ import { planCues, toPhrases, toPieces } from "../studio/transcript.js";
+ 
+@@ -18,25 +19,42 @@ const fmt = (t) => (Number.isFinite(t) ? t.toFixed(2) : "–");
+  * @param {(msg: string, isError?: boolean) => void} o.setStatus
+  * @param {string} [o.libUrl]
+  * @param {typeof transcribe} [o.run]  injectable for tests
+- * @param {(job: { model: string, lowMemory: boolean }) => Promise<boolean>} [o.handOff]
++ * @param {Storage|null} [o.prefStorage]  remembers the chosen language
++ * @param {(job: { model: string, language: string, lowMemory: boolean }) => Promise<boolean>} [o.handOff]
+  *   Phones: leave the studio and listen on a plain page instead. Resolves true
+  *   when the page is on its way (nothing more to do here), false to listen here.
+  */
+-export function createTranscribeDialog({ getAudio, getText, replaceText, pausePlayback, setStatus, libUrl = LIB_URL, run = transcribe, crashStorage = null, sleepStage = () => {}, wakeStage = () => {}, handOff = null }) {
++export function createTranscribeDialog({ getAudio, getText, replaceText, pausePlayback, setStatus, libUrl = LIB_URL, run = transcribe, crashStorage = null, prefStorage = null, sleepStage = () => {}, wakeStage = () => {}, handOff = null }) {
+   let audio = null;
+   let sheet = null;
+   let job = null;
+   let phrases = []; // [{ text, start, end, keep }]
++  let language = loadLanguage(prefStorage);
+ 
+   const intro = h("p", {
+     class: "dialog-note",
+-    text: "Listens to your voiceover on this device and writes what it hears as captions, with times. Nothing is uploaded. The first time, the speech model downloads once (free) and is then kept in your browser. English only for now.",
++    text: "Listens to your voiceover on this device and writes what it hears as captions, with times. Nothing is uploaded. The first time, the speech model downloads once (free) and is then kept in your browser.",
+   });
+   const fileInfo = h("p", { class: "dialog-note" });
+-  const modelSelect = h("select", { class: "name-input", "aria-label": "Speech model" },
+-    ...Object.entries(MODELS).map(([key, m]) => h("option", { value: key, text: m.label })));
++  const languageSelect = h("select", { class: "name-input", "aria-label": "Language of the voiceover" },
++    ...Object.entries(LANGUAGES).map(([code, l]) => h("option", { value: code, text: l.name === l.native ? l.name : `${l.name} (${l.native})` })));
++  languageSelect.value = language;
++  const languageNote = h("p", { class: "dialog-note", text: "Other languages use a larger speech model, so the first download is bigger. Quick is fastest; Better is noticeably more accurate." });
++  const modelSelect = h("select", { class: "name-input", "aria-label": "Speech model" });
++  const fillModels = () => {
++    const keep = modelSelect.value;
++    modelSelect.replaceChildren(...modelChoices(language).map(([key, m]) => h("option", { value: key, text: m.label })));
++    if (keep) modelSelect.value = keep;
++    languageNote.hidden = language === DEFAULT_LANGUAGE;
++    upperLabel.hidden = !isCased(language);
++  };
++  languageSelect.addEventListener("change", () => {
++    language = languageSelect.value;
++    saveLanguage(prefStorage, language);
++    fillModels();
++  });
+   const startBtn = btn("Start", () => start(), "primary small");
+-  const setup = h("div", { class: "tr-setup" }, fileInfo, modelSelect, h("div", { class: "dialog-actions" }, startBtn));
++  const setup = h("div", { class: "tr-setup" }, fileInfo, languageSelect, languageNote, modelSelect, h("div", { class: "dialog-actions" }, startBtn));
+ 
+   const progressText = h("p", { class: "dialog-note", role: "status" });
+   const bar = h("progress", { class: "tr-bar", max: "100", value: "0" });
+@@ -50,6 +68,7 @@ export function createTranscribeDialog({ getAudio, getText, replaceText, pausePl
+   const phrasesLabel = h("label", { for: "tr-phrases" }, modePhrases, h("span"));
+   const upperBox = h("input", { type: "checkbox", id: "tr-upper" });
+   upperBox.checked = true;
++  const upperLabel = h("label", { class: "vo-check", for: "tr-upper" }, upperBox, h("span", { text: "UPPERCASE captions" }));
+   const lengthBox = h("input", { type: "checkbox", id: "tr-length" });
+   lengthBox.checked = true;
+   const previewEl = h("ol", { class: "vo-list tr-preview" });
+@@ -61,7 +80,7 @@ export function createTranscribeDialog({ getAudio, getText, replaceText, pausePl
+     listEl,
+     h("div", { class: "tr-options" },
+       h("div", { class: "tr-radios" }, fitLabel, phrasesLabel),
+-      h("label", { class: "vo-check", for: "tr-upper" }, upperBox, h("span", { text: "UPPERCASE captions" })),
++      upperLabel,
+       h("label", { class: "vo-check", for: "tr-length" }, lengthBox, h("span", { class: "tr-length-text" }))),
+     h("p", { class: "dialog-note", text: "Result:" }), previewEl, notesEl,
+     h("div", { class: "dialog-actions" }, applyBtn, againBtn));
+@@ -69,6 +88,7 @@ export function createTranscribeDialog({ getAudio, getText, replaceText, pausePl
+   const errorEl = h("p", { class: "dialog-error", role: "alert", hidden: "" });
+   const dlg = makeDialog("Auto-captions", intro, setup, working, errorEl, result);
+   dlg.classList.add("tr-dialog");
++  fillModels();
+   dlg.addEventListener("close", () => { job?.cancel(); job = null; if (crashStorage) markDone(crashStorage); wakeStage(); });
+ 
+   const setError = (text) => { errorEl.textContent = text || ""; errorEl.hidden = !text; };
+@@ -96,7 +116,7 @@ export function createTranscribeDialog({ getAudio, getText, replaceText, pausePl
+     if (handOff) {
+       progressText.textContent = "Opening a clean page to listen on...";
+       let away = false;
+-      try { away = await handOff({ model: modelSelect.value, lowMemory: false }); } catch { away = false; }
++      try { away = await handOff({ model: modelSelect.value, language, lowMemory: false }); } catch { away = false; }
+       if (away) return;
+       progressText.textContent = "Preparing the audio...";
+     }
+@@ -105,6 +125,7 @@ export function createTranscribeDialog({ getAudio, getText, replaceText, pausePl
+     job = run({
+       buffer: audio.buffer,
+       model: modelSelect.value,
++      language,
+       libUrl,
+       onProgress: (p) => {
+         progressText.textContent = p.message;
+@@ -176,7 +197,8 @@ export function createTranscribeDialog({ getAudio, getText, replaceText, pausePl
+ 
+   const options = () => ({
+     mode: modePhrases.checked ? "phrases" : "fit",
+-    upper: upperBox.checked,
++    upper: isCased(language) && upperBox.checked,
++    glossary: language === DEFAULT_LANGUAGE, // the word fixes (LUKSO, LYX, LSP6) are English
+     matchLength: lengthBox.checked,
+     audioSeconds: audio.buffer.duration,
+   });
+diff --git a/tests/captionScripts.test.js b/tests/captionScripts.test.js
+new file mode 100644
+index 0000000..11d0a65
+--- /dev/null
++++ b/tests/captionScripts.test.js
+@@ -0,0 +1,154 @@
++import { describe, expect, it } from "vitest";
++import {
++  CAPTION_CHARS_PER_LINE, captionLength, captionUnits, captionWords, cueWordStarts, drawCaptionLayers,
++  estimateCaptionLines, layoutLine, wrapCaption, wrapCaptionWords,
++} from "../src/studio/captions.js";
++import { paintCaption } from "../src/ui/caption-dom.js";
++
++const ten = (s) => s.length * 10; // every character 10 px wide
++
++describe("caption words in scripts written without spaces", () => {
++  it("leaves text with spaces exactly as before", () => {
++    expect(captionWords("A UNIVERSAL PROFILE\nIS A SMART CONTRACT")).toEqual(["A", "UNIVERSAL", "PROFILE", "IS", "A", "SMART", "CONTRACT"]);
++    expect(captionUnits("ONE  TWO").every((u) => !u.tight)).toBe(true);
++    expect(captionWords("  ")).toEqual([]);
++    expect(captionWords(undefined)).toEqual([]);
++  });
++
++  it("makes every Chinese character a word", () => {
++    expect(captionWords("你好世界")).toEqual(["你", "好", "世", "界"]);
++    expect(captionUnits("你好").map((u) => !!u.tight)).toEqual([false, true]);
++  });
++
++  it("splits Japanese kana and kanji one by one", () => {
++    expect(captionWords("こんにちは世界")).toHaveLength(7);
++    expect(captionWords("カタカナ")).toEqual(["カ", "タ", "カ", "ナ"]);
++  });
++
++  it("sticks punctuation to the character before it and an opening bracket to the one after", () => {
++    expect(captionWords("你好，世界。")).toEqual(["你", "好，", "世", "界。"]);
++    expect(captionWords("他说「好」。")).toEqual(["他", "说", "「好」。"]);
++    expect(captionWords("你好!")).toEqual(["你", "好!"]);
++  });
++
++  it("keeps a run of Latin letters or digits whole inside Chinese text", () => {
++    expect(captionWords("使用LUKSO链")).toEqual(["使", "用", "LUKSO", "链"]);
++    expect(captionWords("第2章")).toEqual(["第", "2", "章"]);
++    expect(captionWords("用 LUKSO 的 UP")).toEqual(["用", "LUKSO", "的", "UP"]);
++  });
++
++  it("splits Korean on spaces only", () => {
++    expect(captionWords("안녕하세요 세계")).toEqual(["안녕하세요", "세계"]);
++    expect(captionUnits("안녕하세요 세계").every((u) => !u.tight)).toBe(true);
++  });
++
++  it("counts characters as the word highlight needs: one start time per character", () => {
++    const cue = { caption: "你好世界", wordStarts: "0 0.2 0.4 0.6" };
++    expect(cueWordStarts(cue)).toEqual([0, 0.2, 0.4, 0.6]);
++    expect(cueWordStarts({ caption: "你好世界", wordStarts: "0 0.5" })).toBeNull();
++  });
++});
++
++describe("length and wrapping", () => {
++  it("counts wide characters double, so Chinese, Japanese and Korean lines are not under-estimated", () => {
++    expect(captionLength("ABC")).toBe(3);
++    expect(captionLength("你好")).toBe(4);
++    expect(captionLength("안녕")).toBe(4);
++    expect(estimateCaptionLines("A".repeat(CAPTION_CHARS_PER_LINE))).toBe(1);
++    expect(estimateCaptionLines("你".repeat(CAPTION_CHARS_PER_LINE / 2))).toBe(1);
++    expect(estimateCaptionLines("你".repeat(CAPTION_CHARS_PER_LINE / 2 + 1))).toBe(2);
++  });
++
++  it("breaks Chinese text between characters, adds no spaces and keeps every character", () => {
++    const text = "这是一个很长的句子需要换行";
++    const lines = wrapCaption(text, ten, 60);
++    expect(lines.every((l) => ten(l) <= 60)).toBe(true);
++    expect(lines.join("")).toBe(text);
++    expect(lines.some((l) => l.includes(" "))).toBe(false);
++    expect(lines.length).toBeGreaterThan(1);
++  });
++
++  it("never starts a line with a full stop or comma", () => {
++    const lines = wrapCaption("你好吗，我很好。谢谢你，再见。", ten, 40);
++    for (const l of lines) expect(l[0]).not.toMatch(/[，。]/);
++  });
++
++  it("leaves wrapping of text with spaces unchanged", () => {
++    expect(wrapCaption("AAA BBB CCC", ten, 70)).toEqual(["AAA BBB", "CCC"]);
++  });
++
++  it("gives each piece of a wrapped line its word number and marks the tight ones", () => {
++    const lines = wrapCaptionWords("你好 AB CD", ten, 1000);
++    expect(lines).toHaveLength(1);
++    expect(lines[0].map((t) => t.word)).toEqual([0, 1, 2, 3]);
++    expect(lines[0].map((t) => !!t.tight)).toEqual([false, true, false, false]);
++    // words with spaces carry no extra field, as before
++    expect(wrapCaptionWords("AB CD", ten, 1000)[0]).toEqual([{ text: "AB", word: 0 }, { text: "CD", word: 1 }]);
++  });
++
++  it("lays a line out with a space between words but none inside a run of characters", () => {
++    const line = [{ text: "你", word: 0 }, { text: "好", word: 1, tight: true }, { text: "AB", word: 2 }];
++    const { xs, total } = layoutLine(line, [10, 10, 20], 5);
++    expect(xs).toEqual([0, 10, 25]);
++    expect(total).toBe(45);
++  });
++});
++
++function fakeCtx() {
++  const calls = [];
++  const state = { globalAlpha: 1, font: "", fillStyle: "", strokeStyle: "", lineWidth: 0, lineJoin: "", textAlign: "", textBaseline: "" };
++  const stack = [];
++  return new Proxy(state, {
++    get(t, k) {
++      if (k === "calls") return calls;
++      if (k === "measureText") return (s) => ({ width: s.length * 20 });
++      if (k === "save") return () => stack.push({ ...t });
++      if (k === "restore") return () => Object.assign(t, stack.pop());
++      if (k === "fillRect" || k === "strokeText") return () => {};
++      if (k === "fillText") return (...a) => calls.push({ a, fill: t.fillStyle });
++      return t[k];
++    },
++    set(t, k, v) { t[k] = v; return true; },
++  });
++}
++
++describe("drawing", () => {
++  for (const style of ["box", "lyric"]) {
++    it(`${style} style: Chinese characters sit side by side with no gap and the active one is coloured`, () => {
++      const ctx = fakeCtx();
++      drawCaptionLayers(ctx, [{ text: "你好世界", alpha: 1, lift: 0, active: 2 }], { color: "#fff", highlight: "#D4AF37", style });
++      const texts = ctx.calls;
++      expect(texts.map((c) => c.a[0])).toEqual(["你", "好", "世", "界"]);
++      const xs = texts.map((c) => c.a[1]);
++      for (let i = 1; i < xs.length; i++) expect(xs[i] - xs[i - 1]).toBe(20); // exactly one character wide
++      expect(texts.map((c) => c.fill)).toEqual(["#fff", "#fff", "#D4AF37", "#fff"]);
++    });
++  }
++
++  it("still puts one space between words that have spaces", () => {
++    const ctx = fakeCtx();
++    drawCaptionLayers(ctx, [{ text: "AB CD", alpha: 1, lift: 0, active: 0 }], { color: "#fff", highlight: "#D4AF37", style: "lyric" });
++    const xs = ctx.calls.map((c) => c.a[1]);
++    expect(xs[1] - xs[0]).toBe(40 + 20); // the word, then a space (20 px in the fake)
++  });
++});
++
++describe("preview caption", () => {
++  const makeDoc = () => {
++    const mk = (tag) => ({ tag, children: [], dataset: {}, className: "", textContent: "", classList: { toggle() {} }, append() {} });
++    const el = mk("div");
++    el.replaceChildren = (...nodes) => { el.children = nodes.filter((n) => n.tag === "span"); el.nodes = nodes; };
++    globalThis.document = {
++      createElement: mk,
++      createTextNode: (text) => ({ tag: "#text", text }),
++    };
++    return el;
++  };
++
++  it("builds one span per character with no space between them", () => {
++    const el = makeDoc();
++    paintCaption(el, { text: "你好 AB", active: 0 });
++    expect(el.nodes.map((n) => (n.tag === "span" ? n.textContent : "␠"))).toEqual(["你", "好", "␠", "AB"]);
++    delete globalThis.document;
++  });
++});
+diff --git a/tests/captionsHandoff.test.js b/tests/captionsHandoff.test.js
+index cb80418..97520b1 100644
+--- a/tests/captionsHandoff.test.js
++++ b/tests/captionsHandoff.test.js
+@@ -17,10 +17,19 @@ describe("job for the captions page", () => {
+   it("is handed over once, with its settings", () => {
+     const s = memStorage();
+     expect(queueJob(s, { model: "quick", lowMemory: true, libUrl: "/lib.js" }, () => 1000)).toBe(true);
+-    expect(takeJob(s, () => 2000)).toEqual({ model: "quick", lowMemory: true, libUrl: "/lib.js" });
++    expect(takeJob(s, () => 2000)).toEqual({ model: "quick", language: "en", lowMemory: true, libUrl: "/lib.js" });
+     expect(takeJob(s, () => 3000)).toBeNull();
+     expect(s.has(JOB_KEY)).toBe(false);
+   });
++  it("carries the language, and an unknown or missing one means English", () => {
++    const s = memStorage();
++    queueJob(s, { model: "better", language: "ja" }, () => 1000);
++    expect(takeJob(s, () => 2000).language).toBe("ja");
++    queueJob(s, { model: "better", language: "xx" }, () => 1000);
++    expect(takeJob(s, () => 2000).language).toBe("en");
++    s.setItem(JOB_KEY, JSON.stringify({ model: "quick", at: 1000 })); // a job left by an older version
++    expect(takeJob(s, () => 2000).language).toBe("en");
++  });
+ 
+   it("a job nobody picked up in time is dropped (and removed)", () => {
+     const s = memStorage();
+diff --git a/tests/languages.test.js b/tests/languages.test.js
+new file mode 100644
+index 0000000..eea7c1d
+--- /dev/null
++++ b/tests/languages.test.js
+@@ -0,0 +1,107 @@
++import { describe, expect, it } from "vitest";
++import { readFileSync } from "node:fs";
++import {
++  DEFAULT_LANGUAGE, LANGUAGES, LANGUAGE_CODES, LANGUAGE_KEY, isCased, isLanguage, loadLanguage,
++  modelChoices, modelSpec, saveLanguage, whisperLanguage,
++} from "../src/studio/languages.js";
++
++const memStorage = (init = {}) => {
++  const m = new Map(Object.entries(init));
++  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), m };
++};
++
++describe("languages", () => {
++  it("lists English first, then Chinese, Japanese and Korean, in that order", () => {
++    expect(DEFAULT_LANGUAGE).toBe("en");
++    expect(LANGUAGE_CODES).toEqual(["en", "zh", "ja", "ko"]);
++  });
++
++  it("tells the model which language to expect, except for English", () => {
++    expect(whisperLanguage("en")).toBeNull();
++    expect(whisperLanguage("zh")).toBe("chinese");
++    expect(whisperLanguage("ja")).toBe("japanese");
++    expect(whisperLanguage("ko")).toBe("korean");
++    expect(whisperLanguage("xx")).toBeNull();
++  });
++
++  it("keeps the small English-only models for English and uses the multilingual Base and Small for the rest", () => {
++    expect(modelSpec("en", "quick").id).toBe("Xenova/whisper-tiny.en");
++    expect(modelSpec("en", "better").id).toBe("Xenova/whisper-base.en");
++    for (const code of ["zh", "ja", "ko"]) {
++      expect(modelSpec(code, "quick").id).toBe("Xenova/whisper-base");
++      expect(modelSpec(code, "better").id).toBe("Xenova/whisper-small");
++      // an English-only model would refuse a language, and tiny is too weak outside English
++      for (const q of ["quick", "better"]) expect(modelSpec(code, q).id).not.toMatch(/\.en$|tiny/);
++    }
++  });
++
++  it("refuses an unknown language or quality", () => {
++    expect(modelSpec("xx", "quick")).toBeNull();
++    expect(modelSpec("zh", "huge")).toBeNull();
++    expect(modelSpec("toString", "quick")).toBeNull();
++    expect(isLanguage("toString")).toBe(false);
++    expect(isLanguage("zh")).toBe(true);
++  });
++
++  it("offers Quick and Better with a label for each language", () => {
++    for (const code of LANGUAGE_CODES) {
++      const choices = modelChoices(code);
++      expect(choices.map(([k]) => k)).toEqual(["quick", "better"]);
++      for (const [, spec] of choices) expect(spec.label.length).toBeGreaterThan(5);
++    }
++  });
++
++  it("has a name and a native name for every language, and only English is cased", () => {
++    for (const l of Object.values(LANGUAGES)) {
++      expect(l.name).toBeTruthy();
++      expect(l.native).toBeTruthy();
++    }
++    expect(isCased("en")).toBe(true);
++    for (const code of ["zh", "ja", "ko"]) expect(isCased(code)).toBe(false);
++  });
++
++  it("remembers the choice, falls back to English, and never throws", () => {
++    const s = memStorage();
++    expect(loadLanguage(s)).toBe("en");
++    saveLanguage(s, "ja");
++    expect(s.m.get(LANGUAGE_KEY)).toBe("ja");
++    expect(loadLanguage(s)).toBe("ja");
++    saveLanguage(s, "klingon");
++    expect(loadLanguage(s)).toBe("ja");
++    expect(loadLanguage(memStorage({ [LANGUAGE_KEY]: "klingon" }))).toBe("en");
++    const blocked = { getItem() { throw new Error("blocked"); }, setItem() { throw new Error("blocked"); } };
++    expect(loadLanguage(blocked)).toBe("en");
++    expect(() => saveLanguage(blocked, "zh")).not.toThrow();
++    expect(loadLanguage(null)).toBe("en");
++  });
++});
++
++describe("language picker wiring", () => {
++  const dialog = readFileSync(new URL("../src/ui/transcribe-dialog.js", import.meta.url), "utf8");
++  const main = readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
++  const page = readFileSync(new URL("../src/captions-page.js", import.meta.url), "utf8");
++
++  it("the dialog has the picker, remembers it, and passes the language to the run and to the phone hand-off", () => {
++    expect(dialog).toContain('"aria-label": "Language of the voiceover"');
++    expect(dialog).toContain("saveLanguage(prefStorage, language)");
++    expect(dialog).toMatch(/run\(\{[\s\S]*?language,/);
++    expect(dialog).toMatch(/handOff\(\{ model: modelSelect\.value, language,/);
++  });
++
++  it("the English word fixes and UPPERCASE apply only where they mean something", () => {
++    expect(dialog).toContain("glossary: language === DEFAULT_LANGUAGE");
++    expect(dialog).toContain("upper: isCased(language) && upperBox.checked");
++  });
++
++  it("the UPPERCASE option can really be hidden (a label with its own display rule ignores the hidden attribute)", () => {
++    const css = readFileSync(new URL("../src/style.css", import.meta.url), "utf8");
++    expect(css).toMatch(/\.vo-check\[hidden\]\s*\{\s*display:\s*none;/);
++  });
++
++  it("main.js gives the dialog its storage and the hand-off the language; the captions page uses it", () => {
++    expect(main).toContain("prefStorage: storage");
++    expect(main).toMatch(/queueJob\(crashStorage, \{ model, language,/);
++    expect(page).toContain("const language = job.language");
++    expect(page).toMatch(/transcribe\(\{\s*buffer, model, language,/);
++  });
++});
+diff --git a/tests/transcriptLanguages.test.js b/tests/transcriptLanguages.test.js
+new file mode 100644
+index 0000000..2e0d3d8
+--- /dev/null
++++ b/tests/transcriptLanguages.test.js
+@@ -0,0 +1,131 @@
++import { describe, expect, it } from "vitest";
++import { cleanText, groupPhrases, planCues, toPhrases, toPieces } from "../src/studio/transcript.js";
++import { cueWordStarts } from "../src/studio/captions.js";
++import { MODELS, WORKER_SOURCE, transcribe } from "../src/studio/transcribe.js";
++
++const chunks = (arr) => toPieces({ chunks: arr.map(([text, s, e]) => ({ text, timestamp: [s, e] })) });
++const sheet = (n = 1) => ({ title: "T", accent: "#FF2975", duration: 10, cues: Array.from({ length: n }, (_, i) => ({ start: i * 5, end: (i + 1) * 5, action: "RELAY_GASLESS", caption: "x" })) });
++
++describe("phrases from Chinese and Japanese pieces", () => {
++  it("joins single-character pieces with no spaces and keeps each character's own time", () => {
++    const ph = toPhrases(chunks([["你", 0, 0.2], ["好", 0.2, 0.4], ["世", 0.4, 0.6], ["界", 0.6, 0.8]]));
++    expect(ph).toHaveLength(1);
++    expect(ph[0].text).toBe("你好世界");
++    expect(ph[0].wordStarts).toEqual([0, 0.2, 0.4, 0.6]);
++  });
++
++  it("shares a longer piece's time over its characters", () => {
++    const ph = toPhrases(chunks([["你好", 0, 1], ["世界", 1, 2]]));
++    expect(ph[0].text).toBe("你好世界");
++    expect(ph[0].wordStarts).toEqual([0, 0.5, 1, 1.5]);
++  });
++
++  it("splits at a Chinese or Japanese sentence end", () => {
++    const ph = toPhrases(chunks([["你", 0, 0.2], ["好。", 0.2, 0.4], ["再", 0.4, 0.6], ["见", 0.6, 0.8]]));
++    expect(ph.map((p) => p.text)).toEqual(["你好。", "再见"]);
++    expect(ph[0].wordStarts).toHaveLength(2);
++    const ja = toPhrases(chunks([["はい！", 0, 0.5], ["そう", 0.5, 1]]));
++    expect(ja.map((p) => p.text)).toEqual(["はい！", "そう"]);
++  });
++
++  it("starts a new phrase before a Chinese phrase gets too long to read, counting each character double", () => {
++    const pieces = Array.from({ length: 60 }, (_, i) => ["字", i * 0.1, i * 0.1 + 0.1]);
++    const ph = toPhrases(chunks(pieces));
++    expect(ph.length).toBeGreaterThan(1);
++    for (const p of ph) expect([...p.text].length).toBeLessThanOrEqual(45);
++  });
++
++  it("keeps a Latin word inside Chinese as one word, and punctuation as part of the word before it", () => {
++    const ph = toPhrases(chunks([["使", 0, 0.2], ["用", 0.2, 0.4], [" LUKSO", 0.4, 0.8], ["，", 0.8, 0.8], ["好", 0.8, 1]]));
++    expect(ph[0].text).toBe("使用 LUKSO，好");
++    expect(ph[0].wordStarts).toHaveLength(4); // 使 用 LUKSO， 好
++    expect(ph[0].wordStarts[2]).toBe(0.4);
++  });
++
++  it("gives a Latin word that follows Chinese text with no space its own word time", () => {
++    const ph = toPhrases(chunks([["你", 0, 0.2], ["好", 0.2, 0.4], ["L", 0.4, 0.5], ["UKSO", 0.5, 0.8], ["好", 0.8, 1]]));
++    expect(ph[0].text).toBe("你好LUKSO好");
++    expect(ph[0].wordStarts).toEqual([0, 0.2, 0.4, 0.8]); // 你 好 LUKSO 好
++    // the same word after a space, and a piece that continues a word, count as before
++    const en = toPhrases(chunks([[" UNIVERSAL", 0, 0.5], [" PRO", 0.5, 0.7], ["FILE", 0.7, 1]]));
++    expect(en[0].wordStarts).toEqual([0, 0.5]);
++  });
++
++  it("joins two Chinese phrases into one caption with no space, but English phrases still get one", () => {
++    const g = groupPhrases([{ text: "你好", start: 0, end: 1 }, { text: "世界", start: 2, end: 3 }], 1);
++    expect(g[0].text).toBe("你好世界");
++    const e = groupPhrases([{ text: "HELLO", start: 0, end: 1 }, { text: "WORLD", start: 2, end: 3 }], 1);
++    expect(e[0].text).toBe("HELLO WORLD");
++  });
++
++  it("gives Korean (words with spaces) the same word times as English", () => {
++    const ph = toPhrases(chunks([[" 안녕하세요", 0, 0.8], [" 세계", 0.8, 1.4]]));
++    expect(ph[0].text).toBe("안녕하세요 세계");
++    expect(ph[0].wordStarts).toEqual([0, 0.8]);
++  });
++});
++
++describe("cues from Chinese phrases", () => {
++  const phrases = toPhrases(chunks([["你", 0, 0.2], ["好", 0.2, 0.4], ["世", 0.4, 0.6], ["界", 0.6, 0.8]]));
++
++  it("writes a caption with no spaces and one word time per character that the highlight accepts", () => {
++    const plan = planCues(sheet(), phrases, { mode: "phrases", upper: false, glossary: false, audioSeconds: 1 });
++    const cue = plan.sheet.cues[0];
++    expect(cue.caption).toBe("你好世界");
++    expect(cueWordStarts(cue)).toHaveLength(4);
++    expect(plan.notes.join(" ")).not.toMatch(/estimated/);
++  });
++
++  it("estimates the times, with a note, when an edit changes the character count", () => {
++    const edited = phrases.map((p) => ({ ...p, text: "你好世界们" }));
++    const plan = planCues(sheet(), edited, { mode: "phrases", upper: false, glossary: false, audioSeconds: 1 });
++    expect(cueWordStarts(plan.sheet.cues[0])).toHaveLength(5);
++    expect(plan.notes.join(" ")).toMatch(/estimated word timing/);
++  });
++
++  it("leaves 'lukso' alone when the English word fixes are off, and fixes it when they are on", () => {
++    expect(cleanText("we use lukso", { upper: true, glossary: false })).toBe("WE USE LUKSO");
++    expect(cleanText("what is lyx", { glossary: false })).toBe("what is lyx");
++    expect(cleanText("what is lyx", { glossary: true })).toBe("what is LYX");
++    expect(cleanText("what is lyx")).toBe("what is LYX"); // English stays the default
++  });
++});
++
++describe("transcribe with a language", () => {
++  const buf = { duration: 5, numberOfChannels: 1, sampleRate: 44100 };
++  const okResample = async () => new Float32Array(16000);
++  const run = async (opts) => {
++    let posted = null;
++    const make = () => ({
++      terminate() {},
++      postMessage(msg) { posted = msg; queueMicrotask(() => this.onmessage({ data: { type: "result", output: { text: "", chunks: [] } } })); },
++    });
++    await transcribe({ buffer: buf, resample: okResample, makeWorker: make, ...opts }).promise;
++    return posted;
++  };
++
++  it("English uses the English-only model and sends no language", async () => {
++    const m = await run({ model: "quick" });
++    expect(m.model).toBe(MODELS.quick.id);
++    expect(m.language).toBeNull();
++  });
++
++  it("Chinese, Japanese and Korean use the multilingual models and name the language", async () => {
++    const zh = await run({ model: "quick", language: "zh" });
++    expect(zh.model).toBe("Xenova/whisper-base");
++    expect(zh.language).toBe("chinese");
++    const ja = await run({ model: "better", language: "ja" });
++    expect(ja.model).toBe("Xenova/whisper-small");
++    expect(ja.language).toBe("japanese");
++    expect((await run({ model: "quick", language: "ko" })).language).toBe("korean");
++  });
++
++  it("refuses a language it does not have", async () => {
++    await expect(transcribe({ buffer: buf, language: "xx", resample: okResample }).promise).rejects.toMatchObject({ code: "language" });
++  });
++
++  it("the worker tells the model the language only when there is one", () => {
++    expect(WORKER_SOURCE).toContain('...(language ? { language, task: "transcribe" } : {})');
++    expect(() => new Function(WORKER_SOURCE.replace(/await import\(libUrl\)/, "null"))).not.toThrow();
++  });
++});
+-- 
+2.43.0
+

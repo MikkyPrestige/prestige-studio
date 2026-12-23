@@ -66,7 +66,7 @@ Every setting is explained in the [cue sheet reference](docs/cue-sheet.md). You 
 
 - **Captions** in a box or a lyric style, with word-by-word highlighting.
 - **Voiceover.** Load a file or record one, remove it, and let **Time to voiceover** place the cues from the pauses. The glow and rig motion follow its loudness.
-- **Auto-captions (English)** turn a voiceover into captions and cue times on your device. [Notes](docs/notes/auto-captions.md).
+- **Auto-captions** turn a voiceover into captions and cue times on your device, in English, Chinese, Japanese or Korean. [Notes](docs/notes/auto-captions.md).
 
 **Look**
 
@@ -85,7 +85,7 @@ Every setting is explained in the [cue sheet reference](docs/cue-sheet.md). You 
 
 - MP4 export needs a desktop browser with WebCodecs and an H.264 + AAC encoder (Chrome or Edge). Chromium builds without proprietary codecs can export video only; with a voiceover loaded they stop with an explicit error.
 - Sheets live in the browser only, and are lost if site data is cleared. Export what matters.
-- Auto-captions: English, up to 10 minutes of audio, and music or singing transcribes badly. On iPhone it is parked: the browser closes the page while the model listens. See the [notes](docs/notes/auto-captions.md).
+- Auto-captions: up to 10 minutes of audio, and music or singing transcribes badly. Accuracy differs by language. On iPhone it is parked: the browser closes the page while the model listens. See the [notes](docs/notes/auto-captions.md).
 
 ## Privacy
 

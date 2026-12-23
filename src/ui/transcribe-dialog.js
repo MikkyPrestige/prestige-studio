@@ -3,7 +3,8 @@
 // All text is set with textContent.
 
 import { btn, h, makeDialog } from "./dom.js";
-import { MODELS, WARN_SECONDS, MAX_SECONDS, LIB_URL, transcribe } from "../studio/transcribe.js";
+import { WARN_SECONDS, MAX_SECONDS, LIB_URL, transcribe } from "../studio/transcribe.js";
+import { DEFAULT_LANGUAGE, LANGUAGES, isCased, loadLanguage, modelChoices, saveLanguage } from "../studio/languages.js";
 import { markDone, markStart } from "../studio/crashGuard.js";
 import { planCues, toPhrases, toPieces } from "../studio/transcript.js";
 
@@ -18,25 +19,42 @@ const fmt = (t) => (Number.isFinite(t) ? t.toFixed(2) : "–");
  * @param {(msg: string, isError?: boolean) => void} o.setStatus
  * @param {string} [o.libUrl]
  * @param {typeof transcribe} [o.run]  injectable for tests
- * @param {(job: { model: string, lowMemory: boolean }) => Promise<boolean>} [o.handOff]
+ * @param {Storage|null} [o.prefStorage]  remembers the chosen language
+ * @param {(job: { model: string, language: string, lowMemory: boolean }) => Promise<boolean>} [o.handOff]
  *   Phones: leave the studio and listen on a plain page instead. Resolves true
  *   when the page is on its way (nothing more to do here), false to listen here.
  */
-export function createTranscribeDialog({ getAudio, getText, replaceText, pausePlayback, setStatus, libUrl = LIB_URL, run = transcribe, crashStorage = null, sleepStage = () => {}, wakeStage = () => {}, handOff = null }) {
+export function createTranscribeDialog({ getAudio, getText, replaceText, pausePlayback, setStatus, libUrl = LIB_URL, run = transcribe, crashStorage = null, prefStorage = null, sleepStage = () => {}, wakeStage = () => {}, handOff = null }) {
   let audio = null;
   let sheet = null;
   let job = null;
   let phrases = []; // [{ text, start, end, keep }]
+  let language = loadLanguage(prefStorage);
 
   const intro = h("p", {
     class: "dialog-note",
-    text: "Listens to your voiceover on this device and writes what it hears as captions, with times. Nothing is uploaded. The first time, the speech model downloads once (free) and is then kept in your browser. English only for now.",
+    text: "Listens to your voiceover on this device and writes what it hears as captions, with times. Nothing is uploaded. The first time, the speech model downloads once (free) and is then kept in your browser.",
   });
   const fileInfo = h("p", { class: "dialog-note" });
-  const modelSelect = h("select", { class: "name-input", "aria-label": "Speech model" },
-    ...Object.entries(MODELS).map(([key, m]) => h("option", { value: key, text: m.label })));
+  const languageSelect = h("select", { class: "name-input", "aria-label": "Language of the voiceover" },
+    ...Object.entries(LANGUAGES).map(([code, l]) => h("option", { value: code, text: l.name === l.native ? l.name : `${l.name} (${l.native})` })));
+  languageSelect.value = language;
+  const languageNote = h("p", { class: "dialog-note", text: "Other languages use a larger speech model, so the first download is bigger. Quick is fastest; Better is noticeably more accurate." });
+  const modelSelect = h("select", { class: "name-input", "aria-label": "Speech model" });
+  const fillModels = () => {
+    const keep = modelSelect.value;
+    modelSelect.replaceChildren(...modelChoices(language).map(([key, m]) => h("option", { value: key, text: m.label })));
+    if (keep) modelSelect.value = keep;
+    languageNote.hidden = language === DEFAULT_LANGUAGE;
+    upperLabel.hidden = !isCased(language);
+  };
+  languageSelect.addEventListener("change", () => {
+    language = languageSelect.value;
+    saveLanguage(prefStorage, language);
+    fillModels();
+  });
   const startBtn = btn("Start", () => start(), "primary small");
-  const setup = h("div", { class: "tr-setup" }, fileInfo, modelSelect, h("div", { class: "dialog-actions" }, startBtn));
+  const setup = h("div", { class: "tr-setup" }, fileInfo, languageSelect, languageNote, modelSelect, h("div", { class: "dialog-actions" }, startBtn));
 
   const progressText = h("p", { class: "dialog-note", role: "status" });
   const bar = h("progress", { class: "tr-bar", max: "100", value: "0" });
@@ -50,6 +68,7 @@ export function createTranscribeDialog({ getAudio, getText, replaceText, pausePl
   const phrasesLabel = h("label", { for: "tr-phrases" }, modePhrases, h("span"));
   const upperBox = h("input", { type: "checkbox", id: "tr-upper" });
   upperBox.checked = true;
+  const upperLabel = h("label", { class: "vo-check", for: "tr-upper" }, upperBox, h("span", { text: "UPPERCASE captions" }));
   const lengthBox = h("input", { type: "checkbox", id: "tr-length" });
   lengthBox.checked = true;
   const previewEl = h("ol", { class: "vo-list tr-preview" });
@@ -61,7 +80,7 @@ export function createTranscribeDialog({ getAudio, getText, replaceText, pausePl
     listEl,
     h("div", { class: "tr-options" },
       h("div", { class: "tr-radios" }, fitLabel, phrasesLabel),
-      h("label", { class: "vo-check", for: "tr-upper" }, upperBox, h("span", { text: "UPPERCASE captions" })),
+      upperLabel,
       h("label", { class: "vo-check", for: "tr-length" }, lengthBox, h("span", { class: "tr-length-text" }))),
     h("p", { class: "dialog-note", text: "Result:" }), previewEl, notesEl,
     h("div", { class: "dialog-actions" }, applyBtn, againBtn));
@@ -69,6 +88,7 @@ export function createTranscribeDialog({ getAudio, getText, replaceText, pausePl
   const errorEl = h("p", { class: "dialog-error", role: "alert", hidden: "" });
   const dlg = makeDialog("Auto-captions", intro, setup, working, errorEl, result);
   dlg.classList.add("tr-dialog");
+  fillModels();
   dlg.addEventListener("close", () => { job?.cancel(); job = null; if (crashStorage) markDone(crashStorage); wakeStage(); });
 
   const setError = (text) => { errorEl.textContent = text || ""; errorEl.hidden = !text; };
@@ -96,7 +116,7 @@ export function createTranscribeDialog({ getAudio, getText, replaceText, pausePl
     if (handOff) {
       progressText.textContent = "Opening a clean page to listen on...";
       let away = false;
-      try { away = await handOff({ model: modelSelect.value, lowMemory: false }); } catch { away = false; }
+      try { away = await handOff({ model: modelSelect.value, language, lowMemory: false }); } catch { away = false; }
       if (away) return;
       progressText.textContent = "Preparing the audio...";
     }
@@ -105,6 +125,7 @@ export function createTranscribeDialog({ getAudio, getText, replaceText, pausePl
     job = run({
       buffer: audio.buffer,
       model: modelSelect.value,
+      language,
       libUrl,
       onProgress: (p) => {
         progressText.textContent = p.message;
@@ -176,7 +197,8 @@ export function createTranscribeDialog({ getAudio, getText, replaceText, pausePl
 
   const options = () => ({
     mode: modePhrases.checked ? "phrases" : "fit",
-    upper: upperBox.checked,
+    upper: isCased(language) && upperBox.checked,
+    glossary: language === DEFAULT_LANGUAGE, // the word fixes (LUKSO, LYX, LSP6) are English
     matchLength: lengthBox.checked,
     audioSeconds: audio.buffer.duration,
   });
