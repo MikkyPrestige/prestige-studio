@@ -12,7 +12,7 @@
 export const LIB_VERSION = "4.3.2";
 export const LIB_URL = `https://cdn.jsdelivr.net/npm/@huggingface/transformers@${LIB_VERSION}`;
 
-import { DEFAULT_LANGUAGE, isLanguage, modelSpec, whisperLanguage } from "./languages.js";
+import { DEFAULT_LANGUAGE, isLanguage, isScriptLanguage, modelSpec, whisperLanguage } from "./languages.js";
 
 // The English models. Other languages have their own (see languages.js).
 export const MODELS = {
@@ -158,6 +158,7 @@ export function transcribe({
         throw new TranscribeError("tooLong", `That audio is ${Math.round(buffer.duration / 60)} minutes long. Transcribing is limited to ${MAX_SECONDS / 60} minutes.`);
       }
       if (!isLanguage(language)) throw new TranscribeError("language", "That language is not available.");
+      if (isScriptLanguage(language)) throw new TranscribeError("language", "That language is captioned from a pasted script, not by listening.");
       const spec = modelSpec(language, model);
       if (!spec) throw new TranscribeError("model", "Unknown model.");
       onProgress({ stage: "prepare", pct: null, message: "Preparing the audio..." });

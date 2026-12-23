@@ -161,3 +161,26 @@ describe("transcribe with a language", () => {
     expect(() => new Function(WORKER_SOURCE.replace(/await import\(libUrl\)/, "null"))).not.toThrow();
   });
 });
+
+describe("script languages (Igbo, Yoruba)", () => {
+  it("never reaches the speech worker: listening is refused with a clear error", async () => {
+    for (const language of ["ig", "yo"]) {
+      const job = transcribe({ buffer: { duration: 1, numberOfChannels: 1, sampleRate: 16000, getChannelData: () => new Float32Array(16000) }, model: "quick", language });
+      await expect(job.promise).rejects.toMatchObject({ code: "language" });
+    }
+  });
+
+  it("upper-cases Igbo and Yoruba text with every dot-below and tone mark kept", () => {
+    expect(cleanText("ọ dị mma, ụlọ anyị", { upper: true, glossary: false })).toBe("Ọ DỊ MMA, ỤLỌ ANYỊ");
+    expect(cleanText("ẹ káàbọ̀ sí Ìbàdàn, ṣé dáadáa ni", { upper: true, glossary: false })).toBe("Ẹ KÁÀBỌ̀ SÍ ÌBÀDÀN, ṢÉ DÁADÁA NI");
+  });
+
+  it("keeps the lines as typed when upper case is off", () => {
+    expect(cleanText("Ọ dị mma. Ụlọ anyị", { upper: false, glossary: false })).toBe("Ọ dị mma. Ụlọ anyị");
+  });
+
+  it("does not apply the English word fixes to a script language", () => {
+    expect(cleanText("lukso lyx", { upper: true, glossary: false })).toBe("LUKSO LYX");
+    expect(cleanText("lucso", { upper: false, glossary: false })).toBe("lucso");
+  });
+});

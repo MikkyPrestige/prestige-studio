@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import {
   DEFAULT_LANGUAGE, LANGUAGES, LANGUAGE_CODES, LANGUAGE_KEY, isCased, isLanguage, loadLanguage,
-  modelChoices, modelSpec, saveLanguage, whisperLanguage,
+  isScriptLanguage, modelChoices, modelSpec, saveLanguage, whisperLanguage,
 } from "../src/studio/languages.js";
 
 const memStorage = (init = {}) => {
@@ -13,7 +13,7 @@ const memStorage = (init = {}) => {
 describe("languages", () => {
   it("lists English first, then the languages in the order they were added", () => {
     expect(DEFAULT_LANGUAGE).toBe("en");
-    expect(LANGUAGE_CODES).toEqual(["en", "zh", "ja", "ko", "de", "fr", "es", "id", "nl"]);
+    expect(LANGUAGE_CODES).toEqual(["en", "zh", "ja", "ko", "de", "fr", "es", "id", "nl", "ig", "yo"]);
   });
 
   it("tells the model which language to expect, except for English", () => {
@@ -32,7 +32,7 @@ describe("languages", () => {
   it("keeps the small English-only models for English and uses the multilingual Base and Small for the rest", () => {
     expect(modelSpec("en", "quick").id).toBe("Xenova/whisper-tiny.en");
     expect(modelSpec("en", "better").id).toBe("Xenova/whisper-base.en");
-    for (const code of LANGUAGE_CODES.filter((c) => c !== "en")) {
+    for (const code of LANGUAGE_CODES.filter((c) => c !== "en" && !isScriptLanguage(c))) {
       expect(modelSpec(code, "quick").id).toBe("Xenova/whisper-base");
       expect(modelSpec(code, "better").id).toBe("Xenova/whisper-small");
       // an English-only model would refuse a language, and tiny is too weak outside English
@@ -49,7 +49,7 @@ describe("languages", () => {
   });
 
   it("offers Quick and Better with a label for each language", () => {
-    for (const code of LANGUAGE_CODES) {
+    for (const code of LANGUAGE_CODES.filter((c) => !isScriptLanguage(c))) {
       const choices = modelChoices(code);
       expect(choices.map(([k]) => k)).toEqual(["quick", "better"]);
       for (const [, spec] of choices) expect(spec.label.length).toBeGreaterThan(5);
@@ -66,9 +66,24 @@ describe("languages", () => {
   });
 
   it("every language has its own whisper name, with no two the same", () => {
-    const names = LANGUAGE_CODES.filter((c) => c !== "en").map(whisperLanguage);
+    const names = LANGUAGE_CODES.filter((c) => c !== "en" && !isScriptLanguage(c)).map(whisperLanguage);
     expect(names.every(Boolean)).toBe(true);
     expect(new Set(names).size).toBe(names.length);
+  });
+
+  it("marks Igbo and Yoruba as script languages: no model, no listening, still cased", () => {
+    expect(LANGUAGE_CODES.filter(isScriptLanguage)).toEqual(["ig", "yo"]);
+    for (const code of ["ig", "yo"]) {
+      expect(isLanguage(code)).toBe(true);
+      expect(modelSpec(code, "quick")).toBeNull();
+      expect(modelSpec(code, "better")).toBeNull();
+      expect(modelChoices(code)).toEqual([]);
+      expect(whisperLanguage(code)).toBeNull();
+      expect(isCased(code)).toBe(true);
+    }
+    for (const code of LANGUAGE_CODES.filter((c) => !["ig", "yo"].includes(c))) expect(isScriptLanguage(code)).toBe(false);
+    expect(isScriptLanguage("xx")).toBe(false);
+    expect(isScriptLanguage("toString")).toBe(false);
   });
 
   it("remembers the choice, falls back to English, and never throws", () => {

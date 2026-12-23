@@ -11,11 +11,13 @@ With a voiceover loaded or recorded, **Auto-captions** listens to it on your dev
 
 ### Languages
 
-The dialog has a language picker (English, Chinese, Japanese, Korean, German, French, Spanish, Indonesian, Dutch) that is remembered between visits. English uses the small English-only models. The other languages use Whisper's multilingual models: Quick is the Base model and Better is the Small one, both larger downloads than the English pair. The Tiny model is too weak outside English to offer.
+The dialog has a language picker (English, Chinese, Japanese, Korean, German, French, Spanish, Indonesian, Dutch, Igbo, Yoruba) that is remembered between visits. English uses the small English-only models. The other languages use Whisper's multilingual models: Quick is the Base model and Better is the Small one, both larger downloads than the English pair. The Tiny model is too weak outside English to offer.
 
 Chinese and Japanese are written without spaces, so every character is one caption word: lines break between characters, punctuation stays with the character before it, and the word highlight steps character by character. A Latin word or number inside the text stays whole. Korean, German, French, Spanish, Indonesian and Dutch use spaces like English; UPPERCASE follows each language's own letters (German ß becomes SS).
 
-The word fixes (LUKSO, LYX, LSP numbers) and UPPERCASE are English only. Accuracy depends on the language, the model and the recording, so read the lines before applying them.
+Igbo and Yoruba are captioned from a script instead, because the speech models cannot do them reliably: Igbo is not supported at all, and Yoruba gets more words wrong than right at the sizes that run in a browser. Pick the language, paste what you said with one line for each cue, and press Place my lines. No model is used and nothing downloads. The lines are placed using the pauses in your recording, the same way Time to voiceover finds cue changes, so leave a clear pause between lines. The result shows each line with its time, ready to edit, and a line that lands in the wrong place can be moved afterwards by dragging its marker in Time to voiceover. Script captions have no word-by-word highlight, since nothing knows when each word is said. Dot-below letters and tone marks are kept, and UPPERCASE keeps them too.
+
+The word fixes (LUKSO, LYX, LSP numbers) are English only, and UPPERCASE is offered for every language that has capitals. Accuracy depends on the language, the model and the recording, so read the lines before applying them.
 ### Survives a crashed tab
 
 The loaded voiceover is kept in your browser (IndexedDB, up to 40 MB, never uploaded), so it comes back after a reload. While Auto-captions is listening, a small note is left in browser storage; if the page is gone at the next start, the status bar says Auto-captions did not finish and that the device most likely ran out of memory. That is a message, not a fix: a phone that cannot hold the speech model will still drop the page. Try a computer or a shorter recording.

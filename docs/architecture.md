@@ -45,7 +45,8 @@ prestige-studio/
 │   │   ├── cueLayout.js    # Layout maths for the cue strip (pure)
 │   │   ├── batch.js        # Batch export runner and file names
 │   │   ├── zip.js          # Small store-only ZIP writer
-│   │   ├── languages.js    # Auto-captions languages and their speech models, remembered choice (pure)
+│   │   ├── languages.js    # Auto-captions languages, their speech models or script route, remembered choice (pure)
+│   │   ├── scriptCaptions.js # Auto-captions from a pasted script (Igbo, Yoruba): lines placed by the recording's pauses (pure)
 │   │   ├── transcribe.js   # Speech to text in a Web Worker (Whisper via Transformers.js)
 │   │   ├── crashGuard.js   # Notices an Auto-captions run that was cut off (note in storage)
 │   │   ├── captionsHandoff.js # Hand-off between the studio and the plain Auto-captions page on phones

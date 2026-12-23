@@ -4,7 +4,9 @@
 
 import { btn, h, makeDialog } from "./dom.js";
 import { WARN_SECONDS, MAX_SECONDS, LIB_URL, transcribe } from "../studio/transcribe.js";
-import { DEFAULT_LANGUAGE, LANGUAGES, isCased, loadLanguage, modelChoices, saveLanguage } from "../studio/languages.js";
+import { DEFAULT_LANGUAGE, LANGUAGES, isCased, isScriptLanguage, loadLanguage, modelChoices, saveLanguage } from "../studio/languages.js";
+import { MAX_SCRIPT_LINES, scriptLines, scriptPhrases } from "../studio/scriptCaptions.js";
+import { detectPauses, frameLevels } from "../studio/voTiming.js";
 import { markDone, markStart } from "../studio/crashGuard.js";
 import { planCues, toPhrases, toPieces } from "../studio/transcript.js";
 
@@ -30,31 +32,42 @@ export function createTranscribeDialog({ getAudio, getText, replaceText, pausePl
   let job = null;
   let phrases = []; // [{ text, start, end, keep }]
   let language = loadLanguage(prefStorage);
+  let scriptInfo = ""; // shown in the result when the lines came from a pasted script
+  let fromScript = false;
 
-  const intro = h("p", {
-    class: "dialog-note",
-    text: "Listens to your voiceover on this device and writes what it hears as captions, with times. Nothing is uploaded. The first time, the speech model downloads once (free) and is then kept in your browser.",
-  });
+  const LISTEN_INTRO = "Listens to your voiceover on this device and writes what it hears as captions, with times. Nothing is uploaded. The first time, the speech model downloads once (free) and is then kept in your browser.";
+  const intro = h("p", { class: "dialog-note", text: LISTEN_INTRO });
   const fileInfo = h("p", { class: "dialog-note" });
   const languageSelect = h("select", { class: "name-input", "aria-label": "Language of the voiceover" },
-    ...Object.entries(LANGUAGES).map(([code, l]) => h("option", { value: code, text: l.name === l.native ? l.name : `${l.name} (${l.native})` })));
+    ...Object.entries(LANGUAGES).map(([code, l]) => h("option", { value: code, text: (l.name === l.native ? l.name : `${l.name} (${l.native})`) + (l.script ? " · paste script" : "") })));
   languageSelect.value = language;
   const languageNote = h("p", { class: "dialog-note", text: "Other languages use a larger speech model, so the first download is bigger. Quick is fastest; Better is noticeably more accurate." });
   const modelSelect = h("select", { class: "name-input", "aria-label": "Speech model" });
+  // Igbo and Yoruba: the models cannot caption them reliably, so the person
+  // pastes the script and the lines are placed by the pauses in the recording.
+  const scriptBox = h("textarea", { class: "name-input tr-script", rows: "6", maxlength: "6000", spellcheck: "false", "aria-label": "Your script, one line for each cue", placeholder: "One line for each cue, in the order you say them" });
+  const scriptNote = h("p", { class: "dialog-note", text: "Speech models cannot caption this language reliably, so paste what you said instead, one line for each cue. The lines are placed using the pauses in your recording. Nothing is uploaded." });
+  const startBtn = btn("Start", () => start(), "primary small");
   const fillModels = () => {
+    const script = isScriptLanguage(language);
     const keep = modelSelect.value;
     modelSelect.replaceChildren(...modelChoices(language).map(([key, m]) => h("option", { value: key, text: m.label })));
     if (keep) modelSelect.value = keep;
-    languageNote.hidden = language === DEFAULT_LANGUAGE;
+    modelSelect.hidden = script;
+    languageNote.hidden = script || language === DEFAULT_LANGUAGE;
+    scriptNote.hidden = !script;
+    scriptBox.hidden = !script;
+    intro.textContent = script ? "Writes your pasted script as captions, with times taken from your voiceover." : LISTEN_INTRO;
+    startBtn.textContent = script ? "Place my lines" : "Start";
     upperLabel.hidden = !isCased(language);
+    if (audio) updateSetup();
   };
   languageSelect.addEventListener("change", () => {
     language = languageSelect.value;
     saveLanguage(prefStorage, language);
     fillModels();
   });
-  const startBtn = btn("Start", () => start(), "primary small");
-  const setup = h("div", { class: "tr-setup" }, fileInfo, languageSelect, languageNote, modelSelect, h("div", { class: "dialog-actions" }, startBtn));
+  const setup = h("div", { class: "tr-setup" }, fileInfo, languageSelect, languageNote, modelSelect, scriptNote, scriptBox, h("div", { class: "dialog-actions" }, startBtn));
 
   const progressText = h("p", { class: "dialog-note", role: "status" });
   const bar = h("progress", { class: "tr-bar", max: "100", value: "0" });
@@ -75,8 +88,9 @@ export function createTranscribeDialog({ getAudio, getText, replaceText, pausePl
   const notesEl = h("p", { class: "dialog-note", role: "status" });
   const applyBtn = btn("Apply to cue sheet", () => apply(), "primary small");
   const againBtn = btn("Listen again", () => showSetup(), "secondary small");
+  const resultNote = h("p", { class: "dialog-note", text: "Fix any wrong words, and remove lines that are not speech." });
   const result = h("div", { class: "tr-result", hidden: "" },
-    h("p", { class: "dialog-note", text: "Fix any wrong words, and remove lines that are not speech." }),
+    resultNote,
     listEl,
     h("div", { class: "tr-options" },
       h("div", { class: "tr-radios" }, fitLabel, phrasesLabel),
@@ -99,16 +113,46 @@ export function createTranscribeDialog({ getAudio, getText, replaceText, pausePl
     intro.hidden = name === "result";
   };
 
-  function showSetup() {
+  function updateSetup() {
     setError("");
     const secs = audio.buffer.duration;
-    fileInfo.textContent = `${audio.name || "Voiceover"}: ${secs.toFixed(1)}s.${secs > WARN_SECONDS ? " That is long, so it may take several minutes." : ""}`;
-    startBtn.disabled = secs > MAX_SECONDS;
-    if (secs > MAX_SECONDS) setError(`Auto-captions works on audio up to ${MAX_SECONDS / 60} minutes.`);
+    const script = isScriptLanguage(language);
+    fileInfo.textContent = `${audio.name || "Voiceover"}: ${secs.toFixed(1)}s.${!script && secs > WARN_SECONDS ? " That is long, so it may take several minutes." : ""}`;
+    const tooLong = !script && secs > MAX_SECONDS;
+    startBtn.disabled = tooLong;
+    if (tooLong) setError(`Auto-captions works on audio up to ${MAX_SECONDS / 60} minutes.`);
+  }
+
+  function showSetup() {
+    updateSetup();
     panel("setup");
   }
 
+  /** The script route: place the pasted lines by the pauses in the recording. No model. */
+  function startScript() {
+    setError("");
+    const lines = scriptLines(scriptBox.value);
+    if (lines.length === 0) { setError("Paste your script first, one line for each cue."); return; }
+    const found = detectPauses(frameLevels(audio.buffer, 0.02), 0.02);
+    const placed = scriptPhrases(lines, found.pauses, audio.buffer.duration);
+    phrases = placed.phrases.map((p) => ({ ...p, keep: true }));
+    const cut = String(scriptBox.value).split(/\r?\n/).filter((l) => l.trim() !== "").length - lines.length;
+    fromScript = true;
+    scriptInfo = [
+      lines.length === 1 ? "One line, so it starts at the beginning."
+        : placed.filled === 0 ? `Found ${placed.found} pause${placed.found === 1 ? "" : "s"} and placed each line after one.`
+        : placed.found === 0 ? "No clear pauses were found, so the lines are spread evenly."
+        : `Found only ${placed.found} clear pause${placed.found === 1 ? "" : "s"} for ${lines.length - 1} line changes, so ${placed.filled} ${placed.filled === 1 ? "was" : "were"} spread evenly.`,
+      "If a line is off, apply this and drag its marker in Time to voiceover.",
+      cut > 0 ? `Only the first ${MAX_SCRIPT_LINES} lines were used.` : "",
+    ].filter(Boolean).join(" ");
+    showResult();
+  }
+
   async function start() {
+    if (isScriptLanguage(language)) { startScript(); return; }
+    scriptInfo = "";
+    fromScript = false;
     setError("");
     panel("working");
     bar.removeAttribute("value");
@@ -168,6 +212,9 @@ export function createTranscribeDialog({ getAudio, getText, replaceText, pausePl
 
   // ---- the result: editable phrases and a live preview of the cues ----
   function showResult() {
+    const script = fromScript;
+    resultNote.textContent = script ? `${scriptInfo} Fix any wording, and untick lines you do not want.` : "Fix any wrong words, and remove lines that are not speech.";
+    againBtn.textContent = script ? "Edit script" : "Listen again";
     const n = sheet.cues.length;
     fitLabel.querySelector("span").textContent = `Fit my ${n} cue${n === 1 ? "" : "s"}`;
     phrasesLabel.querySelector("span").textContent = "One cue per line";
@@ -247,6 +294,8 @@ export function createTranscribeDialog({ getAudio, getText, replaceText, pausePl
   /** Opens straight on a finished run (the result came back from the captions page). */
   function openWithResult(output) {
     if (!prepare()) return false;
+    fromScript = false;
+    scriptInfo = "";
     phrases = toPhrases(toPieces(output)).map((p) => ({ ...p, keep: true }));
     if (phrases.length === 0) {
       setStatus("No speech was found in that audio. Check the recording level, or try the Better model.", true);

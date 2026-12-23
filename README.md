@@ -66,7 +66,7 @@ Every setting is explained in the [cue sheet reference](docs/cue-sheet.md). You 
 
 - **Captions** in a box or a lyric style, with word-by-word highlighting.
 - **Voiceover.** Load a file or record one, remove it, and let **Time to voiceover** place the cues from the pauses. The glow and rig motion follow its loudness.
-- **Auto-captions** turn a voiceover into captions and cue times on your device, in English, Chinese, Japanese, Korean, German, French, Spanish, Indonesian or Dutch. [Notes](docs/notes/auto-captions.md).
+- **Auto-captions** turn a voiceover into captions and cue times on your device, in English, Chinese, Japanese, Korean, German, French, Spanish, Indonesian or Dutch, and in Igbo or Yoruba from a script you paste. [Notes](docs/notes/auto-captions.md).
 
 **Look**
 

@@ -2,7 +2,10 @@
 // uses. Pure: no DOM, no model. English keeps the small English-only models;
 // every other language needs Whisper's multilingual models, which are larger.
 // `whisper` is the language name the model is told to expect, `cased` says
-// whether UPPERCASE means anything in that script.
+// whether UPPERCASE means anything in that script. `script: true` marks a
+// language the speech models cannot caption reliably (Igbo is not supported at
+// all, Yoruba errs on more than every other word); those use a pasted script
+// instead of a model.
 
 export const DEFAULT_LANGUAGE = "en";
 
@@ -16,6 +19,8 @@ export const LANGUAGES = {
   es: { name: "Spanish", native: "Español", whisper: "spanish", cased: true },
   id: { name: "Indonesian", native: "Bahasa Indonesia", whisper: "indonesian", cased: true },
   nl: { name: "Dutch", native: "Nederlands", whisper: "dutch", cased: true },
+  ig: { name: "Igbo", native: "Asụsụ Igbo", whisper: null, cased: true, script: true },
+  yo: { name: "Yoruba", native: "Èdè Yorùbá", whisper: null, cased: true, script: true },
 };
 
 export const LANGUAGE_CODES = Object.keys(LANGUAGES);
@@ -34,15 +39,19 @@ const MULTILINGUAL_MODELS = {
 
 export const isLanguage = (code) => typeof code === "string" && Object.hasOwn(LANGUAGES, code);
 
+/** True for a language that is captioned from a pasted script, not by listening. */
+export const isScriptLanguage = (code) => isLanguage(code) && LANGUAGES[code].script === true;
+
 /** The model for a language and a quality ("quick" or "better"), or null. */
 export function modelSpec(language, quality) {
-  if (!isLanguage(language)) return null;
+  if (!isLanguage(language) || isScriptLanguage(language)) return null;
   const set = language === DEFAULT_LANGUAGE ? ENGLISH_MODELS : MULTILINGUAL_MODELS;
   return Object.hasOwn(set, quality) ? set[quality] : null;
 }
 
 /** [["quick", spec], ["better", spec]] for the picker. */
 export function modelChoices(language) {
+  if (isScriptLanguage(language)) return [];
   const set = language === DEFAULT_LANGUAGE || !isLanguage(language) ? ENGLISH_MODELS : MULTILINGUAL_MODELS;
   return Object.entries(set);
 }
