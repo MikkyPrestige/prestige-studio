@@ -119,6 +119,97 @@ body {
   display: none;
 }
 
+/* Tap a caption to edit it (not while an export runs, and not drawn into the MP4) */
+.safe-zone-overlay[data-tappable="true"] .caption-box {
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.safe-zone-overlay[data-editing="true"] .caption-box {
+  visibility: hidden;
+}
+
+.caption-edit {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  background: var(--bg-panel);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+  pointer-events: auto;
+  z-index: 5;
+}
+
+.caption-edit[hidden] {
+  display: none;
+}
+
+.caption-edit-input {
+  width: 100%;
+  box-sizing: border-box;
+  resize: none;
+  background: var(--bg-input);
+  color: var(--ivory);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 16px; /* 16 px stops iPhone Safari zooming the page when the box is focused */
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.caption-edit-error {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.3;
+  color: #f2b233;
+}
+
+.caption-edit-error[hidden] {
+  display: none;
+}
+
+.caption-edit-row {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* A cue with no caption: a faint prompt while paused */
+.caption-hint {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 5px 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ivory);
+  opacity: 0.7;
+  background: rgba(5, 5, 7, 0.45);
+  border: 1px dashed rgba(244, 241, 234, 0.5);
+  border-radius: 4px;
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.caption-hint[hidden] {
+  display: none;
+}
+
+.safe-zone-overlay[data-tappable="false"] .caption-hint {
+  display: none;
+}
+
 /* The box hugs the text, like the export. \n in a caption is a line break. */
 .caption-text {
   display: inline-block;

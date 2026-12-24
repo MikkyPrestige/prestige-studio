@@ -67,6 +67,7 @@ prestige-studio/
 │   │   └── studioAudio.js  # Transport & export state controller for audio sync
 │   ├── ui/
 │   │   ├── caption-dom.js  # Preview caption element, with the spoken word highlighted
+│   │   ├── caption-edit.js # Tap the preview caption to edit it in place
 │   │   ├── cue-tools.js    # Add / Split / Delete buttons and the add-cue dialog
 │   │   ├── dom.js          # Small DOM helpers shared by the dialogs
 │   │   ├── cue-strip.js    # The cue strip under the stage: blocks, playhead, scrub, edge drag

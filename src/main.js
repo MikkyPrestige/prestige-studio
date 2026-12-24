@@ -18,6 +18,7 @@ import { createCueTools } from "./ui/cue-tools.js";
 import { createCuePanel } from "./ui/cue-panel.js";
 import { applyCueField, applyCueParam, applySheetField, applyWordSpread, applyWordTime } from "./studio/sheetEdit.js";
 import { paintCaption } from "./ui/caption-dom.js";
+import { createCaptionEditor } from "./ui/caption-edit.js";
 import { createVoiceoverTiming } from "./ui/voiceover-timing.js";
 import { btn } from "./ui/dom.js";
 import { createRecorderDialog } from "./ui/recorder-dialog.js";
@@ -112,6 +113,7 @@ let exportAbort = null;
 
 // The edit panel under the timeline. Made further down; null until then.
 let cuePanel = null;
+let captionEditor = null;
 
 function setStatus(message, isError = false) {
   statusBarEl.textContent = message;
@@ -146,6 +148,7 @@ function syncOverlay(t) {
     box.style.opacity = String(layer.alpha);
     box.style.transform = `translateY(calc(-50% + ${(layer.lift * CAPTION_LIFT_EM).toFixed(3)}em))`;
   });
+  captionEditor?.refresh();
 }
 
 function renderFrameAt(t) {
@@ -174,6 +177,7 @@ function pausePlayback() {
   lastRafMs = null;
   btnPlayEl.textContent = "Play";
   audioCtrl.pause();
+  captionEditor?.refresh();
 }
 
 function startPlayback() {
@@ -184,6 +188,7 @@ function startPlayback() {
   lastRafMs = performance.now();
   btnPlayEl.textContent = "Pause";
   audioCtrl.playFrom(currentTime);
+  captionEditor?.refresh();
 }
 
 function tick(nowMs) {
@@ -293,6 +298,22 @@ cuePanel = createCuePanel({
 });
 cuePanel.refresh();
 cuePanel.setActive(cueSheet.cues.indexOf(getActiveCue(currentTime)));
+
+// Tap the caption in the preview to edit it there. It writes the same edit as the panel's Caption box.
+captionEditor = createCaptionEditor({
+  overlay: document.getElementById("safe-zone-overlay"),
+  boxes: captionBoxEls,
+  getTarget: () => {
+    const cue = getActiveCue(currentTime);
+    return cue ? { index: cueSheet.cues.indexOf(cue), text: typeof cue.caption === "string" ? cue.caption : "" } : null;
+  },
+  getTop: () => resolveCaptionY(cueSheet.captionY, resolveCaptionStyle(cueSheet.captionStyle)),
+  isPlaying: () => isPlaying,
+  isBusy: () => btnApplyCuesEl.disabled, // an export or batch export is running
+  pause: pausePlayback,
+  onEdit: (index, value) => commitEdit(applyCueField(cueEditorEl.value, cueSheet.cues, index, "caption", value)),
+});
+captionEditor.refresh();
 
 // Event Listeners
 btnPlayEl.addEventListener("click", () => {
