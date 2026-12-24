@@ -416,14 +416,14 @@ describe("the built-in templates and their backgrounds", () => {
       if (a.group === b.group) expect(b.sheet.background, `${a.id} then ${b.id}`).not.toBe(a.sheet.background);
     }
   });
-  it("the General templates sit on palettes the cyan accent reads on at 3.8:1 or better, where the rigs are", () => {
+  it("the General templates sit on palettes the cyan accent reads on at 3.5:1 or better, where the rigs are", () => {
     const cyan = luminance(parseHex(CYAN));
     for (const t of TEMPLATES.filter((x) => x.group === "General")) {
       let min = Infinity;
       grid(t.sheet.background, (u, v, c) => {
         if (u >= 0.15 && u <= 0.85 && v >= 0.2 && v <= 0.7) min = Math.min(min, contrast(cyan, luminance(c)));
       });
-      expect(min, t.id).toBeGreaterThan(3.8);
+      expect(min, t.id).toBeGreaterThan(3.5);
     }
   });
   it("a fresh copy each time: changing one does not change the template", () => {

@@ -208,11 +208,12 @@ describe("autoAccent", () => {
 });
 
 describe("the built-in templates", () => {
-  // These three are flagged by the table: gold on Cobalt and Azure, cyan on Ocean. Their
-  // backgrounds are to be changed once approved; this list then goes to zero.
-  const PENDING = ["camera-showcase", "lyric-video", "release-announcement"];
-  it("are all fine except the ones waiting for a new background", () => {
-    const flagged = TEMPLATES.filter((t) => accentStatus(t.sheet.background ?? "void", t.sheet.accent).level !== "good").map((t) => t.id).sort();
-    expect(flagged).toEqual(PENDING);
+  it("each open on a background where their accent reads, with nothing flagged or locked", () => {
+    for (const t of TEMPLATES) {
+      expect(accentStatus(t.sheet.background ?? "void", t.sheet.accent).level, `${t.id}: ${t.sheet.accent} on ${t.sheet.background}`).toBe("good");
+    }
+  });
+  it("and Auto colour leaves every one of them as it is", () => {
+    for (const t of TEMPLATES) expect(autoAccent(t.sheet.background ?? "void", t.sheet.accent).changed, t.id).toBe(false);
   });
 });

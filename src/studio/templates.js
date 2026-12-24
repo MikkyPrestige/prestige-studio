@@ -380,10 +380,10 @@ const BACKGROUND_BY_TEMPLATE = {
   "universal-receiver": "lagoon",
   "assets-lists": "dusk",
   "track-teaser": "forest",
-  "lyric-video": "cobalt",
-  "release-announcement": "azure",
+  "lyric-video": "copper",
+  "release-announcement": "forest",
   "hook-proof-cta": "copper",
-  "camera-showcase": "ocean",
+  "camera-showcase": "cobalt",
   "blank-starter": "forest",
 };
 
