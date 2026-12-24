@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createCuePanel } from "../src/ui/cue-panel.js";
 import { BACKGROUND_CHOICES, swatchCss } from "../src/studio/background.js";
+import { ACCENT_SWATCHES } from "../src/studio/looks.js";
 
 // A DOM just big enough for h() and the panel. Node has no document.
 class FakeEl {
@@ -69,7 +70,7 @@ describe("cue panel", () => {
     expect(container.children[2]).toBe(e.noteEl);
     expect(e.noteEl.attrs.role).toBe("alert");
     expect(e.noteEl.hidden).toBe(true);
-    expect(e.swatchBtns).toHaveLength(4);
+    expect(e.swatchBtns).toHaveLength(12);
   });
 
   it("lists the rigs in groups with readable names", () => {
@@ -85,13 +86,13 @@ describe("cue panel", () => {
       const { e } = setup();
       expect(e.title.value).toBe("My sheet");
       expect(e.duration.value).toBe("12");
-      expect(e.swatchBtns.map((b) => b.attrs["aria-pressed"])).toEqual(["true", "false", "false", "false"]);
+      expect(e.swatchBtns.map((b) => b.attrs["aria-pressed"])).toEqual(["true", ...Array(11).fill("false")]);
       expect(e.styleBtns.map((b) => b.attrs["aria-pressed"])).toEqual(["true", "false"]);
       expect(e.custom.value).toBe("#ff2975");
     });
     it("marks the lyric style and another accent", () => {
       const { e } = setup({ sheet: { ...baseSheet(), accent: "#D4AF37", captionStyle: "lyric", duration: 7.5 } });
-      expect(e.swatchBtns.map((b) => b.attrs["aria-pressed"])).toEqual(["false", "true", "false", "false"]);
+      expect(e.swatchBtns.map((b) => b.attrs["aria-pressed"])).toEqual([...Array(4).fill("false"), "true", ...Array(7).fill("false")]);
       expect(e.styleBtns.map((b) => b.attrs["aria-pressed"])).toEqual(["false", "true"]);
       expect(e.duration.value).toBe("7.5");
     });
@@ -178,7 +179,7 @@ describe("cue panel", () => {
   describe("changes go out through the callbacks", () => {
     it("a swatch sends the accent", () => {
       const { e, calls } = setup();
-      e.swatchBtns[1].fire("click");
+      e.swatchBtns[4].fire("click");
       expect(calls.sheet).toEqual([["accent", "#D4AF37"]]);
     });
     it("the custom colour sends its value", () => {
@@ -234,6 +235,7 @@ describe("cue panel", () => {
     });
     describe("accent hints and Auto colour", () => {
       const PINK = "#FF2975";
+      const GOLD = "#D4AF37";
       // Like the page: a written field changes the sheet and the panel is refreshed.
       function live(sheet) {
         const holder = {};
@@ -241,55 +243,100 @@ describe("cue panel", () => {
         return holder.ctx;
       }
       const marks = (e) => e.swatchBtns.map((b) => b.attrs["data-fit"]);
+      const at = (id) => ACCENT_SWATCHES.findIndex((s) => s.id === id);
+      const shown = (e) => ({ hidden: e.accentCard.hidden, kind: e.accentCard.attrs["data-kind"], text: e.fitNote.textContent });
 
-      it("marks no swatch on the plain dark background and shows no note", () => {
+      it("has twelve accents in three rows, each with its name", () => {
+        const { e } = setup();
+        const picker = walk(e.swatchBtns[0].parentNode ?? e.swatchBtns[0]);
+        expect(picker.length).toBeGreaterThan(0);
+        const names = e.swatchBtns.map((b) => walk(b).find((x) => x.className === "accent-name").textContent);
+        expect(names).toEqual(["Pink", "Coral", "Magenta", "Lavender", "Gold", "Yellow", "Orange", "Lime", "Mint", "Sky", "Cyan", "Ivory"]);
+      });
+
+      it("marks no swatch on the plain dark background and shows no card", () => {
         const { e } = live({ ...baseSheet(), accent: PINK });
-        expect(marks(e)).toEqual(["ok", "ok", "ok", "ok"]);
-        expect(e.fitNote.hidden).toBe(true);
+        expect(marks(e).every((m) => m === "ok")).toBe(true);
+        expect(shown(e).hidden).toBe(true);
+        expect(e.undoBtn.hidden).toBe(true);
         expect(e.swatchBtns[0].attrs["aria-label"]).toBe("Pink #FF2975");
       });
 
-      it("marks only the accent that cannot be seen, in its label and title, and points to Auto colour", () => {
+      it("marks the accents that cannot be seen, in their label and title, and warns in an amber card", () => {
         const { e } = live({ ...baseSheet(), accent: PINK, background: "bright" });
-        expect(marks(e)).toEqual(["low", "ok", "ok", "ok"]);
-        expect(e.swatchBtns[0].attrs["aria-label"]).toBe("Pink #FF2975, hard to see on this background");
-        expect(e.swatchBtns[0].attrs.title).toBe("Pink (LUKSO): hard to see on this background");
-        expect(e.swatchBtns[1].attrs["aria-label"]).toBe("Gold #D4AF37");
-        expect(e.fitNote.hidden).toBe(false);
-        expect(e.fitNote.textContent).toBe("This accent is hard to see on this background. Press Auto colour.");
+        expect(marks(e)[at("pink")]).toBe("low");
+        expect(marks(e)[at("gold")]).toBe("low");
+        expect(marks(e)[at("cyan")]).toBe("ok");
+        expect(e.swatchBtns[at("pink")].attrs["aria-label"]).toBe("Pink #FF2975, hard to see on this background");
+        expect(e.swatchBtns[at("pink")].attrs.title).toBe("Pink: hard to see on this background");
+        expect(e.swatchBtns[at("cyan")].attrs["aria-label"]).toBe("Cyan #3DD6F5");
+        expect(shown(e)).toEqual({ hidden: false, kind: "warn", text: "Pink is hard to see on Bright. Press Auto colour." });
+        expect(e.undoBtn.hidden).toBe(true);
+      });
+
+      it("marks the LUKSO colours as locked on a Music background", () => {
+        const { e } = live({ ...baseSheet(), accent: GOLD, background: "forest" });
+        for (const id of ["pink", "coral", "magenta", "lavender"]) {
+          expect(marks(e)[at(id)], id).toBe("locked");
+          expect(e.swatchBtns[at(id)].attrs.title, id).toMatch(/: for LUKSO clips$/);
+        }
+        expect(marks(e)[at("gold")]).toBe("ok");
+        expect(shown(e).hidden).toBe(true);
       });
 
       it("changes the marks when the background changes", () => {
         const { panel, state, e } = live({ ...baseSheet(), accent: PINK, background: "bright" });
         state.sheet = { ...state.sheet, background: "dusk" };
         panel.refresh();
-        expect(marks(e)).toEqual(["ok", "ok", "ok", "ok"]);
-        expect(e.fitNote.hidden).toBe(true);
+        expect(marks(e)[at("pink")]).toBe("ok");
+        expect(shown(e).hidden).toBe(true);
       });
 
-      it("Auto colour switches an accent that cannot be seen, and says what it did", () => {
+      it("Auto colour switches an accent that cannot be seen, and says what it did in a card with Undo", () => {
         const { state, e, calls } = live({ ...baseSheet(), accent: PINK, background: "bright" });
         e.autoBtn.fire("click");
         expect(calls.sheet).toEqual([["accent", "#3DD6F5"]]);
         expect(state.sheet.accent).toBe("#3DD6F5");
-        expect(e.fitNote.hidden).toBe(false);
-        expect(e.fitNote.textContent).toBe("Switched to Cyan. Pink was hard to see on Bright.");
-        expect(marks(e)).toEqual(["low", "ok", "ok", "ok"]);
+        expect(shown(e)).toEqual({ hidden: false, kind: "changed", text: "Switched to Cyan. Pink was hard to see on Bright." });
+        expect(e.undoBtn.hidden).toBe(false);
       });
 
-      it("Auto colour leaves a good accent alone, writes nothing, and says so", () => {
+      it("Undo puts the old colour back and clears the card down to the warning", () => {
+        const { state, e, calls } = live({ ...baseSheet(), accent: PINK, background: "bright" });
+        e.autoBtn.fire("click");
+        e.undoBtn.fire("click");
+        expect(calls.sheet).toEqual([["accent", "#3DD6F5"], ["accent", PINK]]);
+        expect(state.sheet.accent).toBe(PINK);
+        expect(shown(e).kind).toBe("warn");
+        expect(e.undoBtn.hidden).toBe(true);
+      });
+
+      it("Auto colour leaves a good accent alone, writes nothing, and says so without an Undo", () => {
         const { e, calls } = live({ ...baseSheet(), accent: PINK, background: "dusk" });
         e.autoBtn.fire("click");
         expect(calls.sheet).toEqual([]);
-        expect(e.fitNote.hidden).toBe(false);
-        expect(e.fitNote.textContent).toBe("Pink already reads fine on Dusk.");
+        expect(shown(e)).toEqual({ hidden: false, kind: "kept", text: "Pink already reads fine on Dusk." });
+        expect(e.undoBtn.hidden).toBe(true);
       });
 
       it("Auto colour moves pink off a Music background", () => {
         const { state, e } = live({ ...baseSheet(), accent: PINK, background: "forest" });
         e.autoBtn.fire("click");
-        expect(state.sheet.accent).toBe("#D4AF37");
-        expect(e.fitNote.textContent).toBe("Switched to Gold. Pink is for LUKSO clips.");
+        expect(state.sheet.accent).toBe(GOLD);
+        expect(shown(e).text).toBe("Switched to Gold. Pink is for LUKSO clips.");
+      });
+
+      it("scrolls the card into view after Auto colour", () => {
+        const { e } = live({ ...baseSheet(), accent: PINK, background: "bright" });
+        const seen = [];
+        e.accentCard.scrollIntoView = (o) => seen.push(o);
+        e.autoBtn.fire("click");
+        expect(seen).toEqual([{ block: "nearest", behavior: "smooth" }]);
+      });
+
+      it("tells a custom colour it has not been checked", () => {
+        const { e } = live({ ...baseSheet(), accent: "#22CC88", background: "ocean" });
+        expect(shown(e)).toEqual({ hidden: false, kind: "info", text: "Custom colour: not checked against Ocean." });
       });
 
       it("never changes the accent on its own: picking a background writes only the background", () => {
@@ -301,15 +348,15 @@ describe("cue panel", () => {
       it("drops its message when the background or the accent changes afterwards", () => {
         const { panel, state, e } = live({ ...baseSheet(), accent: PINK, background: "dusk" });
         e.autoBtn.fire("click");
-        expect(e.fitNote.textContent).toBe("Pink already reads fine on Dusk.");
+        expect(shown(e).text).toBe("Pink already reads fine on Dusk.");
         state.sheet = { ...state.sheet, background: "nightfall" };
         panel.refresh();
-        expect(e.fitNote.hidden).toBe(true);
+        expect(shown(e).hidden).toBe(true);
         e.autoBtn.fire("click");
-        expect(e.fitNote.textContent).toBe("Pink already reads fine on Nightfall.");
-        state.sheet = { ...state.sheet, accent: "#D4AF37" };
+        expect(shown(e).text).toBe("Pink already reads fine on Nightfall.");
+        state.sheet = { ...state.sheet, accent: "#3DD6F5" };
         panel.refresh();
-        expect(e.fitNote.hidden).toBe(true);
+        expect(shown(e).hidden).toBe(true);
       });
 
       it("copes with a sheet that has no accent or an odd background", () => {

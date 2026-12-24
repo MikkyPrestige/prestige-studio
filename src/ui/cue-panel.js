@@ -7,7 +7,7 @@
 
 import { btn, h } from "./dom.js";
 import { createInlineNote } from "./inline-note.js";
-import { ACCENT_SWATCHES, accentFit, autoAccent } from "../studio/looks.js";
+import { ACCENT_GROUPS, ACCENT_GROUP_LABEL, ACCENT_SWATCHES, accentNote, accentStatus, autoAccent } from "../studio/looks.js";
 import { BACKGROUND_CHOICES, BACKGROUND_GROUPS, swatchCss } from "../studio/background.js";
 import { DURATION_RANGE, MAX_CAPTION, MAX_TITLE } from "../studio/sheetEdit.js";
 import { paramSpecs } from "../studio/paramSpecs.js";
@@ -42,28 +42,43 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
 
   // ---- sheet group ----
   const title = h("input", { type: "text", class: "name-input", maxlength: String(MAX_TITLE), placeholder: "Sheet title", "aria-label": "Sheet title" });
+  // One button per accent: a colour dot with its name under it, in rows by group.
   const swatchBtns = SWATCHES.map((s) =>
     h("button", {
       type: "button",
-      class: "swatch",
+      class: "accent-btn",
       style: `--swatch:${s.hex}`,
       "aria-label": `${s.name} ${s.hex}`,
-      title: `${s.name}${s.hint ? ` (${s.hint})` : ""}`,
+      title: s.name,
       "aria-pressed": "false",
       onclick: () => commit(onSheet("accent", s.hex)),
-    }));
+    }, h("span", { class: "swatch-dot" }), h("span", { class: "accent-name", text: s.name })));
+  const accentPicker = h("div", { class: "accent-picker" },
+    ...ACCENT_GROUPS.map((g) => h("div", { class: "accent-group" },
+      h("span", { class: "backdrop-group-name", text: ACCENT_GROUP_LABEL[g] }),
+      h("div", { class: "accent-row" }, ...swatchBtns.filter((_, i) => SWATCHES[i].group === g)))));
   const custom = h("input", { type: "color", class: "swatch-custom", "aria-label": "Custom accent colour", title: "Pick another colour" });
   // Auto colour: keeps the accent if it reads on this background, otherwise suggests
-  // one that does. A button, never automatic. Its answer stays until the sheet changes.
-  let lastAuto = null; // { text, accent, background }
+  // one that does. A button, never automatic. Its answer sits in a card that stays
+  // until the sheet changes, and a switch can be undone.
+  let lastAuto = null; // { text, kind, accent, previous, background }
   const autoBtn = btn("Auto colour", () => onAuto(), "secondary small", { title: "Check that the accent can be seen on this background, and switch to one that can if not" });
-  const fitNote = h("p", { class: "setting-hint accent-note", role: "status", hidden: "" });
+  const fitNote = h("span", { class: "accent-card-text" });
+  const undoBtn = btn("Undo", () => onUndo(), "secondary small", { title: "Go back to the colour you had" });
+  const accentCard = h("div", { class: "accent-card", role: "status", hidden: "" }, fitNote, undoBtn);
   function onAuto() {
     const { sheet } = getState();
     const r = autoAccent(sheet.background, sheet.accent);
-    lastAuto = { text: r.text, accent: r.accent, background: sheet.background };
+    lastAuto = { text: r.text, kind: r.kind, accent: r.accent, previous: sheet.accent, background: sheet.background };
     if (r.changed) commit(onSheet("accent", r.accent));
     else paintSheet();
+    accentCard.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+  }
+  function onUndo() {
+    if (!lastAuto) return;
+    const previous = lastAuto.previous;
+    lastAuto = null;
+    commit(onSheet("accent", previous));
   }
   const duration = h("input", {
     type: "number", class: "name-input", min: String(DURATION_RANGE[0]), max: String(DURATION_RANGE[1]), step: "0.5", inputmode: "decimal", "aria-label": "Clip length in seconds",
@@ -95,7 +110,7 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
   const sheetGroup = h("div", { class: "panel-group" },
     h("h3", { text: "Sheet" }),
     field("Title", title),
-    field("Accent", h("div", { class: "swatch-row" }, ...swatchBtns, custom), h("div", { class: "accent-tools" }, autoBtn), fitNote),
+    field("Accent", accentPicker, h("div", { class: "swatch-row" }, custom, h("span", { class: "accent-custom-label", text: "Custom" }), autoBtn), accentCard),
     h("div", { class: "panel-pair" },
       field("Clip length (s)", duration),
       field("Captions", h("div", { class: "seg-row" }, ...styleBtns))),
@@ -276,21 +291,26 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
     setValue(title, sheet.title ?? "");
     setValue(duration, num(sheet.duration));
     swatchBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(sameHex(sheet.accent, SWATCHES[i].hex))));
-    // How each accent reads on the current background; a low one gets a mark and says so.
+    // How each accent reads on the current background; one that does not gets a mark and says so.
     const bg = typeof sheet.background === "string" ? sheet.background : "void";
     swatchBtns.forEach((b, i) => {
       const sw = SWATCHES[i];
-      const low = accentFit(bg, sw.hex)?.level === "low";
-      b.setAttribute("data-fit", low ? "low" : "ok");
-      b.setAttribute("aria-label", `${sw.name} ${sw.hex}${low ? ", hard to see on this background" : ""}`);
-      b.setAttribute("title", `${sw.name}${sw.hint ? ` (${sw.hint})` : ""}${low ? ": hard to see on this background" : ""}`);
+      const level = accentStatus(bg, sw.hex)?.level ?? "good";
+      const bad = level === "low" || level === "locked";
+      const why = level === "locked" ? "for LUKSO clips" : "hard to see on this background";
+      b.setAttribute("data-fit", bad ? level : "ok");
+      b.setAttribute("aria-label", `${sw.name} ${sw.hex}${bad ? `, ${why}` : ""}`);
+      b.setAttribute("title", `${sw.name}${bad ? `: ${why}` : ""}`);
     });
     const mine = lastAuto && sameHex(lastAuto.accent, sheet.accent) && lastAuto.background === sheet.background;
     if (!mine) lastAuto = null;
-    const currentFit = accentFit(bg, sheet.accent);
-    const text = mine ? lastAuto.text : currentFit?.level === "low" ? "This accent is hard to see on this background. Press Auto colour." : "";
-    fitNote.textContent = text;
-    fitNote.hidden = !text;
+    const warn = accentNote(bg, sheet.accent);
+    const card = mine ? { kind: lastAuto.kind, text: lastAuto.text } : warn;
+    fitNote.textContent = card ? card.text : "";
+    fitNote.hidden = !card;
+    accentCard.hidden = !card;
+    accentCard.setAttribute("data-kind", card ? card.kind : "");
+    undoBtn.hidden = !(mine && lastAuto.kind === "changed");
     custom.value = /^#[0-9a-f]{6}$/i.test(sheet.accent) ? sheet.accent.toLowerCase() : "#ff2975";
     const style = sheet.captionStyle === "lyric" ? "lyric" : "box";
     styleBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(STYLES[i].id === style)));
@@ -339,6 +359,6 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
     },
     clearNote: note.clear,
     // For tests and callers that want the pieces.
-    els: { title, duration, rig, caption, swatchBtns, styleBtns, backdropBtns, custom, autoBtn, fitNote, noteEl, cueHeading, noCue, cueBody, rigSummary, settings, settingsSummary, settingsBody, wtDetails, wtSummary, wtHint, wtList, spreadBtn },
+    els: { title, duration, rig, caption, swatchBtns, styleBtns, backdropBtns, custom, autoBtn, undoBtn, accentCard, fitNote, noteEl, cueHeading, noCue, cueBody, rigSummary, settings, settingsSummary, settingsBody, wtDetails, wtSummary, wtHint, wtList, spreadBtn },
   };
 }
