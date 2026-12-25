@@ -202,6 +202,16 @@ describe("cue panel", () => {
       e.styleBtns[0].fire("click");
       expect(calls.sheet).toEqual([["captionStyle", "lyric"], ["captionStyle", "box"]]);
     });
+    it("the Logo row shows On unless the sheet says false, and sends true or false", () => {
+      const { e, calls } = setup();
+      expect(e.logoBtns.map((b) => b.textContent)).toEqual(["On", "Off"]);
+      expect(e.logoBtns.map((b) => b.attrs["aria-pressed"])).toEqual(["true", "false"]);
+      e.logoBtns[1].fire("click");
+      e.logoBtns[0].fire("click");
+      expect(calls.sheet).toEqual([["logo", false], ["logo", true]]);
+      const off = setup({ sheet: { ...baseSheet(), logo: false } });
+      expect(off.e.logoBtns.map((b) => b.attrs["aria-pressed"])).toEqual(["false", "true"]);
+    });
     it("one swatch per background, grouped Basic / LUKSO / Music, each sending its own name", () => {
       const { panel, state, e, calls } = setup();
       const ids = e.backdropBtns.map((b) => b.attrs["data-background"]);

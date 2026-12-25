@@ -54,9 +54,9 @@ export function normalizeHex(value) {
 }
 
 /**
- * Sets one sheet-level field: title, accent, duration, captionStyle or background.
- * An empty title, the "box" caption style and the "void" background remove their key, which is how
- * the sheet says "use the default".
+ * Sets one sheet-level field: title, accent, duration, captionStyle, background or logo.
+ * An empty title, the "box" caption style, the "void" background and a shown logo remove their key,
+ * which is how the sheet says "use the default".
  */
 export function applySheetField(text, field, value) {
   let parsed = parse(text);
@@ -114,6 +114,16 @@ export function applySheetField(text, field, value) {
           : isPalette(value)
             ? `Background: ${pick.label}, ${pick.hint.charAt(0).toLowerCase()}${pick.hint.slice(1)}.`
             : `Background: ${value}.`;
+    }
+  } else if (field === "logo") {
+    if (typeof value !== "boolean") return { error: "The logo must be on or off." };
+    if (value) {
+      delete parsed.logo;
+      message = "Logo: shown in the header.";
+    } else {
+      if (parsed.logo === undefined) parsed = insertKey(parsed, "cues", "logo", false); // sits with the other settings, before the cues
+      else parsed.logo = false;
+      message = "Logo: off. The header shows only the title.";
     }
   } else {
     return { error: "That field cannot be changed here." };

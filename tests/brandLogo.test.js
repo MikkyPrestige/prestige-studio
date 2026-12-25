@@ -80,7 +80,7 @@ describe("the export matches the preview badge", () => {
   });
 
   it("the export loads the logo and hands it to the overlay", () => {
-    expect(exporter).toMatch(/const logo = await loadBrandLogo\(\)/);
-    expect(exporter).toMatch(/captionStyle: cueSheet\.captionStyle,\s*logo,/);
+    expect(exporter).toMatch(/const logo = showLogo \? await loadBrandLogo\(\) : null/);
+    expect(exporter).toMatch(/captionStyle: cueSheet\.captionStyle,\s*logo,\s*showLogo,/);
   });
 });

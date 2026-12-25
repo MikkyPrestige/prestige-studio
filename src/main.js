@@ -136,6 +136,7 @@ function syncOverlay(t) {
   const accent = cueSheet.accent || "#FF2975";
   document.documentElement.style.setProperty("--accent", accent);
   pBadgeEl.style.borderColor = accent;
+  pBadgeEl.hidden = cueSheet.logo === false;
   seriesTagEl.textContent = (
     cueSheet.title || "ZERO PRESTIGE STUDIO"
   ).toUpperCase();

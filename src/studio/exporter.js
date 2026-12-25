@@ -20,7 +20,7 @@ import { applyGain, measureBuffer, planVoiceGain } from './loudness.js';
 // Draws the fixed 9:16 PRESTIGE Safe-Zone Wrapper onto a 1080x1920 2D context
 // `captions` are the layers from timeline.captionsAt; a plain `caption` string
 // is still accepted and drawn at full opacity.
-export function drawSafeZoneOverlay(ctx, { title, accent, caption, captions, captionY = null, captionStyle = "box", logo = null }) {
+export function drawSafeZoneOverlay(ctx, { title, accent, caption, captions, captionY = null, captionStyle = "box", logo = null, showLogo = true }) {
   ctx.save();
 
   // Top Header (see HEADER_Y)
@@ -28,8 +28,11 @@ export function drawSafeZoneOverlay(ctx, { title, accent, caption, captions, cap
   const leftMargin = 84;
 
   // The P logo, as in the preview. If it could not be loaded, a drawn P box.
-  let textX = leftMargin + 88;
-  if (logo) {
+  // With the logo off the brand text starts at the margin.
+  let textX = showLogo ? leftMargin + 88 : leftMargin;
+  if (!showLogo) {
+    // no logo, no box
+  } else if (logo) {
     ctx.drawImage(logo, leftMargin, headerY - LOGO_SIZE / 2, LOGO_SIZE, LOGO_SIZE);
     textX = leftMargin + LOGO_SIZE + LOGO_GAP;
   } else {
@@ -172,7 +175,8 @@ export async function exportStudioMp4({
   compositeCanvas.height = OUTPUT_HEIGHT;
   const ctx = compositeCanvas.getContext('2d');
   const glCanvas = stage.getCanvas();
-  const logo = await loadBrandLogo(); // null if it cannot load: the drawn P box is used
+  const showLogo = cueSheet.logo !== false;
+  const logo = showLogo ? await loadBrandLogo() : null; // null if it cannot load: the drawn P box is used
 
   const output = new Output({
     format: new Mp4OutputFormat({ fastStart: 'in-memory' }),
@@ -224,6 +228,7 @@ export async function exportStudioMp4({
         captionY: cueSheet.captionY,
         captionStyle: cueSheet.captionStyle,
         logo,
+        showLogo,
       });
 
       // Awaiting add() respects encoder and writer backpressure.

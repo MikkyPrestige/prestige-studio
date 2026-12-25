@@ -13,6 +13,7 @@ const SHEET_FIELDS = {
   captionHighlight: "Word highlight",
   captionStyle: "Caption style",
   background: "Background",
+  logo: "Logo",
   cues: "Cues",
 };
 

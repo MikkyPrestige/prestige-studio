@@ -32,7 +32,7 @@ const EPS = 1e-6;
 const FRAME_SEC = 1 / OUTPUT_FPS;
 const LONG_CLIP_SEC = 180;
 
-const TOP_LEVEL_KEYS = ["title", "accent", "duration", "transition", "captionY", "captionHighlight", "captionStyle", "background", "cues"];
+const TOP_LEVEL_KEYS = ["title", "accent", "duration", "transition", "captionY", "captionHighlight", "captionStyle", "background", "logo", "cues"];
 const CUE_KEYS = ["start", "end", "action", "caption", "wordStarts", "params"];
 const SHARED_PARAM_KEYS = Object.keys(PARAM_LIMITS);
 const LABEL_KEYS = ["label", "labels"];
@@ -204,6 +204,15 @@ export function validateCueSheet(input) {
       if (data.captionStyle !== "box") sheetCaptionStyle = data.captionStyle;
     } else {
       add("warning", null, null, "captionStyle", `Unknown captionStyle ${JSON.stringify(data.captionStyle)}; the default "box" is used.${typeof data.captionStyle === "string" ? didYouMean(data.captionStyle, CAPTION_STYLES) : ""} Valid: ${CAPTION_STYLES.join(", ")}.`);
+    }
+  }
+  // "logo": false takes the P logo out of the header; true or leaving it out keeps it.
+  let sheetLogo;
+  if (data.logo !== undefined) {
+    if (typeof data.logo === "boolean") {
+      if (data.logo === false) sheetLogo = false;
+    } else {
+      add("warning", null, null, "logo", `Unknown logo ${JSON.stringify(data.logo)}; the logo stays. Use true or false.`);
     }
   }
   let sheetBackground;
@@ -425,6 +434,7 @@ export function validateCueSheet(input) {
     captionY: sheetCaptionY,
     captionStyle: sheetCaptionStyle,
     background: sheetBackground,
+    logo: sheetLogo,
     cues: cues.map(({ start, end, action, caption, wordStarts, params }) => ({
       start, end, action, caption, ...(wordStarts ? { wordStarts } : {}), params,
     })),
