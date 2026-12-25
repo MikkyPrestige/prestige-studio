@@ -19,6 +19,7 @@ import { createCuePanel } from "./ui/cue-panel.js";
 import { applyCueField, applyCueParam, applySheetField, applyWordSpread, applyWordTime } from "./studio/sheetEdit.js";
 import { paintCaption } from "./ui/caption-dom.js";
 import { createCaptionEditor } from "./ui/caption-edit.js";
+import { createQuickEdit } from "./ui/quick-edit.js";
 import { createVoiceoverTiming } from "./ui/voiceover-timing.js";
 import { btn } from "./ui/dom.js";
 import { createRecorderDialog } from "./ui/recorder-dialog.js";
@@ -114,6 +115,7 @@ let exportAbort = null;
 // The edit panel under the timeline. Made further down; null until then.
 let cuePanel = null;
 let captionEditor = null;
+let quickEdit = null;
 
 function setStatus(message, isError = false) {
   statusBarEl.textContent = message;
@@ -149,6 +151,7 @@ function syncOverlay(t) {
     box.style.transform = `translateY(calc(-50% + ${(layer.lift * CAPTION_LIFT_EM).toFixed(3)}em))`;
   });
   captionEditor?.refresh();
+  quickEdit?.refresh();
 }
 
 function renderFrameAt(t) {
@@ -178,6 +181,7 @@ function pausePlayback() {
   btnPlayEl.textContent = "Play";
   audioCtrl.pause();
   captionEditor?.refresh();
+  quickEdit?.refresh();
 }
 
 function startPlayback() {
@@ -189,6 +193,7 @@ function startPlayback() {
   btnPlayEl.textContent = "Pause";
   audioCtrl.playFrom(currentTime);
   captionEditor?.refresh();
+  quickEdit?.refresh();
 }
 
 function tick(nowMs) {
@@ -314,6 +319,29 @@ captionEditor = createCaptionEditor({
   onEdit: (index, value) => commitEdit(applyCueField(cueEditorEl.value, cueSheet.cues, index, "caption", value)),
 });
 captionEditor.refresh();
+
+// Tap the preview to edit the cue at the playhead: rig and badge texts, same edits as the panel.
+const cuePanelEl = document.getElementById("cue-panel");
+quickEdit = createQuickEdit({
+  overlay: document.getElementById("safe-zone-overlay"),
+  viewport: viewportEl,
+  actions: RIG_CHOICES,
+  getTarget: (index) => {
+    const cue = index === undefined ? getActiveCue(currentTime) : cueSheet.cues[index];
+    return cue ? { index: cueSheet.cues.indexOf(cue), action: cue.action, params: cue.params, start: cue.start, end: cue.end } : null;
+  },
+  isPlaying: () => isPlaying,
+  isBusy: () => btnApplyCuesEl.disabled, // an export or batch export is running
+  isBlocked: () => captionEditor.isOpen(),
+  pause: pausePlayback,
+  onCue: (index, field, value) => commitEdit(applyCueField(cueEditorEl.value, cueSheet.cues, index, field, value)),
+  onParam: (index, key, value) => commitEdit(applyCueParam(cueEditorEl.value, cueSheet.cues, index, key, value)),
+  onMore: () => {
+    if (modeSwitch.mode !== "simple" && !modeSwitch.setMode("simple")) return;
+    cuePanelEl.scrollIntoView?.({ block: "start", behavior: "smooth" });
+  },
+  onNoCue: () => setStatus("Nothing plays at this moment. Move the playhead onto a cue to edit it."),
+});
 
 // Event Listeners
 btnPlayEl.addEventListener("click", () => {

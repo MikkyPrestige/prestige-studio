@@ -57,7 +57,7 @@ Every setting is explained in the [cue sheet reference](docs/cue-sheet.md). You 
 
 **Editing**
 
-- **Simple and Code views.** An edit panel for the sheet and the cue under the playhead, or the JSON itself. The JSON is always the one source of truth. In Simple view you can also tap a caption in the preview to edit it there.
+- **Simple and Code views.** An edit panel for the sheet and the cue under the playhead, or the JSON itself. The JSON is always the one source of truth. In Simple view you can also tap a caption in the preview to edit it there, or tap anywhere else on the preview to change the cue's rig and badge texts.
 - **Cue timeline.** Scrub, drag cue edges, add, split and delete cues. Cues ease between camera shots instead of cutting.
 - **Live checks.** The editor validates as you type: errors block Apply, warnings do not.
 - **Add cue** lists every rig with its description and a search box. [Details](docs/features.md#editing).
