@@ -26,8 +26,10 @@ const seconds = (n) => `${(Math.round(n * 10) / 10).toFixed(1)}s`;
  * @param {(index: number, key: string, value: unknown) => true | string} o.onParam
  * @param {(index: number) => void} o.onMore      jump to this cue's settings in the panel
  * @param {() => void} o.onNoCue                  a tap with nothing at the playhead
+ * @param {() => boolean} [o.isHintSeen]          true once the card has been opened: the hint stays away
+ * @param {() => void} [o.onSeen]                 called when the card is opened
  */
-export function createQuickEdit({ overlay, viewport, actions, getTarget, isPlaying, isBusy, isBlocked, pause, onCue, onParam, onMore, onNoCue }) {
+export function createQuickEdit({ overlay, viewport, actions, getTarget, isPlaying, isBusy, isBlocked, pause, onCue, onParam, onMore, onNoCue, isHintSeen = () => true, onSeen = () => {} }) {
   let openIndex = null;
   let built = null; // { action, rows }
 
@@ -52,7 +54,9 @@ export function createQuickEdit({ overlay, viewport, actions, getTarget, isPlayi
     fields,
     error,
   );
-  overlay.append(card);
+  // A faint pointer to the feature, until it has been used once. It lets taps through.
+  const hint = h("div", { class: "quick-hint", hidden: "", text: "Tap the preview to edit" });
+  overlay.append(card, hint);
   overlay.setAttribute("data-quick", "false");
 
   function setError(text) {
@@ -130,6 +134,8 @@ export function createQuickEdit({ overlay, viewport, actions, getTarget, isPlayi
     card.hidden = false;
     overlay.setAttribute("data-quick", "true");
     doc()?.addEventListener("keydown", onEscape);
+    onSeen();
+    paintHint();
   }
 
   function close() {
@@ -139,6 +145,7 @@ export function createQuickEdit({ overlay, viewport, actions, getTarget, isPlayi
     setError("");
     overlay.setAttribute("data-quick", "false");
     doc()?.removeEventListener("keydown", onEscape);
+    paintHint();
   }
 
   function more() {
@@ -147,13 +154,23 @@ export function createQuickEdit({ overlay, viewport, actions, getTarget, isPlayi
     if (index !== null) onMore(index);
   }
 
+  // Shown only while there is something to tap: paused, a cue under the playhead, nothing else open.
+  function paintHint() {
+    const show = openIndex === null && !isHintSeen() && !isPlaying() && !isBusy() && !isBlocked() && !!getTarget();
+    if (hint.hidden === show) hint.hidden = !show;
+  }
+
   // Called after every frame draw and edit: follow the sheet, or step aside.
   function refresh() {
-    if (openIndex === null) return;
-    if (isBusy() || isPlaying()) { close(); return; }
-    const cue = getTarget(openIndex);
-    if (!cue) { close(); return; }
-    paint(cue);
+    if (openIndex !== null) {
+      if (isBusy() || isPlaying()) close();
+      else {
+        const cue = getTarget(openIndex);
+        if (cue) paint(cue);
+        else close();
+      }
+    }
+    paintHint();
   }
 
   rig.addEventListener("change", () => {
@@ -177,5 +194,5 @@ export function createQuickEdit({ overlay, viewport, actions, getTarget, isPlayi
     else open();
   });
 
-  return { open, close, refresh, isOpen: () => openIndex !== null, els: { card, rig, fields, error, doneBtn, moreBtn, title } };
+  return { open, close, refresh, isOpen: () => openIndex !== null, els: { card, rig, fields, error, doneBtn, moreBtn, title, hint } };
 }

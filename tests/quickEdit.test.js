@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createQuickEdit } from "../src/ui/quick-edit.js";
 import { ACTION_REGISTRY } from "../src/studio/actions.js";
@@ -19,6 +20,8 @@ class FakeEl {
     return e;
   }
 }
+
+const css = readFileSync(new URL("../src/style.css", import.meta.url), "utf8");
 
 const RIGS = Object.entries(ACTION_REGISTRY).map(([id, e]) => ({ id, category: e.category }));
 const LUKSO_RIG = "LUKSO_NETWORK"; // main badge plus three other badges
@@ -261,6 +264,66 @@ describe("tap the preview to quick-edit a cue", () => {
     expect(q.isOpen()).toBe(false);
     expect(removed.length).toBe(1);
     expect(removed[0][1]).toBe(added[0][1]); // the same function that was added
+  });
+
+  describe("the hint that the preview is tappable", () => {
+    const hinted = (extra = {}) => {
+      const seen = { value: false, marked: 0 };
+      const r = setup({ isHintSeen: () => seen.value, onSeen: () => { seen.marked++; seen.value = true; }, ...extra });
+      r.seen = seen;
+      r.q.refresh();
+      return r;
+    };
+
+    it("shows while paused with a cue under the playhead and the hint not yet used", () => {
+      const { e } = hinted();
+      expect(e.hint.hidden).toBe(false);
+      expect(e.hint.textContent).toBe("Tap the preview to edit");
+    });
+
+    it("stays hidden once it has been used", () => {
+      const used = setup({ isHintSeen: () => true });
+      used.q.refresh();
+      expect(used.e.hint.hidden).toBe(true);
+    });
+
+    it("hides while playing, during an export, while the caption box is open and in a gap, and comes back", () => {
+      const { q, e, s } = hinted();
+      s.playing = true; q.refresh();
+      expect(e.hint.hidden).toBe(true);
+      s.playing = false; q.refresh();
+      expect(e.hint.hidden).toBe(false);
+      s.busy = true; q.refresh();
+      expect(e.hint.hidden).toBe(true);
+      s.busy = false; s.blocked = true; q.refresh();
+      expect(e.hint.hidden).toBe(true);
+      s.blocked = false; s.at = 5; q.refresh();
+      expect(e.hint.hidden).toBe(true);
+      s.at = 1; q.refresh();
+      expect(e.hint.hidden).toBe(false);
+    });
+
+    it("opening the card counts as using it: the hint goes and the page is told once", () => {
+      const { q, e, viewport, seen } = hinted();
+      tapOn(viewport);
+      expect(seen.marked).toBe(1);
+      expect(e.hint.hidden).toBe(true);
+      q.close();
+      expect(e.hint.hidden).toBe(true); // used, so it does not come back
+    });
+
+    it("a tap tried in a gap does not use it up", () => {
+      const { viewport, s, seen } = hinted();
+      s.at = 5;
+      tapOn(viewport);
+      expect(seen.marked).toBe(0);
+    });
+
+    it("lets taps through to the preview and is hidden under the caption editor and the card", () => {
+      expect(css).toMatch(/\.quick-hint\s*\{[^}]*pointer-events:\s*none/);
+      expect(css).toMatch(/\[data-editing="true"\]\s*\.quick-hint/);
+      expect(css).toMatch(/\[data-quick="true"\]\s*\.quick-hint/);
+    });
   });
 
   it("More settings closes the card and hands over this cue's index", () => {

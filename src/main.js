@@ -20,6 +20,7 @@ import { applyCueField, applyCueParam, applySheetField, applyWordSpread, applyWo
 import { paintCaption } from "./ui/caption-dom.js";
 import { createCaptionEditor } from "./ui/caption-edit.js";
 import { createQuickEdit } from "./ui/quick-edit.js";
+import { hintSeen, markHintSeen } from "./studio/quickHint.js";
 import { createVoiceoverTiming } from "./ui/voiceover-timing.js";
 import { btn } from "./ui/dom.js";
 import { createRecorderDialog } from "./ui/recorder-dialog.js";
@@ -322,6 +323,7 @@ captionEditor.refresh();
 
 // Tap the preview to edit the cue at the playhead: rig and badge texts, same edits as the panel.
 const cuePanelEl = document.getElementById("cue-panel");
+let quickHintSeen = hintSeen(storage);
 quickEdit = createQuickEdit({
   overlay: document.getElementById("safe-zone-overlay"),
   viewport: viewportEl,
@@ -341,7 +343,10 @@ quickEdit = createQuickEdit({
     cuePanelEl.scrollIntoView?.({ block: "start", behavior: "smooth" });
   },
   onNoCue: () => setStatus("Nothing plays at this moment. Move the playhead onto a cue to edit it."),
+  isHintSeen: () => quickHintSeen,
+  onSeen: () => { if (!quickHintSeen) { quickHintSeen = true; markHintSeen(storage); } },
 });
+quickEdit.refresh();
 
 // Event Listeners
 btnPlayEl.addEventListener("click", () => {

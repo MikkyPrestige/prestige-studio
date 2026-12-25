@@ -216,6 +216,30 @@ body {
   display: none;
 }
 
+/* Until the card has been used once: a faint pointer to it, below the header, that lets taps through */
+.quick-hint {
+  position: absolute;
+  left: 50%;
+  top: 13%;
+  transform: translateX(-50%);
+  padding: 5px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--ivory);
+  opacity: 0.8;
+  background: rgba(5, 5, 7, 0.55);
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.quick-hint[hidden],
+.safe-zone-overlay[data-editing="true"] .quick-hint,
+.safe-zone-overlay[data-quick="true"] .quick-hint {
+  display: none;
+}
+
 .quick-head {
   position: sticky;
   top: -8px; /* stays in view while the fields scroll */
