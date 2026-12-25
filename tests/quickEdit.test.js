@@ -323,6 +323,7 @@ describe("tap the preview to quick-edit a cue", () => {
       expect(css).toMatch(/\.quick-hint\s*\{[^}]*pointer-events:\s*none/);
       expect(css).toMatch(/\[data-editing="true"\]\s*\.quick-hint/);
       expect(css).toMatch(/\[data-quick="true"\]\s*\.quick-hint/);
+      expect(css).toMatch(/\[data-title-editing="true"\]\s*\.quick-hint/);
     });
   });
 

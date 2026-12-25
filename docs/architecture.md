@@ -72,6 +72,7 @@ prestige-studio/
 │   │   ├── cue-tools.js    # Add / Split / Delete buttons and the add-cue dialog
 │   │   ├── dom.js          # Small DOM helpers shared by the dialogs
 │   │   ├── quick-edit.js   # Tap the preview for a card with the cue's rig and badge texts
+│   │   ├── title-edit.js   # Tap the title in the preview header to rename the clip
 │   │   ├── cue-strip.js    # The cue strip under the stage: blocks, playhead, scrub, edge drag
 │   │   ├── batch-dialog.js # Batch export dialog
 │   │   ├── recorder-dialog.js # Record dialog

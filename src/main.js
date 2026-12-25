@@ -20,6 +20,7 @@ import { applyCueField, applyCueParam, applySheetField, applyWordSpread, applyWo
 import { paintCaption } from "./ui/caption-dom.js";
 import { createCaptionEditor } from "./ui/caption-edit.js";
 import { createQuickEdit } from "./ui/quick-edit.js";
+import { createTitleEditor } from "./ui/title-edit.js";
 import { hintSeen, markHintSeen } from "./studio/quickHint.js";
 import { createVoiceoverTiming } from "./ui/voiceover-timing.js";
 import { btn } from "./ui/dom.js";
@@ -117,6 +118,7 @@ let exportAbort = null;
 let cuePanel = null;
 let captionEditor = null;
 let quickEdit = null;
+let titleEditor = null;
 
 function setStatus(message, isError = false) {
   statusBarEl.textContent = message;
@@ -153,6 +155,7 @@ function syncOverlay(t) {
   });
   captionEditor?.refresh();
   quickEdit?.refresh();
+  titleEditor?.refresh();
 }
 
 function renderFrameAt(t) {
@@ -183,6 +186,7 @@ function pausePlayback() {
   audioCtrl.pause();
   captionEditor?.refresh();
   quickEdit?.refresh();
+  titleEditor?.refresh();
 }
 
 function startPlayback() {
@@ -195,6 +199,7 @@ function startPlayback() {
   audioCtrl.playFrom(currentTime);
   captionEditor?.refresh();
   quickEdit?.refresh();
+  titleEditor?.refresh();
 }
 
 function tick(nowMs) {
@@ -334,7 +339,7 @@ quickEdit = createQuickEdit({
   },
   isPlaying: () => isPlaying,
   isBusy: () => btnApplyCuesEl.disabled, // an export or batch export is running
-  isBlocked: () => captionEditor.isOpen(),
+  isBlocked: () => captionEditor.isOpen() || !!titleEditor?.isOpen(), // the title editor is made just after this card
   pause: pausePlayback,
   onCue: (index, field, value) => commitEdit(applyCueField(cueEditorEl.value, cueSheet.cues, index, field, value)),
   onParam: (index, key, value) => commitEdit(applyCueParam(cueEditorEl.value, cueSheet.cues, index, key, value)),
@@ -347,6 +352,18 @@ quickEdit = createQuickEdit({
   onSeen: () => { if (!quickHintSeen) { quickHintSeen = true; markHintSeen(storage); } },
 });
 quickEdit.refresh();
+
+// Tap the title in the preview header to rename the clip there. Same edit as the panel's Sheet title box.
+titleEditor = createTitleEditor({
+  overlay: document.getElementById("safe-zone-overlay"),
+  tag: seriesTagEl,
+  getTitle: () => (typeof cueSheet.title === "string" ? cueSheet.title : ""),
+  placeholder: "ZERO PRESTIGE", // what a sheet without a title gets (studio/schema.js)
+  isBusy: () => btnApplyCuesEl.disabled, // an export or batch export is running
+  isBlocked: () => captionEditor.isOpen() || quickEdit.isOpen(),
+  pause: pausePlayback,
+  onEdit: (value) => commitEdit(applySheetField(cueEditorEl.value, "title", value)),
+});
 
 // Event Listeners
 btnPlayEl.addEventListener("click", () => {

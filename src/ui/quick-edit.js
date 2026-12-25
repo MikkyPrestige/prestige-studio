@@ -7,7 +7,7 @@ import { paramSpecs } from "../studio/paramSpecs.js";
 import { btn, h } from "./dom.js";
 
 // Taps on these belong to something else (the caption editor, the card itself).
-const OWN_TAPS = ".caption-box, .caption-hint, .caption-edit, .quick-card";
+const OWN_TAPS = ".caption-box, .caption-hint, .caption-edit, .quick-card, .series-tag, .title-edit";
 
 const seconds = (n) => `${(Math.round(n * 10) / 10).toFixed(1)}s`;
 
