@@ -153,3 +153,15 @@ describe("wide: wired into the page", () => {
     expect(main).toMatch(/isBlocked: \(\) => isWide\(\) \|\|/);
   });
 });
+
+describe("startup order", () => {
+  it("what the first frame reads is declared before it is drawn", () => {
+    const main = readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
+    const firstDraw = main.indexOf("\nrenderFrameAt(0);");
+    expect(firstDraw).toBeGreaterThan(0);
+    for (const name of ["let exportAbort", "let batchRunning", "const overlayEl", "let shownFormat", "const exportBtnTitle", "const smallerEl"]) {
+      expect(main.indexOf(name), name).toBeGreaterThan(0);
+      expect(main.indexOf(name), name).toBeLessThan(firstDraw);
+    }
+  });
+});

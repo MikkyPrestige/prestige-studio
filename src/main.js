@@ -114,6 +114,7 @@ let audioBuffer = null; // decoded voiceover, used for export
 let audioEnv = null; // loudness envelope, shared by preview and export
 let audioLoadId = 0;
 let exportAbort = null;
+let batchRunning = false;
 
 // The edit panel under the timeline. Made further down; null until then.
 let cuePanel = null;
@@ -632,7 +633,6 @@ sheetBarEl.insertBefore(
 
 // Batch export: renders several saved sheets in a row. Each sheet brings its own
 // accent; the preview's accent and frame are restored afterwards.
-let batchRunning = false;
 const batchDialog = createBatchDialog({
   listSheets: () => sheetUI.lib.list(),
   getSheet: (id) => sheetUI.lib.get(id),
