@@ -73,6 +73,7 @@ export function createBadge(text, accentHex = "#FF2975", variant = "primary") {
   });
 
   const sprite = new THREE.Sprite(material);
+  sprite.userData.badge = true; // the stage enlarges these in wide sheets
   const scale = variant === "primary" ? 2.1 : SECONDARY_SCALE;
   sprite.scale.set(scale, scale * (136 / 640), 1);
 

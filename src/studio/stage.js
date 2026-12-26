@@ -8,7 +8,7 @@ import { BRAND_PALETTE } from "./schema.js";
 import { ActionRig, PARAM_LIMITS, clampParam, clampRange } from "./actions.js";
 import { cueProgress } from "./cues.js";
 import { EXPOSURE, GLOW_BASE, glowStrength } from "./glow.js";
-import { VERTICAL, formatOf } from "./format.js";
+import { VERTICAL, formatOf, framingFor } from "./format.js";
 import { backgroundPixels, fogColour, isPalette, resolveBackground } from "./background.js";
 
 import { OUTPUT_WIDTH, OUTPUT_HEIGHT, OUTPUT_FPS } from "./stage-constants.js";
@@ -176,6 +176,21 @@ export class PrestigeStage {
     if (!this.asleep) this._resizeBuffers(this.width, this.height);
   }
 
+  // Enlarges every label for one draw; returns the function that undoes it.
+  _scaleBadges(k) {
+    if (k === 1) return () => {};
+    const scaled = [];
+    this.scene.traverse((o) => {
+      if (!o.userData?.badge) return;
+      scaled.push([o, o.scale.x, o.scale.y]);
+      o.scale.x *= k;
+      o.scale.y *= k;
+    });
+    return () => {
+      for (const [o, x, y] of scaled) { o.scale.x = x; o.scale.y = y; }
+    };
+  }
+
   setAccentColor(hex) {
     this.accentColor.set(hex);
     this.rimLight.color.copy(this.accentColor);
@@ -200,8 +215,17 @@ export class PrestigeStage {
       const energy = audio && react > 0 ? audio.energyAt(timeSec) : 0;
       return glowStrength(energy, react, intensity);
     };
-    const layer = (c) =>
+    // Label sizes are put back after each draw, since rigs keep their own.
+    let restore = () => {};
+    const layer = (c) => {
+      const framing = framingFor(this.format ?? VERTICAL, c?.action);
+      if (this.camera && framing.zoom !== (this.camera.zoom ?? 1)) {
+        this.camera.zoom = framing.zoom;
+        this.camera.updateProjectionMatrix();
+      }
       this.actionRig.applyCue(c, cueProgress(c, timeSec), timeSec, this.camera, audio, pose);
+      restore = this._scaleBadges(framing.badgeScale);
+    };
 
     let strength = glow(cue);
     if (blend) {
@@ -211,6 +235,7 @@ export class PrestigeStage {
       this.renderer.setRenderTarget(this.outgoingTarget);
       this.renderer.render(this.scene, this.camera);
       this.renderer.setRenderTarget(null);
+      restore();
 
       this.mixPass.uniforms.uMix.value = blend.k;
       strength = glow(blend.from) * (1 - blend.k) + strength * blend.k;
@@ -220,6 +245,7 @@ export class PrestigeStage {
 
     layer(cue);
     this.composer.render();
+    restore();
   }
 
   // Frees the big full-size buffers (picture, bloom, crossfade) so a heavy job

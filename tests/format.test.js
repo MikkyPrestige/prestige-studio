@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { FORMATS, VERTICAL, WIDE, formatOf } from "../src/studio/format.js";
+import { FORMATS, VERTICAL, WIDE, formatOf, framingFor } from "../src/studio/format.js";
+import { WIDE_FIT } from "../src/studio/wideFit.js";
+import { ACTION_REGISTRY } from "../src/studio/actions.js";
+import { resolveCaptionY } from "../src/studio/captions.js";
 import { fileSuffix } from "../src/studio/exportSize.js";
 import { fileNames } from "../src/studio/batch.js";
 import { PrestigeStage } from "../src/studio/stage.js";
@@ -163,5 +166,91 @@ describe("startup order", () => {
       expect(main.indexOf(name), name).toBeGreaterThan(0);
       expect(main.indexOf(name), name).toBeLessThan(firstDraw);
     }
+  });
+});
+
+describe("wide framing", () => {
+  it("vertical is left alone", () => {
+    expect(framingFor(VERTICAL, "MONOLITH_RISE")).toEqual({ zoom: 1, badgeScale: 1 });
+  });
+  it("wide moves in and enlarges labels, except where a rig says otherwise", () => {
+    expect(framingFor(WIDE, "UP_PROFILE_HUB")).toEqual({ zoom: 1.25, badgeScale: 1.35 });
+    expect(framingFor(WIDE, undefined)).toEqual({ zoom: 1.25, badgeScale: 1.35 });
+    expect(framingFor(WIDE, "MONOLITH_RISE")).toEqual({ zoom: 1, badgeScale: 1.35 });
+    expect(framingFor(WIDE, "LSP9_VAULT_SPLIT")).toEqual({ zoom: 1.25, badgeScale: 1.15 });
+  });
+  it("every exception names a real rig and only ever does less", () => {
+    for (const [id, own] of Object.entries(WIDE_FIT)) {
+      expect(Object.hasOwn(ACTION_REGISTRY, id), id).toBe(true);
+      for (const [key, value] of Object.entries(own)) {
+        expect(value, `${id} ${key}`).toBeGreaterThanOrEqual(1);
+        expect(value, `${id} ${key}`).toBeLessThan(WIDE[key]);
+      }
+    }
+  });
+  it("captions sit lower by default in wide; a sheet's captionY still wins", () => {
+    expect([resolveCaptionY(undefined, "box", WIDE), resolveCaptionY(undefined, "lyric", WIDE)]).toEqual([89, 87]);
+    expect([resolveCaptionY(undefined, "box"), resolveCaptionY(undefined, "lyric")]).toEqual([86, 76]);
+    expect(resolveCaptionY(70, "box", WIDE)).toBe(70);
+  });
+});
+
+describe("wide lyric lines", () => {
+  const fontUsed = (frame) => {
+    let font = "";
+    const ctx = { save() {}, restore() {}, fillRect() {}, strokeText() {}, fillText() {}, measureText: (t) => ({ width: t.length * 20 }), set font(v) { font = v; } };
+    drawCaptionLayers(ctx, [{ text: "HELLO", alpha: 1, lift: 0 }], { style: "lyric", frame });
+    return font;
+  };
+  it("are 80% size in wide, in the export and the preview", () => {
+    expect(fontUsed(VERTICAL)).toContain("800 76px");
+    expect(fontUsed(WIDE)).toContain("800 60.8");
+    const css = readFileSync(new URL("../src/style.css", import.meta.url), "utf8");
+    const size = Number(css.match(/\[data-format="16:9"\] \.caption-box\.lyric \{\s*font-size: ([\d.]+)px/)[1]);
+    expect(size * 3).toBeCloseTo(76 * WIDE.lyricScale * (28.5 * 3 / 76), 0);
+  });
+});
+
+describe("drawing with a framing", () => {
+  function drawingStage(format) {
+    const badge = { userData: { badge: true }, scale: { x: 2, y: 0.5 } };
+    const other = { userData: {}, scale: { x: 3, y: 3 } };
+    const seen = [];
+    const s = Object.create(PrestigeStage.prototype);
+    s.format = format;
+    s.camera = { zoom: 1, updates: 0, updateProjectionMatrix() { this.updates++; } };
+    s.scene = { traverse: (f) => [badge, other].forEach(f) };
+    const note = () => seen.push({ zoom: s.camera.zoom, badge: badge.scale.x, other: other.scale.x });
+    s.actionRig = { applyCue() {} };
+    s.composer = { render: note };
+    s.renderer = { setRenderTarget() {}, render: note };
+    s.bloomPass = {};
+    s.mixPass = { uniforms: { uMix: {} } };
+    return { s, badge, seen };
+  }
+  const cue = (action) => ({ action, start: 0, end: 4 });
+
+  it("zooms, enlarges only the labels, and puts them back", () => {
+    const { s, badge, seen } = drawingStage(WIDE);
+    s.renderAt(1, cue("UP_PROFILE_HUB"));
+    expect(seen).toEqual([{ zoom: 1.25, badge: 2.7, other: 3 }]);
+    expect(badge.scale).toEqual({ x: 2, y: 0.5 });
+  });
+  it("a crossfade gives each side its own framing", () => {
+    const { s, badge, seen } = drawingStage(WIDE);
+    s.renderAt(1, cue("UP_PROFILE_HUB"), null, null, { from: cue("MONOLITH_RISE"), k: 0.5 });
+    expect(seen.map((d) => d.zoom)).toEqual([1, 1.25]);
+    expect(seen.map((d) => d.badge)).toEqual([2.7, 2.7]);
+    expect(badge.scale.x).toBe(2);
+  });
+  it("goes back to no zoom when the sheet is vertical again", () => {
+    const { s, seen } = drawingStage(VERTICAL);
+    s.camera.zoom = 1.25;
+    s.renderAt(1, cue("UP_PROFILE_HUB"));
+    expect(seen).toEqual([{ zoom: 1, badge: 2, other: 3 }]);
+  });
+  it("labels carry the mark the stage looks for", () => {
+    const src = readFileSync(new URL("../src/studio/rigs/badge.js", import.meta.url), "utf8");
+    expect(src).toMatch(/sprite\.userData\.badge = true/);
   });
 });

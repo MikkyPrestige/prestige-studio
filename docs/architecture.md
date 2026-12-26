@@ -55,6 +55,7 @@ prestige-studio/
 │   │   ├── voiceoverStore.js # Keeps the loaded voiceover in IndexedDB across reloads
 │   │   ├── brandLogo.js    # Loads the P logo for the MP4 header
 │   │   ├── format.js       # Frame shapes: vertical 9:16 and wide 16:9 (pure)
+│   │   ├── wideFit.js      # Rigs that need less zoom or smaller labels in wide
 │   │   ├── exportSize.js   # Smaller file export: bitrates, file name ending, remembered switch (pure)
 │   │   ├── quickHint.js    # Remembers that the "tap the preview" hint has been used (pure)
 │   │   ├── loudness.js     # Louder voice: LUFS measure, gain plan, remembered switch (pure)

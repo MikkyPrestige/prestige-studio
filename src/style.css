@@ -479,6 +479,15 @@ body {
   right: 4.375%;
 }
 
+/* Lyric lines are 80% size in wide (lyricScale in format.js) */
+[data-format="16:9"] .caption-box.lyric {
+  font-size: 22.8px;
+}
+
+[data-format="16:9"] .caption-box.lyric .caption-text {
+  -webkit-text-stroke-width: 3.6px;
+}
+
 /* Every tap on a wide preview goes to the full-page card */
 [data-format="16:9"] .safe-zone-overlay * {
   pointer-events: none !important;

@@ -48,6 +48,8 @@ The header of the preview and the MP4 shows the P logo before the title. Set `"l
 
 A sheet is vertical (9:16, 1080×1920) for Shorts, Reels and TikTok. Set `"format": "16:9"` at the top level, or press **Wide** in the **Format** row of the edit panel, for a 1920×1080 video for YouTube. `"9:16"` or leaving it out stays vertical, and any other value warns and stays vertical. The preview, the MP4 and Batch export follow it.
 
+Wide moves the camera in (1.25x), makes rig labels larger and places captions a little lower (89%, or 87% for lyric style, whose text is 80% size). Rigs that would not fit get less of one or both (`src/studio/wideFit.js`).
+
 In a wide sheet, a tap on the preview opens a full-page card with the clip title, the cue's caption, its rig and its badge texts. Wide exports ask for 384 kbps audio (192 or 128 if the browser cannot), and **Smaller file** is hidden.
 
 ### Prestige tag

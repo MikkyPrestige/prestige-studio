@@ -178,7 +178,7 @@ function syncOverlay(t) {
     paintCaption(box.firstElementChild, layer);
     const style = resolveCaptionStyle(cueSheet.captionStyle);
     box.classList.toggle("lyric", style === "lyric");
-    box.style.top = `${resolveCaptionY(cueSheet.captionY, style)}%`;
+    box.style.top = `${resolveCaptionY(cueSheet.captionY, style, formatOf(cueSheet.format))}%`;
     box.style.opacity = String(layer.alpha);
     box.style.transform = `translateY(calc(-50% + ${(layer.lift * CAPTION_LIFT_EM).toFixed(3)}em))`;
   });

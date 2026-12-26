@@ -29,11 +29,11 @@ export function resolveCaptionStyle(value) {
 }
 
 /** The caption's vertical centre in percent, from a sheet's captionY (or the style's default). */
-export function resolveCaptionY(value, style = "box") {
+export function resolveCaptionY(value, style = "box", frame = VERTICAL) {
   const L = CAPTION_Y_PERCENT;
   return typeof value === "number" && Number.isFinite(value)
     ? Math.min(L.max, Math.max(L.min, value))
-    : style === "lyric" ? L.lyricDefault : L.default;
+    : frame.captionY[style === "lyric" ? "lyric" : "box"];
 }
 
 // Layout in output pixels, shown for the vertical frame. The preview mirrors it in CSS.
@@ -277,8 +277,8 @@ export function drawCaptionLayers(ctx, layers, { color = "#F4F1EA", centerYPerce
   }
   const S = CAPTION_STYLE;
   const baseY = centerYPercent === null
-    ? Math.round((frame.height * CAPTION_Y_PERCENT.default) / 100)
-    : (frame.height * resolveCaptionY(centerYPercent)) / 100;
+    ? Math.round((frame.height * frame.captionY.box) / 100)
+    : (frame.height * resolveCaptionY(centerYPercent, "box", frame)) / 100;
   const maxBox = frame.width - S.marginX * 2;
   for (const layer of layers || []) {
     const alpha = Math.max(0, Math.min(1, layer.alpha));
@@ -331,8 +331,9 @@ export function drawCaptionLayers(ctx, layers, { color = "#F4F1EA", centerYPerce
  * word in `highlight`; without `active` every word is drawn in full.
  */
 function drawLyricLayers(ctx, layers, { color, centerYPercent, highlight, frame }) {
-  const S = LYRIC_STYLE;
-  const baseY = (frame.height * resolveCaptionY(centerYPercent, "lyric")) / 100;
+  const k = frame.lyricScale;
+  const S = { ...LYRIC_STYLE, fontSize: LYRIC_STYLE.fontSize * k, lineHeight: LYRIC_STYLE.lineHeight * k, strokeWidth: LYRIC_STYLE.strokeWidth * k };
+  const baseY = (frame.height * resolveCaptionY(centerYPercent, "lyric", frame)) / 100;
   const maxWidth = frame.width - S.marginX * 2;
   for (const layer of layers || []) {
     const alpha = Math.max(0, Math.min(1, layer.alpha));
