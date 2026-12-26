@@ -1468,6 +1468,57 @@ body {
   display: none;
 }
 
+/* ---- song builder ---- */
+.sb-dialog [hidden] {
+  display: none;
+}
+
+.sb-lyrics {
+  min-height: 12em;
+}
+
+.sb-listen,
+.sb-rigs details > select {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.sb-rigs {
+  margin-bottom: 8px;
+}
+
+.sb-rigs details > select {
+  display: block;
+  width: 100%;
+}
+
+.sb-lines {
+  max-height: 34vh;
+}
+
+.sb-lines .sb-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.sb-lines li.guess .vo-times {
+  color: var(--accent);
+}
+
+.sb-next-text {
+  font-size: 18px;
+  min-height: 3em;
+}
+
+.sb-next {
+  display: block;
+  width: 100%;
+  min-height: 96px;
+  margin-bottom: 8px;
+}
+
 /* Edge handles on the cue strip */
 .cue-handle {
   position: absolute;

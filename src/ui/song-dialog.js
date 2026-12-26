@@ -1,0 +1,262 @@
+// "Song builder": type the lyrics with [Section] headers, get the timing by
+// listening (on a laptop) or tapping along, pick rigs per section, and build
+// the whole cue sheet. All text is set with textContent.
+
+import { btn, h, makeDialog } from "./dom.js";
+import { LIB_URL, MAX_SECONDS, transcribe } from "../studio/transcribe.js";
+import { LANGUAGES, isCased, isScriptLanguage, loadLanguage, modelChoices } from "../studio/languages.js";
+import { toPieces } from "../studio/transcript.js";
+import { SECTION_NAMES, buildSong, heardWords, parseSong } from "../studio/songBuild.js";
+import { createSongDraft } from "../studio/songDraft.js";
+
+const TAP_LAG_SEC = 0.15; // people tap a little after they hear the line start
+const LEAD_IN_SEC = 3; // playback starts this far before the first line to tap
+
+const clock = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
+
+/**
+ * @param {object} o
+ * @param {() => ({ buffer: AudioBuffer, name: string } | null)} o.getAudio
+ * @param {() => string} o.getText
+ * @param {(text: string, message: string) => void} o.replaceText
+ * @param {() => void} o.pausePlayback
+ * @param {(msg: string, isError?: boolean) => void} o.setStatus
+ * @param {{id:string, category:string}[]} o.rigs  the rigs a section can use
+ * @param {boolean} [o.canListen]  false on phones: they close the page while the model runs
+ * @param {Storage|null} [o.storage]
+ */
+export function createSongDialog({ getAudio, getText, replaceText, pausePlayback, setStatus, rigs, canListen = true, storage = null, libUrl = LIB_URL, run = transcribe, sleepStage = () => {}, wakeStage = () => {} }) {
+  const draft = createSongDraft(storage);
+  let audio = null;
+  let job = null;
+  let tapping = null; // index of the next line to tap
+
+  // ---- playback for tapping: its own audio path, so the stage is left alone ----
+  let ctx = null;
+  let source = null;
+  let startedAt = 0;
+  let offset = 0;
+  const playTime = () => offset + ctx.currentTime - startedAt;
+  function stopPlayback() {
+    if (!source) return;
+    source.onended = null;
+    try { source.stop(); } catch { /* already stopped */ }
+    source.disconnect();
+    source = null;
+  }
+  function play(from) {
+    stopPlayback();
+    ctx ??= new (window.AudioContext || window.webkitAudioContext)();
+    ctx.resume?.();
+    offset = from;
+    source = ctx.createBufferSource();
+    source.buffer = audio.buffer;
+    source.connect(ctx.destination);
+    source.onended = () => stopTapping();
+    startedAt = ctx.currentTime;
+    source.start(0, from);
+  }
+
+  // ---- the parts ----
+  const intro = h("p", { class: "dialog-note", text: "One sung line per row, with a header above each part: [Intro], [Verse], [Pre-chorus], [Chorus], [Bridge], [Break], [Outro]. Write a repeated chorus out again." });
+  const fileInfo = h("p", { class: "dialog-note" });
+  const lyricsBox = h("textarea", { class: "name-input tr-script sb-lyrics", rows: "10", spellcheck: "false", "aria-label": "Lyrics with section headers", placeholder: "[Intro]\n[Verse]\nfirst line\nsecond line\n[Chorus]\n..." });
+  const languageSelect = h("select", { class: "name-input", "aria-label": "Language of the song" },
+    ...Object.entries(LANGUAGES).filter(([code]) => !isScriptLanguage(code)).map(([code, l]) => h("option", { value: code, text: l.name })));
+  const modelSelect = h("select", { class: "name-input", "aria-label": "Speech model" });
+  const fillModels = () => {
+    modelSelect.replaceChildren(...modelChoices(languageSelect.value).map(([key, m]) => h("option", { value: key, text: m.label })));
+    modelSelect.value = "better";
+  };
+  languageSelect.addEventListener("change", fillModels);
+  const listenBtn = btn("Listen for timing", () => listen(), "primary small");
+  const tapAllBtn = btn("Tap along", () => startTapping(0), "secondary small");
+  const listenNote = h("p", { class: "dialog-note", text: "Listening needs a laptop: a phone closes the page while the model runs. Tap along works here." });
+  const listenRow = h("div", { class: "sb-listen" }, languageSelect, modelSelect);
+  listenNote.hidden = canListen;
+  listenRow.hidden = !canListen;
+  listenBtn.hidden = !canListen;
+
+  const progressText = h("p", { class: "dialog-note", role: "status" });
+  const bar = h("progress", { class: "tr-bar", max: "100" });
+  const working = h("div", { class: "sb-working" }, progressText, bar, btn("Cancel", () => cancel(), "secondary small"));
+
+  const nextLine = h("p", { class: "sb-next-text", role: "status" });
+  const nextBtn = btn("This line starts now", () => tap(), "primary sb-next");
+  const tapPanel = h("div", { class: "sb-tap" }, nextLine, nextBtn, btn("Stop", () => stopTapping(), "secondary small"));
+
+  const summary = h("p", { class: "dialog-note", role: "status" });
+  const listEl = h("ol", { class: "tr-list sb-lines" });
+  const rigsEl = h("div", { class: "sb-rigs" });
+  const upperBox = h("input", { type: "checkbox", id: "sb-upper" });
+  upperBox.checked = true;
+  const upperLabel = h("label", { class: "vo-check", for: "sb-upper" }, upperBox, h("span", { text: "UPPERCASE lyrics" }));
+  const buildBtn = btn("Build the sheet", () => apply(), "primary small");
+  const errorEl = h("p", { class: "dialog-error", role: "alert" });
+
+  const main = h("div", { class: "sb-main" },
+    intro, fileInfo, lyricsBox, listenRow, listenNote,
+    h("div", { class: "dialog-actions" }, listenBtn, tapAllBtn),
+    summary, listEl, rigsEl, upperLabel,
+    h("div", { class: "dialog-actions" }, buildBtn));
+  const dlg = makeDialog("Song builder", main, working, tapPanel, errorEl);
+  dlg.classList.add("tr-dialog", "sb-dialog");
+  dlg.addEventListener("close", () => {
+    cancel();
+    stopTapping();
+    ctx?.close?.();
+    ctx = null;
+  });
+
+  const setError = (text) => { errorEl.textContent = text || ""; errorEl.hidden = !text; };
+  const panel = (name) => {
+    main.hidden = name !== "main";
+    working.hidden = name !== "working";
+    tapPanel.hidden = name !== "tap";
+  };
+
+  // ---- the line times and the rigs ----
+  function render() {
+    const { song, times } = draft.timed(audio.buffer.duration);
+    const timed = draft.hasHeard() || times.some((t) => t.source === "tap");
+    const guesses = times.filter((t) => t.source === "guess").length;
+    summary.textContent = [
+      song.lines.length === 0 ? "" : !timed ? "No timing yet. Listen, or tap along." : guesses ? `${song.lines.length - guesses} of ${song.lines.length} lines timed. Lines marked ? are guesses: tap from there.` : `All ${song.lines.length} lines timed.`,
+      ...song.notes,
+    ].filter(Boolean).join(" ");
+    listEl.replaceChildren(...(timed ? song.lines.map((l, i) => h("li", { class: times[i].source === "guess" ? "guess" : "" },
+      h("span", { class: "vo-times", text: `${clock(times[i].start)}${times[i].source === "guess" ? " ?" : ""}` }),
+      h("span", { class: "sb-text", text: l.text }),
+      btn("Tap from here", () => startTapping(i), "secondary small"))) : []));
+    const kinds = [...new Set(song.sections.map((s) => s.kind))];
+    if (song.lines.length) {
+      // silences get visuals even when no header names them
+      for (const k of ["intro", "break", "outro"]) if (!kinds.includes(k)) kinds.push(k);
+    }
+    rigsEl.replaceChildren(...kinds.map((kind) => h("details", {},
+      h("summary", { text: `${SECTION_NAMES[kind]} rigs` }),
+      ...draft.sets[kind].map((id, i) => {
+        const select = h("select", { class: "name-input", "aria-label": `${SECTION_NAMES[kind]} rig ${i + 1}` },
+          ...rigs.map((r) => h("option", { value: r.id, text: r.id })));
+        select.value = id;
+        select.addEventListener("change", () => draft.setRig(kind, i, select.value));
+        return select;
+      }))));
+    listenBtn.disabled = song.lines.length === 0 || audio.buffer.duration > MAX_SECONDS;
+    listenBtn.textContent = draft.hasHeard() ? "Listen again" : "Listen for timing";
+    tapAllBtn.disabled = song.lines.length === 0;
+    buildBtn.disabled = !timed || song.lines.length === 0;
+  }
+  lyricsBox.addEventListener("input", () => { draft.setLyrics(lyricsBox.value); render(); });
+
+  // ---- listening ----
+  async function listen() {
+    setError("");
+    panel("working");
+    bar.removeAttribute("value");
+    progressText.textContent = "Preparing the audio...";
+    sleepStage();
+    const mine = run({
+      buffer: audio.buffer,
+      model: modelSelect.value,
+      language: languageSelect.value,
+      libUrl,
+      onProgress: (p) => {
+        progressText.textContent = p.message;
+        if (typeof p.pct === "number") bar.value = Math.max(0, Math.min(100, p.pct));
+        else bar.removeAttribute("value");
+      },
+    });
+    job = mine;
+    try {
+      const words = heardWords(toPieces(await mine.promise));
+      if (job !== mine) return;
+      if (words.length) draft.setHeard(words);
+      else setError("No singing was recognised. Tap along instead.");
+    } catch (err) {
+      if (job !== mine) return;
+      if (err?.code !== "cancelled") setError(err?.message || "Listening failed. Tap along instead.");
+    }
+    job = null;
+    wakeStage();
+    panel("main");
+    render();
+  }
+  function cancel() {
+    if (!job) return;
+    job.cancel();
+    job = null;
+    wakeStage();
+    panel("main");
+  }
+
+  // ---- tapping ----
+  function showNext() {
+    const { lines } = parseSong(draft.lyrics);
+    nextLine.textContent = `${tapping + 1} of ${lines.length}: ${lines[tapping].text}`;
+  }
+  function startTapping(from) {
+    setError("");
+    const { times } = draft.timed(audio.buffer.duration);
+    if (!times.length) return;
+    const lead = from === 0 && !draft.hasHeard() ? 0 : Math.max(0, times[from].start - LEAD_IN_SEC);
+    tapping = from;
+    panel("tap");
+    showNext();
+    play(Math.min(lead, audio.buffer.duration - 0.1));
+    nextBtn.focus();
+  }
+  function tap() {
+    if (tapping === null) return;
+    draft.tap(tapping, playTime() - TAP_LAG_SEC);
+    tapping += 1;
+    if (tapping >= parseSong(draft.lyrics).lines.length) stopTapping();
+    else showNext();
+  }
+  function stopTapping() {
+    stopPlayback();
+    if (tapping === null) return;
+    tapping = null;
+    panel("main");
+    render();
+  }
+
+  // ---- build ----
+  function current() {
+    try {
+      const sheet = JSON.parse(getText());
+      return sheet && typeof sheet === "object" && !Array.isArray(sheet) ? sheet : null;
+    } catch { return null; }
+  }
+  function apply() {
+    const base = current();
+    if (!base) { setError("The cue sheet is not valid JSON. Fix it in the editor first."); return; }
+    const { song, times } = draft.timed(audio.buffer.duration);
+    const built = buildSong(base, song, times, audio.buffer.duration, { sets: draft.sets, upper: upperBox.checked && isCased(languageSelect.value) });
+    if (!built.sheet) { setError(built.notes.join(" ")); return; }
+    dlg.close();
+    replaceText(
+      JSON.stringify(built.sheet, null, 2),
+      `Built ${built.sheet.cues.length} cues from ${audio.name || "the song"}. ${built.notes.join(" ")} Undo replace brings back the old sheet.`,
+    );
+  }
+
+  function open() {
+    const a = getAudio();
+    if (!a?.buffer) { setStatus("Load the song first (the Audio button), and wait for it to finish analysing.", true); return; }
+    pausePlayback();
+    audio = a;
+    draft.useSong(a.name || "song", a.buffer.duration);
+    lyricsBox.value = draft.lyrics;
+    languageSelect.value = loadLanguage(storage);
+    if (!languageSelect.value) languageSelect.value = "en";
+    fillModels();
+    fileInfo.textContent = `${a.name || "Song"}: ${clock(a.buffer.duration)}${a.buffer.duration > MAX_SECONDS ? `. Listening works up to ${MAX_SECONDS / 60} minutes.` : ""}`;
+    setError("");
+    panel("main");
+    render();
+    dlg.showModal();
+  }
+
+  return { open };
+}

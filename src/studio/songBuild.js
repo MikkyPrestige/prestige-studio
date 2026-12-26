@@ -26,13 +26,13 @@ export const SECTION_NAMES = {
 
 /** The music rigs each kind of section starts with. */
 export const DEFAULT_SETS = {
-  intro: ["VINYL_RECORD", "CASSETTE_REELS"],
+  intro: ["VINYL_RECORD", "CASSETTE_REELS", "RADIO_DIAL"],
   verse: ["HEADPHONES", "KEYBOARD_ROLL", "DAW_TIMELINE", "MICROPHONE"],
   prechorus: ["SYNTH_KNOBS", "STEP_RING"],
   chorus: ["RADIAL_EQ_HALO", "EQ_LED_BARS", "OSCILLOSCOPE"],
   bridge: ["CHORD_PRISM", "RADIO_DIAL", "SUBWOOFER_CONE"],
   break: ["DJ_DECKS", "DRUM_PAD_MATRIX", "MIXER_FADERS"],
-  outro: ["VU_NEEDLE", "METRONOME"],
+  outro: ["VU_NEEDLE", "METRONOME", "VINYL_RECORD"],
 };
 
 // these start over every time, so the hook looks the same each time it returns

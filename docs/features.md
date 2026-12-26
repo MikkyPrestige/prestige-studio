@@ -60,6 +60,21 @@ The **Record** button next to Audio records your microphone in the browser (noth
 
 With a voiceover loaded, **Time to voiceover** (next to Save) treats each cue as one line of the audio, in order. It proposes cue start times from the pauses between lines (the longest pauses win; if there are not enough clear ones, the rest are spread evenly and it says so), or you tap **Next line** (or the space bar) as each line begins while it plays. Drag the numbered markers, or use the arrow keys, to fine-tune, press Play to check, then **Apply**. It writes `start`/`end` for every cue (each ends where the next begins) and can set the clip length to the voiceover; everything else in the cues is kept, and Undo replace brings the old times back.
 
+### Song builder
+
+For a whole music video. Load the song, press **Song builder** and type the lyrics, one sung line per row, with a header above each part:
+
+```
+[Intro]
+[Verse]
+first line
+[Chorus]
+the hook
+[Outro]
+```
+
+On a laptop, **Listen for timing** matches what the speech model hears to your lines, so the words shown are always yours. **Tap along** (or **Tap from here** on one line) sets times by hand and works on phones. **Build the sheet** then writes one lyric cue per line (two quick lines may share one), cuts every 4 to 6 seconds where nobody sings, and gives each kind of section its own rigs, so every chorus looks the same. Change the rigs under each section before building, or later in the edit panel. The sheet keeps its title, accent, background, format and logo; its cues are replaced, and Undo replace brings them back. Lyrics, rigs and timing are remembered in the browser.
+
 ## Templates and saved sheets
 
 ### Templates & Saved Sheets

@@ -70,6 +70,11 @@ describe("timing the lines", () => {
     expect(times[1].start).toBeLessThan(times[2].start);
     expect(notes.join(" ")).toMatch(/1 line has a guessed time/);
   });
+  it("ignores a common word matched far from the rest of its line", () => {
+    const one = parseSong("the night is ours");
+    const heard = heardWords(sing([[2, "the"], [30, "night is ours"]]));
+    expect(timeLines(one.lines, heard, 60)[0].start).toBeCloseTo(29.6, 1);
+  });
   it("lets a tap win over what was heard", () => {
     const taps = []; taps[4] = 31;
     const { times } = build(undefined, taps);

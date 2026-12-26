@@ -26,6 +26,7 @@ import { createVoiceoverTiming } from "./ui/voiceover-timing.js";
 import { btn } from "./ui/dom.js";
 import { createRecorderDialog } from "./ui/recorder-dialog.js";
 import { createTranscribeDialog } from "./ui/transcribe-dialog.js";
+import { createSongDialog } from "./ui/song-dialog.js";
 import { defaultLowMemory } from "./studio/transcribe.js";
 import { queueJob, takeResult } from "./studio/captionsHandoff.js";
 import { INTERRUPTED_MESSAGE, takeInterrupted } from "./studio/crashGuard.js";
@@ -628,6 +629,28 @@ sheetBarEl.insertBefore(
 );
 sheetBarEl.insertBefore(
   btn("Time to voiceover", () => voiceoverTiming.open(), "secondary small"),
+  sheetBarEl.querySelector(".sheet-label"),
+);
+
+// Song builder: a whole music video's cue sheet from typed lyrics.
+const songDialog = createSongDialog({
+  getAudio: () => (audioBuffer ? { buffer: audioBuffer, name: audioCtrl.getFileName() } : null),
+  getText: () => cueEditorEl.value,
+  replaceText: sheetUI.replaceText,
+  pausePlayback,
+  setStatus,
+  rigs: Object.entries(ACTION_REGISTRY)
+    .filter(([, r]) => r.category === "music" || r.category === "motion")
+    .sort(([, a], [, b]) => (a.category === b.category ? 0 : a.category === "music" ? -1 : 1))
+    .map(([id, r]) => ({ id, category: r.category })),
+  canListen: !listenOnCleanPage,
+  storage,
+  sleepStage: () => { pausePlayback(); stage.sleep(); },
+  wakeStage: () => { if (stage.asleep) { stage.wake(); renderFrameAt(currentTime); } },
+  ...(asrLibUrl ? { libUrl: asrLibUrl } : {}),
+});
+sheetBarEl.insertBefore(
+  btn("Song builder", () => songDialog.open(), "secondary small"),
   sheetBarEl.querySelector(".sheet-label"),
 );
 

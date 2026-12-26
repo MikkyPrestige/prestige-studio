@@ -62,6 +62,7 @@ prestige-studio/
 │   │   ├── voiceoverRemove.js # Remove audio: the steps and their order (pure)
 │   │   ├── transcript.js   # Recognised words to phrases, captions and cue times (pure)
 │   │   ├── songBuild.js    # Song builder: typed lyrics with [Section] headers to a whole cue sheet (pure)
+│   │   ├── songDraft.js    # What the Song builder remembers: lyrics, rigs, heard words and taps
 │   │   ├── validate.js     # Pure cue-sheet validator: errors, warnings, suggestions
 │   │   ├── timeline.js     # Camera timeline: eases between cues' shots, pure in time
 │   │   ├── cues.js         # Pure cue maths: progress, active cue (half-open intervals)
@@ -80,6 +81,7 @@ prestige-studio/
 │   │   ├── batch-dialog.js # Batch export dialog
 │   │   ├── recorder-dialog.js # Record dialog
 │   │   ├── transcribe-dialog.js # Auto-captions dialog
+│   │   ├── song-dialog.js  # Song builder: lyrics, timing, rigs per section, build
 │   │   ├── voiceover-timing.js # Time to voiceover dialog
 │   │   ├── cue-panel.js    # Edit panel: sheet title / accent / length / caption style, and the cue at the playhead (rig, caption, word timing, settings)
 │   │   ├── rig-picker.js   # Rig list with descriptions and search, for the Add cue dialog
