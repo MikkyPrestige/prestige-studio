@@ -17,7 +17,7 @@ import { btn, h } from "./dom.js";
  * @param {() => void} o.pause
  * @param {(index: number, text: string) => true | string} o.onEdit  true when written, or why not
  */
-export function createCaptionEditor({ overlay, boxes, getTarget, getTop, isPlaying, isBusy, pause, onEdit }) {
+export function createCaptionEditor({ overlay, boxes, getTarget, getTop, isPlaying, isBusy, isOff = () => false, pause, onEdit }) {
   let editing = null; // { index, original }
   let cancelling = false;
 
@@ -36,7 +36,7 @@ export function createCaptionEditor({ overlay, boxes, getTarget, getTop, isPlayi
   }
 
   function open() {
-    if (editing || isBusy()) return;
+    if (editing || isBusy() || isOff()) return;
     const target = getTarget();
     if (!target) return;
     pause();

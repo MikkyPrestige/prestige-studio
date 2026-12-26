@@ -44,6 +44,12 @@ Set `"background"` at the top level of a sheet, or use the **Background** button
 
 The header of the preview and the MP4 shows the P logo before the title. Set `"logo": false` at the top level of a sheet, or press **Off** in the **Logo** row of the edit panel, to leave it out: the logo is gone and the header text moves to the left margin. `true` or leaving it out keeps the logo, so every existing sheet renders as before. It is saved with the sheet, so the preview, the MP4 and Batch export all follow it. Anything other than `true` or `false` warns and keeps the logo.
 
+### Format
+
+A sheet is vertical (9:16, 1080×1920) for Shorts, Reels and TikTok. Set `"format": "16:9"` at the top level, or press **Wide** in the **Format** row of the edit panel, for a 1920×1080 video for YouTube. `"9:16"` or leaving it out stays vertical, and any other value warns and stays vertical. The preview, the MP4 and Batch export follow it.
+
+In a wide sheet, a tap on the preview opens a full-page card with the clip title, the cue's caption, its rig and its badge texts. Wide exports ask for 384 kbps audio (192 or 128 if the browser cannot), and **Smaller file** is hidden.
+
 ### Prestige tag
 
 The header of the preview and the MP4 reads "PRESTIGE // title". Set `"brand": false` at the top level of a sheet, or press **Off** in the **Prestige tag** row of the edit panel, to show only the title. `true` or leaving it out keeps the tag. It is saved with the sheet, so the preview, the MP4 and Batch export all follow it. Anything other than `true` or `false` warns and keeps the tag. The logo has its own setting.

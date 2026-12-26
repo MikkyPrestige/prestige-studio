@@ -202,6 +202,15 @@ describe("cue panel", () => {
       e.styleBtns[0].fire("click");
       expect(calls.sheet).toEqual([["captionStyle", "lyric"], ["captionStyle", "box"]]);
     });
+  it("has a Format row that follows the sheet", () => {
+    const { e, calls } = setup();
+    expect(e.formatBtns.map((b) => b.attrs["aria-pressed"])).toEqual(["true", "false"]);
+    e.formatBtns[1].fire("click");
+    expect(calls.sheet).toEqual([["format", "16:9"]]);
+    const wide = setup({ sheet: { ...baseSheet(), format: "16:9" } });
+    expect(wide.e.formatBtns.map((b) => b.attrs["aria-pressed"])).toEqual(["false", "true"]);
+  });
+
     it("the Prestige tag row shows On unless the sheet says false, and sends true or false", () => {
       const { e, calls } = setup();
       expect(e.brandBtns.map((b) => b.attrs["aria-pressed"])).toEqual(["true", "false"]);

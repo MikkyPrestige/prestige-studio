@@ -78,7 +78,7 @@ describe("smaller file: wired into the page and the exporter", () => {
     expect(main).toMatch(/smaller: smallerEl\.checked,/); // batch
     expect(main).toMatch(/const smaller = smallerEl\.checked;/); // single
     expect(main).toMatch(/\n      smaller,\n/);
-    expect(main).toMatch(/fileSuffix\(smaller\)/);
+    expect(main).toMatch(/fileSuffix\(smaller, format\)/);
     expect(main).toMatch(/getSmaller: \(\) => smallerEl\.checked/);
   });
   it("the switch is locked while an export or a batch runs, and unlocked after", () => {
@@ -95,7 +95,7 @@ describe("smaller file: wired into the page and the exporter", () => {
 describe("smaller file: the Batch export dialog", () => {
   it("names its files from the switch, tells you when it is on, and defaults to off", () => {
     expect(batchDialog).toMatch(/getSmaller = \(\) => false/);
-    expect(batchDialog).toMatch(/fileNames\(items\.map\(\(i\) => i\.name\), getSmaller\(\)\)/);
+    expect(batchDialog).toMatch(/fileNames\(items\.map\(\(i\) => i\.name\), getSmaller\(\), /);
     expect(batchDialog).toMatch(/sizeNote\.hidden = !getSmaller\(\)/);
     expect(batchDialog).toMatch(/Smaller files are on/);
   });

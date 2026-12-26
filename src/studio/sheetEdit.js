@@ -6,6 +6,7 @@
 // Every function returns { text, message } (plus `unchanged: true` when the
 // field already had that value), or { error }.
 
+import { VERTICAL, WIDE } from "./format.js";
 import { ACTION_REGISTRY } from "./actions.js";
 import { PARAM_LIMITS } from "./rigs/limits.js";
 import { CAPTION_STYLES, captionText, captionWords, readWordStarts } from "./captions.js";
@@ -54,7 +55,7 @@ export function normalizeHex(value) {
 }
 
 /**
- * Sets one sheet-level field: title, accent, duration, captionStyle, background, logo or brand.
+ * Sets one sheet-level field: title, accent, duration, captionStyle, background, logo, brand or format.
  * An empty title, the "box" caption style, the "void" background, a shown logo and a shown tag remove their key,
  * which is how the sheet says "use the default".
  */
@@ -134,6 +135,16 @@ export function applySheetField(text, field, value) {
       if (parsed.brand === undefined) parsed = insertKey(parsed, "cues", "brand", false);
       else parsed.brand = false;
       message = "Prestige tag: off.";
+    }
+  } else if (field === "format") {
+    if (value !== VERTICAL.id && value !== WIDE.id) return { error: "The format must be vertical or wide." };
+    if (value === VERTICAL.id) {
+      delete parsed.format;
+      message = "Format: vertical, 9:16.";
+    } else {
+      if (parsed.format === undefined) parsed = insertKey(parsed, "cues", "format", value);
+      else parsed.format = value;
+      message = "Format: wide, 16:9.";
     }
   } else {
     return { error: "That field cannot be changed here." };

@@ -226,6 +226,27 @@ body {
   display: none;
 }
 
+.quick-card[data-full="true"] {
+  position: fixed;
+  inset: 0;
+  max-height: none;
+  padding: 12px max(16px, calc(50% - 260px)) 32px;
+  border: 0;
+  border-radius: 0;
+  z-index: 50;
+}
+
+.quick-card[data-full="true"] .quick-head {
+  top: -12px;
+  margin-top: -12px;
+  padding-top: 12px;
+}
+
+.quick-card textarea.name-input {
+  resize: vertical;
+  font-family: inherit;
+}
+
 /* Until the card has been used once: a faint pointer to it, below the header, that lets taps through */
 .quick-hint {
   position: absolute;
@@ -429,6 +450,43 @@ body {
 }
 .caption-box.lyric .cap-word.unsung {
   opacity: 0.35;
+}
+
+/* Wide (16:9) sheets. The overlay is a third of 1920x1080, scaled by main.js. */
+.stage-frame-wrapper[data-format="16:9"] {
+  max-width: 640px;
+  aspect-ratio: 16 / 9;
+}
+
+[data-format="16:9"] .safe-zone-overlay {
+  inset: auto;
+  top: 0;
+  left: 0;
+  width: 640px;
+  height: 360px;
+  transform-origin: 0 0;
+  transform: scale(var(--overlay-scale, 0.5));
+}
+
+[data-format="16:9"] .top-header {
+  top: 11.11%; /* HEADER_Y 120 / 1080 */
+  left: 4.375%; /* 84 / 1920 */
+  right: 4.375%;
+}
+
+[data-format="16:9"] .caption-box {
+  left: 4.375%;
+  right: 4.375%;
+}
+
+/* Every tap on a wide preview goes to the full-page card */
+[data-format="16:9"] .safe-zone-overlay * {
+  pointer-events: none !important;
+}
+
+[data-format="16:9"] .caption-hint,
+[data-format="16:9"] .quick-hint {
+  display: none;
 }
 
 .transport-bar {
@@ -636,6 +694,10 @@ body {
   color: var(--muted);
   cursor: pointer;
   white-space: nowrap;
+}
+
+.smaller-toggle[hidden] {
+  display: none;
 }
 
 .smaller-toggle input {

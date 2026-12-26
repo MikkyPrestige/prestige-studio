@@ -4,6 +4,7 @@
 
 import { btn, h, makeDialog } from "./dom.js";
 import { MAX_BATCH, fileNames, formatBytes, progressLabel, runBatch } from "../studio/batch.js";
+import { formatOf } from "../studio/format.js";
 import { createZip } from "../studio/zip.js";
 
 /**
@@ -22,7 +23,7 @@ export function createBatchDialog({ listSheets, getSheet, parse, getVoiceover, e
   let results = [];
   let names = [];
 
-  const note = h("p", { class: "dialog-note", text: "Renders each selected sheet to its own 1080×1920 MP4, one after another. Keep this tab open and in front while it runs." });
+  const note = h("p", { class: "dialog-note", text: "Renders each selected sheet to its own MP4 (1080×1920, or 1920×1080 for wide sheets), one after another. Keep this tab open and in front while it runs." });
   const sizeNote = h("p", { class: "dialog-note" });
   const listEl = h("div", { class: "sheet-list" });
   const audioBox = h("input", { type: "checkbox", id: "batch-audio" });
@@ -83,7 +84,7 @@ export function createBatchDialog({ listSheets, getSheet, parse, getVoiceover, e
       if (!parsed.sheet) { say(`"${name}" could not be read. Leave it out or fix it first.`, true); return; }
       items.push({ id, name, sheet: parsed.sheet });
     }
-    const files = fileNames(items.map((i) => i.name), getSmaller());
+    const files = fileNames(items.map((i) => i.name), getSmaller(), items.map((i) => formatOf(i.sheet.format)));
     const withAudio = audioBox.checked && !!getVoiceover();
     abort = new AbortController();
     results = [];

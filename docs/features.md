@@ -88,6 +88,10 @@ Frame-by-frame offscreen rendering via Three.js and Mediabunny with optional AAC
 
 **Batch export** (in the sheet bar) lists your saved sheets. Tick the ones you want, press **Export selected**, and each is rendered to its own 1080×1920 MP4 in turn, using that sheet's own accent colour. When done, download each file, or all of them as one ZIP. Sheets with errors are greyed out. Failures are listed per sheet and don't stop the rest; **Cancel** stops after the current frame. Voiceovers are not saved with sheets, so audio is off by default; tick the box to add the currently loaded voiceover to every clip. Up to 25 sheets at a time. Finished clips are held in memory until you close the page, so do a few at a time on a phone. Keep the tab in front while it runs.
 
+### Wide video
+
+The **Format** row switches a sheet between vertical (1080×1920) and wide (1920×1080, for YouTube); see [Format](cue-sheet.md#format). Vertical is the default, and the sections below give its numbers.
+
 ### Smaller file
 
 a *Smaller file* switch next to **Export MP4** encodes the video at 5 Mbps instead of 8 (audio stays 128 kbps), and the file name ends in `-1080x1920-small.mp4` so you can tell it from a normal one. It is remembered in the browser, locked while an export runs, and Batch export follows it (a note in the dialog says so). A busy clip comes out about a third smaller; a simple one barely changes, because the encoder already uses less than it is allowed. The lower bitrate shows a little more blockiness in smooth backgrounds when the contrast is stretched far beyond what a viewer sees. The numbers live in `src/studio/exportSize.js`, checked by `tests/exportSize.test.js`.

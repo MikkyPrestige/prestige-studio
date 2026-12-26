@@ -76,6 +76,36 @@ describe("tap the preview to quick-edit a cue", () => {
     return { q, overlay, viewport, s, e: q.els };
   }
 
+  it("a wide sheet gets a full page card with the title and caption too", () => {
+    const body = new FakeEl("body");
+    const doc = { body, addEventListener() {}, removeEventListener() {} };
+    const titles = [];
+    const t = setup({ isFullPage: () => true, getTitle: () => "My clip", onTitle: (v) => { titles.push(v); return true; } });
+    t.viewport.ownerDocument = doc;
+    t.s.cues[1].caption = "Hello there";
+    t.q.open();
+    expect(body.children).toContain(t.e.card);
+    expect(t.e.card.attrs["data-full"]).toBe("true");
+    expect([t.e.titleRow.hidden, t.e.captionRow.hidden]).toEqual([false, false]);
+    expect([t.e.nameInput.value, t.e.captionArea.value]).toEqual(["My clip", "Hello there"]);
+    t.e.nameInput.value = "New name";
+    t.e.nameInput.fire("change");
+    t.e.captionArea.value = "New words";
+    t.e.captionArea.fire("change");
+    expect(titles).toEqual(["New name"]);
+    expect(t.s.cueEdits).toEqual([[1, "caption", "New words"]]);
+    t.q.close();
+    expect(t.e.card.attrs["data-full"]).toBe("false");
+    expect(t.overlay.children.at(-1)).toBe(t.e.card);
+  });
+
+  it("a vertical sheet keeps the small card, without title or caption", () => {
+    const t = setup();
+    t.q.open();
+    expect([t.e.titleRow.hidden, t.e.captionRow.hidden]).toEqual([true, true]);
+    expect(t.e.card.attrs["data-full"]).toBe("false");
+  });
+
   it("lists every rig in the picker, grouped like the panel", () => {
     const { e } = setup();
     const groups = e.rig.children;

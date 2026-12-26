@@ -2,8 +2,10 @@
 // card with the rig and the badge texts, and a "More settings" button that jumps to the
 // panel. Every change is the same edit the panel makes (onCue / onParam), so the JSON
 // stays the one source of truth. Nothing here is drawn into the MP4.
+// For a wide sheet the card fills the page and also holds the title and caption.
 
 import { paramSpecs } from "../studio/paramSpecs.js";
+import { MAX_CAPTION, MAX_TITLE } from "../studio/sheetEdit.js";
 import { btn, h } from "./dom.js";
 
 // Taps on these belong to something else (the caption editor, the card itself).
@@ -29,8 +31,9 @@ const seconds = (n) => `${(Math.round(n * 10) / 10).toFixed(1)}s`;
  * @param {() => boolean} [o.isHintSeen]          true once the card has been opened: the hint stays away
  * @param {() => void} [o.onSeen]                 called when the card is opened
  */
-export function createQuickEdit({ overlay, viewport, actions, getTarget, isPlaying, isBusy, isBlocked, pause, onCue, onParam, onMore, onNoCue, isHintSeen = () => true, onSeen = () => {} }) {
+export function createQuickEdit({ overlay, viewport, actions, getTarget, isPlaying, isBusy, isBlocked, pause, onCue, onParam, onMore, onNoCue, isHintSeen = () => true, onSeen = () => {}, isFullPage = () => false, getTitle = () => "", onTitle = () => true }) {
   let openIndex = null;
+  let fullPage = false;
   let built = null; // { action, rows }
 
   const title = h("span", { class: "quick-title" });
@@ -46,10 +49,20 @@ export function createQuickEdit({ overlay, viewport, actions, getTarget, isPlayi
   const fields = h("div", { class: "quick-fields" });
   const error = h("p", { class: "quick-error", role: "alert", hidden: "" });
   const moreBtn = btn("More settings", () => more(), "secondary small");
+  // Full page only (wide sheets): the preview is too small to type on, so the title
+  // and the caption are edited here too.
+  const nameInput = h("input", { type: "text", class: "name-input", maxlength: String(MAX_TITLE), placeholder: "ZERO PRESTIGE", "aria-label": "Clip title" });
+  const captionArea = h("textarea", { class: "name-input", rows: "3", maxlength: String(MAX_CAPTION), "aria-label": "Caption for this cue" });
+  const titleRow = h("label", { class: "quick-field", hidden: "" }, h("span", { class: "quick-label", text: "Clip title" }), nameInput);
+  const captionRow = h("label", { class: "quick-field", hidden: "" }, h("span", { class: "quick-label", text: "Caption" }), captionArea);
+  nameInput.addEventListener("change", () => { if (openIndex !== null) report(onTitle(nameInput.value)); });
+  captionArea.addEventListener("change", () => { if (openIndex !== null) report(onCue(openIndex, "caption", captionArea.value)); });
   const card = h(
     "div",
     { class: "quick-card", role: "dialog", "aria-label": "Quick edit", hidden: "" },
     h("div", { class: "quick-head" }, title, h("div", { class: "quick-actions" }, moreBtn, doneBtn)),
+    titleRow,
+    captionRow,
     rig,
     fields,
     error,
@@ -117,6 +130,8 @@ export function createQuickEdit({ overlay, viewport, actions, getTarget, isPlayi
       else { fields.children.length = 0; fields.append(...kids); } // the test DOM has no replaceChildren
     }
     for (const r of built.rows) r.update(cue.params);
+    if (!titleRow.hidden) setValue(nameInput, getTitle());
+    if (!captionRow.hidden) setValue(captionArea, typeof cue.caption === "string" ? cue.caption : "");
   }
 
   // Escape closes the card wherever the focus is, not only inside it.
@@ -130,6 +145,12 @@ export function createQuickEdit({ overlay, viewport, actions, getTarget, isPlayi
     if (!cue) { onNoCue(); return; }
     openIndex = cue.index;
     setError("");
+    fullPage = isFullPage();
+    titleRow.hidden = !fullPage;
+    captionRow.hidden = !fullPage;
+    card.setAttribute("data-full", String(fullPage));
+    // The preview's layer is scaled down for a wide frame, so a full-page card lives outside it.
+    if (fullPage) doc().body.append(card);
     paint(cue);
     card.hidden = false;
     overlay.setAttribute("data-quick", "true");
@@ -142,6 +163,7 @@ export function createQuickEdit({ overlay, viewport, actions, getTarget, isPlayi
     if (openIndex === null) return;
     openIndex = null;
     card.hidden = true;
+    if (fullPage) { fullPage = false; card.setAttribute("data-full", "false"); overlay.append(card); }
     setError("");
     overlay.setAttribute("data-quick", "false");
     doc()?.removeEventListener("keydown", onEscape);
@@ -194,5 +216,5 @@ export function createQuickEdit({ overlay, viewport, actions, getTarget, isPlayi
     else open();
   });
 
-  return { open, close, refresh, isOpen: () => openIndex !== null, els: { card, rig, fields, error, doneBtn, moreBtn, title, hint } };
+  return { open, close, refresh, isOpen: () => openIndex !== null, els: { card, nameInput, captionArea, titleRow, captionRow, rig, fields, error, doneBtn, moreBtn, title, hint } };
 }

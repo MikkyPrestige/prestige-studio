@@ -30,6 +30,7 @@ import { defaultLowMemory } from "./studio/transcribe.js";
 import { queueJob, takeResult } from "./studio/captionsHandoff.js";
 import { INTERRUPTED_MESSAGE, takeInterrupted } from "./studio/crashGuard.js";
 import { pickStorage } from "./studio/library.js";
+import { formatOf, WIDE } from "./studio/format.js";
 import { fileSuffix, loadSmaller, saveSmaller } from "./studio/exportSize.js";
 import { describeVoiceLevel, loadLouder, measureBuffer, planVoiceGain, saveLouder } from "./studio/loudness.js";
 import { createVoiceoverStore, idbKv } from "./studio/voiceoverStore.js";
@@ -132,6 +133,31 @@ function getActiveCue(t) {
   return timeline.cueAt(t);
 }
 
+const overlayEl = document.getElementById("safe-zone-overlay");
+const frameEl = viewportEl.parentElement;
+const exportBtnTitle = btnExportEl.title;
+const isWide = () => formatOf(cueSheet.format) === WIDE;
+// The wide overlay is laid out at a third of 1920x1080 and scaled to the preview,
+// so its text keeps the same size against the frame as in the MP4.
+const fitOverlay = () => {
+  if (isWide()) overlayEl.style.setProperty("--overlay-scale", String(viewportEl.clientWidth / (WIDE.width / 3)));
+};
+new ResizeObserver(fitOverlay).observe(viewportEl);
+let shownFormat = null;
+// Puts the stage and the page into the sheet's shape. Not during an export, which
+// has the stage in the shape of the sheet it is rendering.
+function syncFormat() {
+  const format = formatOf(cueSheet.format);
+  if (exportAbort || batchRunning) return;
+  stage.setFormat(format.id);
+  if (format === shownFormat) return;
+  shownFormat = format;
+  frameEl.dataset.format = format.id;
+  fitOverlay();
+  smallerEl.closest("label").hidden = !format.allowSmaller;
+  btnExportEl.title = exportBtnTitle.replace("1080×1920", `${format.width}×${format.height}`);
+}
+
 function syncOverlay(t) {
   const accent = cueSheet.accent || "#FF2975";
   document.documentElement.style.setProperty("--accent", accent);
@@ -162,6 +188,7 @@ function syncOverlay(t) {
 
 function renderFrameAt(t) {
   currentTime = Math.max(0, Math.min(t, cueSheet.duration));
+  syncFormat();
   stage.setAccentColor(cueSheet.accent);
   stage.setBackground(cueSheet.background, cueSheet.accent);
   const activeCue = getActiveCue(currentTime);
@@ -323,6 +350,7 @@ captionEditor = createCaptionEditor({
   getTop: () => resolveCaptionY(cueSheet.captionY, resolveCaptionStyle(cueSheet.captionStyle)),
   isPlaying: () => isPlaying,
   isBusy: () => btnApplyCuesEl.disabled, // an export or batch export is running
+  isOff: isWide, // a wide sheet edits captions in the full-page card
   pause: pausePlayback,
   onEdit: (index, value) => commitEdit(applyCueField(cueEditorEl.value, cueSheet.cues, index, "caption", value)),
 });
@@ -337,7 +365,7 @@ quickEdit = createQuickEdit({
   actions: RIG_CHOICES,
   getTarget: (index) => {
     const cue = index === undefined ? getActiveCue(currentTime) : cueSheet.cues[index];
-    return cue ? { index: cueSheet.cues.indexOf(cue), action: cue.action, params: cue.params, start: cue.start, end: cue.end } : null;
+    return cue ? { index: cueSheet.cues.indexOf(cue), action: cue.action, caption: cue.caption, params: cue.params, start: cue.start, end: cue.end } : null;
   },
   isPlaying: () => isPlaying,
   isBusy: () => btnApplyCuesEl.disabled, // an export or batch export is running
@@ -350,6 +378,9 @@ quickEdit = createQuickEdit({
     cuePanelEl.scrollIntoView?.({ block: "start", behavior: "smooth" });
   },
   onNoCue: () => setStatus("Nothing plays at this moment. Move the playhead onto a cue to edit it."),
+  isFullPage: isWide,
+  getTitle: () => (typeof cueSheet.title === "string" ? cueSheet.title : ""),
+  onTitle: (value) => commitEdit(applySheetField(cueEditorEl.value, "title", value)),
   isHintSeen: () => quickHintSeen,
   onSeen: () => { if (!quickHintSeen) { quickHintSeen = true; markHintSeen(storage); } },
 });
@@ -362,7 +393,7 @@ titleEditor = createTitleEditor({
   getTitle: () => (typeof cueSheet.title === "string" ? cueSheet.title : ""),
   placeholder: "ZERO PRESTIGE", // what a sheet without a title gets (studio/schema.js)
   isBusy: () => btnApplyCuesEl.disabled, // an export or batch export is running
-  isBlocked: () => captionEditor.isOpen() || quickEdit.isOpen(),
+  isBlocked: () => isWide() || captionEditor.isOpen() || quickEdit.isOpen(),
   pause: pausePlayback,
   onEdit: (value) => commitEdit(applySheetField(cueEditorEl.value, "title", value)),
 });
@@ -628,6 +659,7 @@ const batchDialog = createBatchDialog({
   getSmaller: () => smallerEl.checked,
   exportSheet: async (sheet, { signal, onProgress, withAudio }) => {
     const { exportStudioMp4 } = await import("./studio/exporter.js");
+    stage.setFormat(sheet.format);
     stage.setAccentColor(sheet.accent);
     stage.setBackground(sheet.background, sheet.accent);
     return exportStudioMp4({
@@ -690,7 +722,8 @@ btnExportEl.addEventListener("click", async () => {
   btnCancelEl.disabled = false;
   progressBarEl.hidden = false;
   progressBarEl.value = 0;
-  setStatus(smaller ? "Rendering deterministic 1080×1920 @ 30fps MP4 (smaller file)..." : "Rendering deterministic 1080×1920 @ 30fps MP4...");
+  const format = formatOf(cueSheet.format);
+  setStatus(`Rendering deterministic ${format.width}×${format.height} @ 30fps MP4${smaller && format.allowSmaller ? " (smaller file)" : ""}...`);
 
   try {
     // Loaded on demand: the encoder code is only needed when exporting.
@@ -715,7 +748,7 @@ btnExportEl.addEventListener("click", async () => {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-");
     a.href = url;
-    a.download = `${safeName}${fileSuffix(smaller)}`;
+    a.download = `${safeName}${fileSuffix(smaller, format)}`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
 

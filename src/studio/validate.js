@@ -7,6 +7,7 @@
 //   warning - it applies, but something probably isn't what the author meant
 //             (overlaps, gaps, ignored or out-of-range params, ...).
 
+import { VERTICAL, WIDE } from "./format.js";
 import {
   ACTION_REGISTRY,
   MONOLITH_MAX_COUNT,
@@ -32,7 +33,7 @@ const EPS = 1e-6;
 const FRAME_SEC = 1 / OUTPUT_FPS;
 const LONG_CLIP_SEC = 180;
 
-const TOP_LEVEL_KEYS = ["title", "accent", "duration", "transition", "captionY", "captionHighlight", "captionStyle", "background", "logo", "brand", "cues"];
+const TOP_LEVEL_KEYS = ["title", "accent", "duration", "transition", "captionY", "captionHighlight", "captionStyle", "background", "logo", "brand", "format", "cues"];
 const CUE_KEYS = ["start", "end", "action", "caption", "wordStarts", "params"];
 const SHARED_PARAM_KEYS = Object.keys(PARAM_LIMITS);
 const LABEL_KEYS = ["label", "labels"];
@@ -193,7 +194,7 @@ export function validateCueSheet(input) {
       sheetCaptionY = data.captionY;
       if (data.captionY < L.min || data.captionY > L.max) {
         add("warning", null, null, "captionY", `"captionY" should be between ${L.min} and ${L.max}; ${data.captionY} is clamped.`);
-      } else if (data.captionY > L.safeMax) {
+      } else if (data.captionY > L.safeMax && data.format !== WIDE.id) {
         add("warning", null, null, "captionY", `A "captionY" over ${L.safeMax} (that far down the frame) may be hidden behind the buttons and text that Shorts, Reels and TikTok draw over the bottom of the video.`);
       }
     }
@@ -223,6 +224,14 @@ export function validateCueSheet(input) {
       if (data.brand === false) sheetBrand = false;
     } else {
       add("warning", null, null, "brand", `Unknown brand ${JSON.stringify(data.brand)}; the tag stays. Use true or false.`);
+    }
+  }
+  // "format": "16:9" makes a wide video; "9:16" or leaving it out stays vertical.
+  let sheetFormat;
+  if (data.format !== undefined) {
+    if (data.format === WIDE.id) sheetFormat = WIDE.id;
+    else if (data.format !== VERTICAL.id) {
+      add("warning", null, null, "format", `Unknown format ${JSON.stringify(data.format)}; the video stays vertical. Use "${VERTICAL.id}" or "${WIDE.id}".`);
     }
   }
   let sheetBackground;
@@ -446,6 +455,7 @@ export function validateCueSheet(input) {
     background: sheetBackground,
     logo: sheetLogo,
     brand: sheetBrand,
+    format: sheetFormat,
     cues: cues.map(({ start, end, action, caption, wordStarts, params }) => ({
       start, end, action, caption, ...(wordStarts ? { wordStarts } : {}), params,
     })),

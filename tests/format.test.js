@@ -1,9 +1,13 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { FORMATS, VERTICAL, WIDE, formatOf } from "../src/studio/format.js";
 import { fileSuffix } from "../src/studio/exportSize.js";
 import { fileNames } from "../src/studio/batch.js";
 import { PrestigeStage } from "../src/studio/stage.js";
 import { drawCaptionLayers } from "../src/studio/captions.js";
+import { validateCueSheet } from "../src/studio/validate.js";
+import { applySheetField } from "../src/studio/sheetEdit.js";
+import { HEADER_Y } from "../src/studio/stage-constants.js";
 
 const can = vi.hoisted(() => ({ audio: vi.fn() }));
 vi.mock("mediabunny", async (real) => ({ ...(await real()), canEncodeAudio: can.audio }));
@@ -22,7 +26,7 @@ describe("formats", () => {
   it("names files by size, and wide has no smaller file", () => {
     expect(fileSuffix(false, WIDE)).toBe("-1920x1080.mp4");
     expect(fileSuffix(true, WIDE)).toBe("-1920x1080.mp4");
-    expect(fileNames(["a"], true, WIDE)).toEqual(["a-1920x1080.mp4"]);
+    expect(fileNames(["a", "b"], true, [WIDE])).toEqual(["a-1920x1080.mp4", "b-1080x1920-small.mp4"]);
   });
 });
 
@@ -101,5 +105,51 @@ describe("wide captions", () => {
       expect(at[0][1]).toBeGreaterThan(700);
       expect(at[0][1]).toBeLessThan(1080);
     }
+  });
+});
+
+describe("the sheet's format", () => {
+  const sheet = (extra) => JSON.stringify({ title: "T", accent: "#D4AF37", duration: 4, ...extra, cues: [{ start: 0, end: 4, action: "MONOLITH_RISE" }] }, null, 2);
+
+  it("keeps wide, drops vertical, and warns about anything else", () => {
+    expect(validateCueSheet(sheet({ format: "16:9" })).sheet.format).toBe("16:9");
+    expect(validateCueSheet(sheet({ format: "9:16" })).sheet.format).toBeUndefined();
+    const bad = validateCueSheet(sheet({ format: "1:1" }));
+    expect(bad.sheet.format).toBeUndefined();
+    expect(bad.warnings.map((w) => w.field)).toContain("format");
+  });
+  it("the low-caption warning is for vertical only", () => {
+    const warned = (extra) => validateCueSheet(sheet(extra)).warnings.some((w) => w.field === "captionY");
+    expect(warned({ captionY: 90 })).toBe(true);
+    expect(warned({ captionY: 90, format: "16:9" })).toBe(false);
+  });
+  it("the panel's edit writes wide and removes the key for vertical", () => {
+    const wide = applySheetField(sheet(), "format", "16:9");
+    expect(JSON.parse(wide.text).format).toBe("16:9");
+    expect("format" in JSON.parse(applySheetField(wide.text, "format", "9:16").text)).toBe(false);
+    expect(applySheetField(sheet(), "format", "1:1").error).toBeTruthy();
+  });
+  it("the wide preview header and captions sit where the export draws them", () => {
+    const css = readFileSync(new URL("../src/style.css", import.meta.url), "utf8");
+    const block = (sel) => css.slice(css.indexOf(`[data-format="16:9"] ${sel} {`)).split("}")[0];
+    const pct = (b, k) => Number(b.match(new RegExp(`\\b${k}:\\s*([\\d.]+)%`))[1]);
+    expect((pct(block(".top-header"), "top") / 100) * WIDE.height).toBeCloseTo(HEADER_Y, 0);
+    expect((pct(block(".top-header"), "left") / 100) * WIDE.width).toBeCloseTo(84, 0);
+    expect((pct(block(".caption-box"), "left") / 100) * WIDE.width).toBeCloseTo(84, 0);
+    expect(css).toMatch(new RegExp(`width: ${WIDE.width / 3}px;\\s*height: ${WIDE.height / 3}px;`));
+  });
+});
+
+describe("wide: wired into the page", () => {
+  const main = readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
+  it("the preview, the export and Batch export take the sheet's shape, but not while exporting", () => {
+    expect(main).toMatch(/if \(exportAbort \|\| batchRunning\) return;\s*stage\.setFormat\(format\.id\);/);
+    expect(main).toMatch(/stage\.setFormat\(sheet\.format\);/);
+    expect(main).toMatch(/function renderFrameAt\(t\) \{[\s\S]{0,120}syncFormat\(\);/);
+  });
+  it("a wide preview edits through the full page card only", () => {
+    expect(main).toMatch(/isFullPage: isWide/);
+    expect(main).toMatch(/isOff: isWide/);
+    expect(main).toMatch(/isBlocked: \(\) => isWide\(\) \|\|/);
   });
 });
