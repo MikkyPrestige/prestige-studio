@@ -202,6 +202,15 @@ describe("cue panel", () => {
       e.styleBtns[0].fire("click");
       expect(calls.sheet).toEqual([["captionStyle", "lyric"], ["captionStyle", "box"]]);
     });
+    it("the Prestige tag row shows On unless the sheet says false, and sends true or false", () => {
+      const { e, calls } = setup();
+      expect(e.brandBtns.map((b) => b.attrs["aria-pressed"])).toEqual(["true", "false"]);
+      e.brandBtns[1].fire("click");
+      e.brandBtns[0].fire("click");
+      expect(calls.sheet).toEqual([["brand", false], ["brand", true]]);
+      const off = setup({ sheet: { ...baseSheet(), brand: false } });
+      expect(off.e.brandBtns.map((b) => b.attrs["aria-pressed"])).toEqual(["false", "true"]);
+    });
     it("the Logo row shows On unless the sheet says false, and sends true or false", () => {
       const { e, calls } = setup();
       expect(e.logoBtns.map((b) => b.textContent)).toEqual(["On", "Off"]);

@@ -137,6 +137,7 @@ function syncOverlay(t) {
   document.documentElement.style.setProperty("--accent", accent);
   pBadgeEl.style.borderColor = accent;
   pBadgeEl.hidden = cueSheet.logo === false;
+  seriesTagEl.toggleAttribute("data-brand", cueSheet.brand !== false);
   seriesTagEl.textContent = (
     cueSheet.title || "ZERO PRESTIGE STUDIO"
   ).toUpperCase();

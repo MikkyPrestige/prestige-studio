@@ -14,6 +14,7 @@ const SHEET_FIELDS = {
   captionStyle: "Caption style",
   background: "Background",
   logo: "Logo",
+  brand: "Prestige tag",
   cues: "Cues",
 };
 

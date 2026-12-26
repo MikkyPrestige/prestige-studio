@@ -87,7 +87,7 @@ describe("drawSafeZoneOverlay with the logo off", () => {
     drawSafeZoneOverlay(ctx, { title: "T", accent: "#FF2975", captions: [], showLogo: false });
     expect(calls.some((c) => c[0] === "strokeRect")).toBe(false);
   });
-  it("starts the brand text at the left margin and keeps the title", () => {
+  it("starts the header text at the left margin and keeps the tag and title", () => {
     const { ctx, calls } = recordingCtx();
     drawSafeZoneOverlay(ctx, { title: "My clip", accent: "#FF2975", captions: [], logo, showLogo: false });
     const text = calls.find((c) => c[0] === "fillText" && /PRESTIGE/.test(c[1]));

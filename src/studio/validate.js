@@ -32,7 +32,7 @@ const EPS = 1e-6;
 const FRAME_SEC = 1 / OUTPUT_FPS;
 const LONG_CLIP_SEC = 180;
 
-const TOP_LEVEL_KEYS = ["title", "accent", "duration", "transition", "captionY", "captionHighlight", "captionStyle", "background", "logo", "cues"];
+const TOP_LEVEL_KEYS = ["title", "accent", "duration", "transition", "captionY", "captionHighlight", "captionStyle", "background", "logo", "brand", "cues"];
 const CUE_KEYS = ["start", "end", "action", "caption", "wordStarts", "params"];
 const SHARED_PARAM_KEYS = Object.keys(PARAM_LIMITS);
 const LABEL_KEYS = ["label", "labels"];
@@ -213,6 +213,16 @@ export function validateCueSheet(input) {
       if (data.logo === false) sheetLogo = false;
     } else {
       add("warning", null, null, "logo", `Unknown logo ${JSON.stringify(data.logo)}; the logo stays. Use true or false.`);
+    }
+  }
+
+  // "brand": false takes the "PRESTIGE //" tag out of the header; true or leaving it out keeps it.
+  let sheetBrand;
+  if (data.brand !== undefined) {
+    if (typeof data.brand === "boolean") {
+      if (data.brand === false) sheetBrand = false;
+    } else {
+      add("warning", null, null, "brand", `Unknown brand ${JSON.stringify(data.brand)}; the tag stays. Use true or false.`);
     }
   }
   let sheetBackground;
@@ -435,6 +445,7 @@ export function validateCueSheet(input) {
     captionStyle: sheetCaptionStyle,
     background: sheetBackground,
     logo: sheetLogo,
+    brand: sheetBrand,
     cues: cues.map(({ start, end, action, caption, wordStarts, params }) => ({
       start, end, action, caption, ...(wordStarts ? { wordStarts } : {}), params,
     })),

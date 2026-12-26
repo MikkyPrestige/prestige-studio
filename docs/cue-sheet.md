@@ -42,4 +42,8 @@ Set `"background"` at the top level of a sheet, or use the **Background** button
 
 ### Logo
 
-The header of the preview and the MP4 shows the P logo before the title. Set `"logo": false` at the top level of a sheet, or press **Off** in the **Logo** row of the edit panel, to leave it out: the logo is gone and the header text moves to the left margin. `true` or leaving it out keeps the logo, so every existing sheet renders as before. It is saved with the sheet, so the preview, the MP4 and Batch export all follow it. Anything other than `true` or `false` warns and keeps the logo. The "PRESTIGE // title" text in the MP4 header is not part of this setting.
+The header of the preview and the MP4 shows the P logo before the title. Set `"logo": false` at the top level of a sheet, or press **Off** in the **Logo** row of the edit panel, to leave it out: the logo is gone and the header text moves to the left margin. `true` or leaving it out keeps the logo, so every existing sheet renders as before. It is saved with the sheet, so the preview, the MP4 and Batch export all follow it. Anything other than `true` or `false` warns and keeps the logo.
+
+### Prestige tag
+
+The header of the preview and the MP4 reads "PRESTIGE // title". Set `"brand": false` at the top level of a sheet, or press **Off** in the **Prestige tag** row of the edit panel, to show only the title. `true` or leaving it out keeps the tag. It is saved with the sheet, so the preview, the MP4 and Batch export all follow it. Anything other than `true` or `false` warns and keeps the tag. The logo has its own setting.

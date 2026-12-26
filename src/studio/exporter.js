@@ -20,7 +20,7 @@ import { applyGain, measureBuffer, planVoiceGain } from './loudness.js';
 // Draws the fixed 9:16 PRESTIGE Safe-Zone Wrapper onto a 1080x1920 2D context
 // `captions` are the layers from timeline.captionsAt; a plain `caption` string
 // is still accepted and drawn at full opacity.
-export function drawSafeZoneOverlay(ctx, { title, accent, caption, captions, captionY = null, captionStyle = "box", logo = null, showLogo = true }) {
+export function drawSafeZoneOverlay(ctx, { title, accent, caption, captions, captionY = null, captionStyle = "box", logo = null, showLogo = true, showBrand = true }) {
   ctx.save();
 
   // Top Header (see HEADER_Y)
@@ -28,7 +28,7 @@ export function drawSafeZoneOverlay(ctx, { title, accent, caption, captions, cap
   const leftMargin = 84;
 
   // The P logo, as in the preview. If it could not be loaded, a drawn P box.
-  // With the logo off the brand text starts at the margin.
+  // With the logo off the header text starts at the margin.
   let textX = showLogo ? leftMargin + 88 : leftMargin;
   if (!showLogo) {
     // no logo, no box
@@ -46,12 +46,13 @@ export function drawSafeZoneOverlay(ctx, { title, accent, caption, captions, cap
     ctx.fillText('P', leftMargin + 21, headerY - 1);
   }
 
-  // Brand + Cue Title tag
+  // The "PRESTIGE //" tag (unless switched off) and the sheet title
   ctx.fillStyle = BRAND_PALETTE.ivory;
   ctx.globalAlpha = 0.85;
   ctx.font = '600 26px system-ui, -apple-system, monospace';
   ctx.textBaseline = 'middle';
-  ctx.fillText(`PRESTIGE  //  ${(title || 'SIGNAL').toUpperCase()}`, textX, headerY - 1);
+  const name = (title || 'SIGNAL').toUpperCase();
+  ctx.fillText(showBrand ? `PRESTIGE  //  ${name}` : name, textX, headerY - 1);
   ctx.globalAlpha = 1;
 
   // Bottom Anchor Caption (fades and drifts as cues change)
@@ -176,6 +177,7 @@ export async function exportStudioMp4({
   const ctx = compositeCanvas.getContext('2d');
   const glCanvas = stage.getCanvas();
   const showLogo = cueSheet.logo !== false;
+  const showBrand = cueSheet.brand !== false;
   const logo = showLogo ? await loadBrandLogo() : null; // null if it cannot load: the drawn P box is used
 
   const output = new Output({
@@ -229,6 +231,7 @@ export async function exportStudioMp4({
         captionStyle: cueSheet.captionStyle,
         logo,
         showLogo,
+        showBrand,
       });
 
       // Awaiting add() respects encoder and writer backpressure.

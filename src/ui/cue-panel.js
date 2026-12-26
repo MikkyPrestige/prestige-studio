@@ -17,7 +17,12 @@ const SWATCHES = ACCENT_SWATCHES;
 const BACKDROPS = BACKGROUND_CHOICES;
 const LOGO_CHOICES = [
   { id: true, label: "On", hint: "The P logo in the header" },
-  { id: false, label: "Off", hint: "No logo: the header shows only the title" },
+  { id: false, label: "Off", hint: "No logo in the header" },
+];
+
+const BRAND_CHOICES = [
+  { id: true, label: "On", hint: "\"PRESTIGE //\" before the title" },
+  { id: false, label: "Off", hint: "Only your title" },
 ];
 
 const STYLES = [
@@ -33,7 +38,7 @@ const isNum = (v) => typeof v === "number" && Number.isFinite(v);
  * @param {object} o
  * @param {HTMLElement} o.container
  * @param {{ id: string, category?: string, summary?: string }[]} o.actions  rigs to choose from
- * @param {() => { sheet: { title: string, accent: string, duration: number, captionStyle?: string, background?: string, logo?: boolean, cues: object[] } }} o.getState
+ * @param {() => { sheet: { title: string, accent: string, duration: number, captionStyle?: string, background?: string, logo?: boolean, brand?: boolean, cues: object[] } }} o.getState
  *   the sheet on the stage
  * @param {(field: string, value: any) => true | string} o.onSheet  true if written, otherwise the reason
  * @param {(index: number, field: string, value: any) => true | string} o.onCue
@@ -100,6 +105,12 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
       onclick: () => commit(onSheet("logo", c.id)),
     }));
 
+  const brandBtns = BRAND_CHOICES.map((c) =>
+    h("button", {
+      type: "button", class: "btn secondary small seg", text: c.label, title: c.hint, "aria-pressed": "false", "data-brand": String(c.id),
+      onclick: () => commit(onSheet("brand", c.id)),
+    }));
+
   // One swatch button per background, grouped Basic / LUKSO / Music. The swatch is a
   // little picture of the gradient; the name is under it.
   const backdropBtns = BACKDROPS.map((s) =>
@@ -125,6 +136,7 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
     h("div", { class: "panel-pair" },
       field("Clip length (s)", duration),
       field("Logo", h("div", { class: "seg-row" }, ...logoBtns))),
+    field("Prestige tag", h("div", { class: "seg-row" }, ...brandBtns)),
     field("Captions", h("div", { class: "seg-row" }, ...styleBtns)),
     field("Background", backdropPicker));
 
@@ -328,6 +340,8 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
     styleBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(STYLES[i].id === style)));
     const logoOn = sheet.logo !== false;
     logoBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(LOGO_CHOICES[i].id === logoOn)));
+    const brandOn = sheet.brand !== false;
+    brandBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(BRAND_CHOICES[i].id === brandOn)));
     const backdrop = BACKDROPS.some((b) => b.id === sheet.background) ? sheet.background : "void";
     backdropBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(BACKDROPS[i].id === backdrop)));
   }
@@ -373,6 +387,6 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
     },
     clearNote: note.clear,
     // For tests and callers that want the pieces.
-    els: { title, duration, rig, caption, swatchBtns, styleBtns, logoBtns, backdropBtns, custom, autoBtn, undoBtn, accentCard, fitNote, noteEl, cueHeading, noCue, cueBody, rigSummary, settings, settingsSummary, settingsBody, wtDetails, wtSummary, wtHint, wtList, spreadBtn },
+    els: { title, duration, rig, caption, swatchBtns, styleBtns, logoBtns, brandBtns, backdropBtns, custom, autoBtn, undoBtn, accentCard, fitNote, noteEl, cueHeading, noCue, cueBody, rigSummary, settings, settingsSummary, settingsBody, wtDetails, wtSummary, wtHint, wtList, spreadBtn },
   };
 }

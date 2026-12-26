@@ -95,6 +95,12 @@ body {
   display: block;
 }
 
+/* Drawn by CSS so the title's own text (what a tap edits) stays just the title */
+.series-tag[data-brand]::before {
+  content: "PRESTIGE  //  ";
+  white-space: pre;
+}
+
 .series-tag {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11px;

@@ -54,8 +54,8 @@ export function normalizeHex(value) {
 }
 
 /**
- * Sets one sheet-level field: title, accent, duration, captionStyle, background or logo.
- * An empty title, the "box" caption style, the "void" background and a shown logo remove their key,
+ * Sets one sheet-level field: title, accent, duration, captionStyle, background, logo or brand.
+ * An empty title, the "box" caption style, the "void" background, a shown logo and a shown tag remove their key,
  * which is how the sheet says "use the default".
  */
 export function applySheetField(text, field, value) {
@@ -123,7 +123,17 @@ export function applySheetField(text, field, value) {
     } else {
       if (parsed.logo === undefined) parsed = insertKey(parsed, "cues", "logo", false); // sits with the other settings, before the cues
       else parsed.logo = false;
-      message = "Logo: off. The header shows only the title.";
+      message = "Logo: off.";
+    }
+  } else if (field === "brand") {
+    if (typeof value !== "boolean") return { error: "The Prestige tag must be on or off." };
+    if (value) {
+      delete parsed.brand;
+      message = "Prestige tag: shown before the title.";
+    } else {
+      if (parsed.brand === undefined) parsed = insertKey(parsed, "cues", "brand", false);
+      else parsed.brand = false;
+      message = "Prestige tag: off.";
     }
   } else {
     return { error: "That field cannot be changed here." };
