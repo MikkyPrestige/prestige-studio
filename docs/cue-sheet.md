@@ -44,6 +44,10 @@ Set `"background"` at the top level of a sheet, or use the **Background** button
 
 The header of the preview and the MP4 shows the P logo before the title. Set `"logo": false` at the top level of a sheet, or press **Off** in the **Logo** row of the edit panel, to leave it out: the logo is gone and the header text moves to the left margin. `true` or leaving it out keeps the logo, so every existing sheet renders as before. It is saved with the sheet, so the preview, the MP4 and Batch export all follow it. Anything other than `true` or `false` warns and keeps the logo.
 
+### Audio start
+
+`"audioStart": 41.5` makes the sheet play the loaded audio from 41.5 seconds in: the preview, the rigs' reaction to loudness, the MP4 and Batch export. Cue times still count from 0. Leaving it out plays from the start. **Make a chorus Short** in Song builder sets it.
+
 ### Format
 
 A sheet is vertical (9:16, 1080×1920) for Shorts, Reels and TikTok. Set `"format": "16:9"` at the top level, or press **Wide** in the **Format** row of the edit panel, for a 1920×1080 video for YouTube. `"9:16"` or leaving it out stays vertical, and any other value warns and stays vertical. The preview, the MP4 and Batch export follow it.

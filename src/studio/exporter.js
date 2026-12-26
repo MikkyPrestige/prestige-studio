@@ -1,3 +1,4 @@
+import { shiftEnvelope } from './audioEnergy.js';
 import {
   Output,
   Mp4OutputFormat,
@@ -116,19 +117,32 @@ async function pickVideoCodecString(bitrate, { width, height }) {
 // Returns a buffer whose length is exactly durationSec: longer audio is
 // trimmed, shorter audio is padded with silence. Keeps the audio track and the
 // video track the same length so players don't show a mismatched duration.
-export function fitAudioToDuration(audioBuffer, durationSec) {
+export function fitAudioToDuration(audioBuffer, durationSec, startSec = 0) {
   const sampleRate = audioBuffer.sampleRate;
   const channels = Math.min(2, audioBuffer.numberOfChannels);
   const length = Math.max(1, Math.round(durationSec * sampleRate));
   const fitted = new AudioBuffer({ length, numberOfChannels: channels, sampleRate });
-  const copyLength = Math.min(length, audioBuffer.length);
+  const from = Math.min(audioBuffer.length, Math.max(0, Math.round(startSec * sampleRate)));
+  const copyLength = Math.min(length, audioBuffer.length - from);
   for (let ch = 0; ch < channels; ch++) {
     fitted.copyToChannel(
-      audioBuffer.getChannelData(ch).subarray(0, copyLength),
+      audioBuffer.getChannelData(ch).subarray(from, from + copyLength),
       ch
     );
   }
+  if (from > 0) fadeEdges(fitted, copyLength);
   return fitted;
+}
+
+// a piece cut from the middle of a song clicks without short fades
+function fadeEdges(buffer, length) {
+  const fadeIn = Math.min(length, Math.round(0.03 * buffer.sampleRate));
+  const fadeOut = Math.min(length, Math.round(0.3 * buffer.sampleRate));
+  for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+    const data = buffer.getChannelData(ch);
+    for (let i = 0; i < fadeIn; i++) data[i] *= i / fadeIn;
+    for (let i = 0; i < fadeOut; i++) data[length - 1 - i] *= i / fadeOut;
+  }
 }
 
 export async function exportStudioMp4({
@@ -171,7 +185,9 @@ export async function exportStudioMp4({
   const fullCodecString = await pickVideoCodecString(bitrate, frameFormat);
   throwIfAborted();
 
-  const audioBuffer = decoded ? fitAudioToDuration(decoded, durationSec) : null;
+  const audioStart = cueSheet.audioStart || 0;
+  audio = shiftEnvelope(audio, audioStart);
+  const audioBuffer = decoded ? fitAudioToDuration(decoded, durationSec, audioStart) : null;
   // fitAudioToDuration made a copy, so the original voiceover is left as it was.
   if (audioBuffer && louderVoice) applyGain(audioBuffer, planVoiceGain(measureBuffer(audioBuffer)).gain);
   const audioBitrate = audioBuffer ? await pickAudioBitrate(audioBuffer, frameFormat) : null;

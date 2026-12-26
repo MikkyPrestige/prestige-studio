@@ -33,7 +33,7 @@ const EPS = 1e-6;
 const FRAME_SEC = 1 / OUTPUT_FPS;
 const LONG_CLIP_SEC = 180;
 
-const TOP_LEVEL_KEYS = ["title", "accent", "duration", "transition", "captionY", "captionHighlight", "captionStyle", "background", "logo", "brand", "format", "cues"];
+const TOP_LEVEL_KEYS = ["title", "accent", "duration", "transition", "captionY", "captionHighlight", "captionStyle", "background", "logo", "brand", "format", "audioStart", "cues"];
 const CUE_KEYS = ["start", "end", "action", "caption", "wordStarts", "params"];
 const SHARED_PARAM_KEYS = Object.keys(PARAM_LIMITS);
 const LABEL_KEYS = ["label", "labels"];
@@ -207,6 +207,13 @@ export function validateCueSheet(input) {
       add("warning", null, null, "captionStyle", `Unknown captionStyle ${JSON.stringify(data.captionStyle)}; the default "box" is used.${typeof data.captionStyle === "string" ? didYouMean(data.captionStyle, CAPTION_STYLES) : ""} Valid: ${CAPTION_STYLES.join(", ")}.`);
     }
   }
+  // "audioStart": the sheet plays the loaded audio from this many seconds in (a chorus clip).
+  let audioStart = 0;
+  if (data.audioStart !== undefined) {
+    if (isNumber(data.audioStart) && data.audioStart >= 0) audioStart = data.audioStart;
+    else add("warning", null, null, "audioStart", `"audioStart" must be a number of seconds, 0 or more; the audio plays from the start.`);
+  }
+
   // "logo": false takes the P logo out of the header; true or leaving it out keeps it.
   let sheetLogo;
   if (data.logo !== undefined) {
@@ -454,6 +461,7 @@ export function validateCueSheet(input) {
     captionStyle: sheetCaptionStyle,
     background: sheetBackground,
     logo: sheetLogo,
+    audioStart,
     brand: sheetBrand,
     format: sheetFormat,
     cues: cues.map(({ start, end, action, caption, wordStarts, params }) => ({

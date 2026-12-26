@@ -292,7 +292,38 @@ export function buildSong(base, song, times, audioSec, { sets = DEFAULT_SETS, up
   const notes = [...song.notes];
   if (guessed) notes.push(`${guessed} line${guessed === 1 ? " has" : "s have"} a guessed time. Tap along to fix ${guessed === 1 ? "it" : "them"}.`);
   const sheet = { ...base, duration, captionStyle: "lyric" };
+  delete sheet.audioStart;
   delete sheet.cues;
   sheet.cues = cues;
-  return { sheet, notes };
+  // where each sung section starts and ends, for cutting a clip of one
+  const spans = sections.map((s, index) => {
+    const own = slots.filter((slot) => slot.section === index && slot.lines.length);
+    return own.length ? { index, kind: s.kind, start: round2(own[0].start), end: round2(own[own.length - 1].end) } : null;
+  }).filter(Boolean);
+  return { sheet, notes, spans };
+}
+
+/**
+ * A vertical sheet of just the stretch from `from` to `to` of a whole-song
+ * sheet, playing that part of the song. Cues keep their rigs and captions, so
+ * changes made by hand to the full video carry over.
+ */
+export function cutClip(sheet, from, to) {
+  const length = round2(to - from);
+  const cues = (sheet.cues ?? [])
+    .filter((c) => Math.min(c.end, to) - Math.max(c.start, from) >= MIN_CUE_SEC)
+    .map((c) => {
+      const cue = { ...c, start: round2(Math.max(0, c.start - from)), end: round2(Math.min(length, c.end - from)) };
+      if (c.wordStarts !== undefined) {
+        const times = Array.isArray(c.wordStarts) ? c.wordStarts : String(c.wordStarts).trim().split(/[\s,]+/);
+        cue.wordStarts = times.map((t) => round2(Math.max(0, Number(t) - from))).join(" ");
+      }
+      return cue;
+    });
+  if (!cues.length) return null;
+  const clip = { ...sheet, duration: length, audioStart: round2(from) };
+  delete clip.format;
+  delete clip.cues;
+  clip.cues = cues;
+  return clip;
 }

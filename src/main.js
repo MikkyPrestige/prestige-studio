@@ -37,7 +37,7 @@ import { describeVoiceLevel, loadLouder, measureBuffer, planVoiceGain, saveLoude
 import { createVoiceoverStore, idbKv } from "./studio/voiceoverStore.js";
 import { removeVoiceover } from "./studio/voiceoverRemove.js";
 import { createBatchDialog } from "./ui/batch-dialog.js";
-import { decodeAudioFile, computeEnergyEnvelope } from "./studio/audioEnergy.js";
+import { decodeAudioFile, computeEnergyEnvelope, shiftEnvelope } from "./studio/audioEnergy.js";
 
 const viewportEl = document.getElementById("stage-viewport");
 const pBadgeEl = document.getElementById("p-badge");
@@ -191,13 +191,14 @@ function syncOverlay(t) {
 function renderFrameAt(t) {
   currentTime = Math.max(0, Math.min(t, cueSheet.duration));
   syncFormat();
+  audioCtrl.setOffset(cueSheet.audioStart);
   stage.setAccentColor(cueSheet.accent);
   stage.setBackground(cueSheet.background, cueSheet.accent);
   const activeCue = getActiveCue(currentTime);
   stage.renderAt(
     currentTime,
     activeCue,
-    audioEnv,
+    shiftEnvelope(audioEnv, cueSheet.audioStart),
     timeline.cameraAt(currentTime),
     timeline.blendAt(currentTime),
   );
@@ -518,6 +519,7 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 // The voiceover is trimmed or padded to the clip length on export; say so.
 function audioFitNote() {
   if (!audioBuffer) return "";
+  if (cueSheet.audioStart) return ` This sheet plays it from ${cueSheet.audioStart.toFixed(1)}s.`;
   const diff = audioBuffer.duration - cueSheet.duration;
   if (Math.abs(diff) < 0.25) return "";
   return diff > 0
@@ -623,12 +625,18 @@ const transcribeDialog = createTranscribeDialog({
     : {}),
 });
 const sheetBarEl = document.getElementById("sheet-bar");
+// Both tools time cues from the start of the file, which a clip sheet does not use.
+function refuseOnClip(tool) {
+  if (!cueSheet.audioStart) return false;
+  setStatus(`${tool} works from the start of the audio, and this sheet starts ${cueSheet.audioStart.toFixed(1)}s in. It already has its times.`, true);
+  return true;
+}
 sheetBarEl.insertBefore(
-  btn("Auto-captions", () => transcribeDialog.open(), "secondary small"),
+  btn("Auto-captions", () => { if (!refuseOnClip("Auto-captions")) transcribeDialog.open(); }, "secondary small"),
   sheetBarEl.querySelector(".sheet-label"),
 );
 sheetBarEl.insertBefore(
-  btn("Time to voiceover", () => voiceoverTiming.open(), "secondary small"),
+  btn("Time to voiceover", () => { if (!refuseOnClip("Time to voiceover")) voiceoverTiming.open(); }, "secondary small"),
   sheetBarEl.querySelector(".sheet-label"),
 );
 

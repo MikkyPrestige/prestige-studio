@@ -34,6 +34,10 @@ export class StudioAudioController {
     this.voiceover.pause();
   }
 
+  setOffset(seconds) {
+    this.voiceover.setOffset(seconds);
+  }
+
   seek(timeSec) {
     if (this.isExporting) return;
     if (this.voiceover.hasAudio()) {

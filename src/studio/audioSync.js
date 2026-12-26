@@ -5,6 +5,7 @@ export class VoiceoverSync {
     this.objectUrl = null;
     this.fileName = "";
     this.duration = 0;
+    this.offset = 0; // the sheet's "audioStart": its time 0 is this far into the file
 
     this.audio.addEventListener("loadedmetadata", () => {
       if (Number.isFinite(this.audio.duration)) {
@@ -67,15 +68,24 @@ export class VoiceoverSync {
 
   seek(timeSec) {
     if (!this.hasAudio()) return;
-    const clamped = Math.max(0, Number(timeSec) || 0);
+    const clamped = Math.max(0, Number(timeSec) || 0) + this.offset;
     if (Math.abs(this.audio.currentTime - clamped) > 0.03) {
       this.audio.currentTime = clamped;
     }
   }
 
+  /** Keeps the same place in the sheet when its audio start changes. */
+  setOffset(seconds) {
+    const next = Math.max(0, Number(seconds) || 0);
+    if (next === this.offset) return;
+    const at = this.hasAudio() ? Math.max(0, this.audio.currentTime - this.offset) : 0;
+    this.offset = next;
+    this.seek(at);
+  }
+
   getCurrentTime(fallbackTimeSec = 0) {
     if (!this.hasAudio()) return fallbackTimeSec;
-    return this.audio.currentTime;
+    return Math.max(0, this.audio.currentTime - this.offset);
   }
 
   isPlaying() {

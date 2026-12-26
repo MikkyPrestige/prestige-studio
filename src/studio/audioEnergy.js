@@ -92,3 +92,9 @@ export function computeEnergyEnvelope(
 
   return { hopSec: hop / sampleRate, duration, values, energyAt };
 }
+
+/** The envelope as seen by a sheet that starts `startSec` into the audio. */
+export function shiftEnvelope(envelope, startSec) {
+  if (!envelope || !(startSec > 0)) return envelope;
+  return { ...envelope, energyAt: (t) => envelope.energyAt(t + startSec) };
+}

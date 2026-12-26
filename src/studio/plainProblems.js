@@ -14,6 +14,7 @@ const SHEET_FIELDS = {
   captionStyle: "Caption style",
   background: "Background",
   logo: "Logo",
+  audioStart: "Audio start",
   brand: "Prestige tag",
   format: "Format",
   cues: "Cues",

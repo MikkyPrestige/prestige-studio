@@ -75,6 +75,8 @@ the hook
 
 On a laptop, **Listen for timing** matches what the speech model hears to your lines, so the words shown are always yours. **Tap along** (or **Tap from here** on one line) sets times by hand and works on phones. **Build the sheet** then writes one lyric cue per line (two quick lines may share one), cuts every 4 to 6 seconds where nobody sings, and gives each kind of section its own rigs, so every chorus looks the same. Change the rigs under each section before building, or later in the edit panel. The sheet keeps its title, accent, background, format and logo; its cues are replaced, and Undo replace brings them back. Lyrics, rigs and timing are remembered in the browser.
 
+**Make a chorus Short** writes a vertical sheet of one chorus that plays that part of the song (`audioStart` in the sheet). It replaces the sheet in the editor, so save the full video first. Rigs and words changed by hand in the full video carry over. The export fades the cut edges. Auto-captions and Time to voiceover do not run on such a sheet.
+
 ## Templates and saved sheets
 
 ### Templates & Saved Sheets

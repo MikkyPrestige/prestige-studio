@@ -6,8 +6,9 @@ import { btn, h, makeDialog } from "./dom.js";
 import { LIB_URL, MAX_SECONDS, transcribe } from "../studio/transcribe.js";
 import { LANGUAGES, isCased, isScriptLanguage, loadLanguage, modelChoices } from "../studio/languages.js";
 import { toPieces } from "../studio/transcript.js";
-import { SECTION_NAMES, buildSong, heardWords, parseSong } from "../studio/songBuild.js";
+import { SECTION_NAMES, buildSong, cutClip, heardWords, parseSong } from "../studio/songBuild.js";
 import { createSongDraft } from "../studio/songDraft.js";
+import { durationFor } from "../studio/voTiming.js";
 
 const TAP_LAG_SEC = 0.15; // people tap a little after they hear the line start
 const LEAD_IN_SEC = 3; // playback starts this far before the first line to tap
@@ -93,12 +94,18 @@ export function createSongDialog({ getAudio, getText, replaceText, pausePlayback
   const upperLabel = h("label", { class: "vo-check", for: "sb-upper" }, upperBox, h("span", { text: "UPPERCASE lyrics" }));
   const buildBtn = btn("Build the sheet", () => apply(), "primary small");
   const errorEl = h("p", { class: "dialog-error", role: "alert" });
+  const chorusSelect = h("select", { class: "name-input", "aria-label": "Which chorus" });
+  const shortBtn = btn("Make a chorus Short", () => makeShort(), "secondary small");
+  const shortRow = h("div", { class: "sb-short" },
+    h("p", { class: "dialog-note", text: "A vertical sheet of one chorus with that part of the song. It replaces the sheet in the editor, so save the full video first. Rigs and words you changed there carry over." }),
+    chorusSelect, shortBtn);
 
   const main = h("div", { class: "sb-main" },
     intro, fileInfo, lyricsBox, listenRow, listenNote,
     h("div", { class: "dialog-actions" }, listenBtn, tapAllBtn),
     summary, listEl, rigsEl, upperLabel,
-    h("div", { class: "dialog-actions" }, buildBtn));
+    h("div", { class: "dialog-actions" }, buildBtn),
+    shortRow);
   const dlg = makeDialog("Song builder", main, working, tapPanel, errorEl);
   dlg.classList.add("tr-dialog", "sb-dialog");
   dlg.addEventListener("close", () => {
@@ -146,6 +153,11 @@ export function createSongDialog({ getAudio, getText, replaceText, pausePlayback
     listenBtn.textContent = draft.hasHeard() ? "Listen again" : "Listen for timing";
     tapAllBtn.disabled = song.lines.length === 0;
     buildBtn.disabled = !timed || song.lines.length === 0;
+    const choruses = timed ? fresh(current() ?? {}).spans?.filter((s) => s.kind === "chorus") ?? [] : [];
+    shortRow.hidden = choruses.length === 0;
+    const picked = chorusSelect.selectedIndex;
+    chorusSelect.replaceChildren(...choruses.map((s, i) => h("option", { value: String(i), text: `Chorus ${i + 1} at ${clock(s.start)}, ${Math.round(s.end - s.start)}s` })));
+    chorusSelect.selectedIndex = picked >= 0 && picked < choruses.length ? picked : 0;
   }
   lyricsBox.addEventListener("input", () => { draft.setLyrics(lyricsBox.value); render(); });
 
@@ -228,11 +240,30 @@ export function createSongDialog({ getAudio, getText, replaceText, pausePlayback
       return sheet && typeof sheet === "object" && !Array.isArray(sheet) ? sheet : null;
     } catch { return null; }
   }
+  function fresh(base) {
+    const { song, times } = draft.timed(audio.buffer.duration);
+    return buildSong(base, song, times, audio.buffer.duration, { sets: draft.sets, upper: upperBox.checked && isCased(languageSelect.value) });
+  }
+  function makeShort() {
+    const base = current();
+    if (!base) { setError("The cue sheet is not valid JSON. Fix it in the editor first."); return; }
+    const built = fresh(base);
+    const span = built.spans?.filter((s) => s.kind === "chorus")[Number(chorusSelect.value)];
+    if (!span) { setError(built.notes.join(" ")); return; }
+    // cut the video in the editor when it is this song's, so hand changes are kept
+    const own = base.captionStyle === "lyric" && !base.audioStart && base.duration === durationFor(audio.buffer.duration);
+    const clip = cutClip(own ? base : built.sheet, span.start, span.end);
+    if (!clip) { setError("That chorus has no cues in the sheet."); return; }
+    dlg.close();
+    replaceText(
+      JSON.stringify(clip, null, 2),
+      `Made a ${Math.round(clip.duration)}s vertical chorus sheet. Undo replace brings back the old sheet.`,
+    );
+  }
   function apply() {
     const base = current();
     if (!base) { setError("The cue sheet is not valid JSON. Fix it in the editor first."); return; }
-    const { song, times } = draft.timed(audio.buffer.duration);
-    const built = buildSong(base, song, times, audio.buffer.duration, { sets: draft.sets, upper: upperBox.checked && isCased(languageSelect.value) });
+    const built = fresh(base);
     if (!built.sheet) { setError(built.notes.join(" ")); return; }
     dlg.close();
     replaceText(
