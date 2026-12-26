@@ -66,10 +66,9 @@ describe("smaller file: wired into the page and the exporter", () => {
   it("the exporter takes smaller, picks the bitrate from it for the check and the encoder, and has no fixed bitrate left", () => {
     expect(exporter).not.toMatch(/VIDEO_BITRATE/);
     expect(exporter).toMatch(/smaller = false/);
-    expect(exporter).toMatch(/const bitrate = bitrateFor\(smaller\)/);
-    expect(exporter).toMatch(/pickVideoCodecString\(bitrate\)/);
-    expect(exporter.match(/new Quality\(\{ bitrate \}\)/g)?.length).toBe(2);
-    expect(exporter).toMatch(/AUDIO_BITRATE = 128_000/);
+    expect(exporter).toMatch(/const bitrate = bitrateFor\(smaller && frameFormat\.allowSmaller\)/);
+    expect(exporter).toMatch(/pickVideoCodecString\(bitrate, frameFormat\)/);
+    expect(exporter.match(/new Quality\(\{ bitrate \}\)/g)?.length).toBe(3); // video check, video, audio check
   });
   it("the page has the switch, main.js remembers it, and both exports use it", () => {
     expect(html).toMatch(/<input id="smaller-file" type="checkbox"/);

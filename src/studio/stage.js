@@ -8,6 +8,7 @@ import { BRAND_PALETTE } from "./schema.js";
 import { ActionRig, PARAM_LIMITS, clampParam, clampRange } from "./actions.js";
 import { cueProgress } from "./cues.js";
 import { EXPOSURE, GLOW_BASE, glowStrength } from "./glow.js";
+import { VERTICAL, formatOf } from "./format.js";
 import { backgroundPixels, fogColour, isPalette, resolveBackground } from "./background.js";
 
 import { OUTPUT_WIDTH, OUTPUT_HEIGHT, OUTPUT_FPS } from "./stage-constants.js";
@@ -21,15 +22,16 @@ export const SLEEP_SIZE = 16;
 export class PrestigeStage {
   constructor(containerEl) {
     this.containerEl = containerEl;
-    this.width = OUTPUT_WIDTH;
-    this.height = OUTPUT_HEIGHT;
+    this.format = VERTICAL;
+    this.width = this.format.width;
+    this.height = this.format.height;
 
     // 1. Scene (deep obsidian void)
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(BRAND_PALETTE.void);
     this.scene.fog = new THREE.FogExp2(BRAND_PALETTE.void, 0.03);
 
-    // 2. Camera (9:16 vertical aspect)
+    // 2. Camera (starts 9:16 vertical; setFormat changes the shape)
     this.camera = new THREE.PerspectiveCamera(
       42,
       this.width / this.height,
@@ -148,7 +150,7 @@ export class PrestigeStage {
       this.scene.fog.color.set(BRAND_PALETTE.void);
       return;
     }
-    const W = 32, H = 64;
+    const W = 32, H = 64; // stretched to fit, so a wide frame gets the same colours, wider
     const tex = new THREE.DataTexture(backgroundPixels(m, accentHex, W, H), W, H, THREE.RGBAFormat);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.magFilter = THREE.LinearFilter;
@@ -158,6 +160,20 @@ export class PrestigeStage {
     this.scene.background = tex;
     const [r, g, b] = fogColour(m, accentHex);
     this.scene.fog.color.setRGB(r, g, b, THREE.SRGBColorSpace);
+  }
+
+  // Changes the frame shape. Everything drawn at the frame's size follows; the
+  // canvas's size on the page is left to the stylesheet. Rig line widths need
+  // nothing here: three.js reads the viewport on every draw.
+  setFormat(id) {
+    const format = formatOf(id);
+    if (format === this.format) return;
+    this.format = format;
+    this.width = format.width;
+    this.height = format.height;
+    this.camera.aspect = this.width / this.height;
+    this.camera.updateProjectionMatrix();
+    if (!this.asleep) this._resizeBuffers(this.width, this.height);
   }
 
   setAccentColor(hex) {

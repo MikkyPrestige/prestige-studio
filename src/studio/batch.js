@@ -8,8 +8,8 @@ export const SUFFIX = fileSuffix(false);
 const slug = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50) || "clip";
 
 /** One distinct file name per name, in order: "a-1080x1920.mp4", "a-2-1080x1920.mp4" (or "...-small.mp4" for smaller files). */
-export function fileNames(names, smaller = false) {
-  const suffix = fileSuffix(smaller);
+export function fileNames(names, smaller = false, format = undefined) {
+  const suffix = fileSuffix(smaller, format);
   const used = new Set();
   return names.map((n) => {
     const base = slug(n);

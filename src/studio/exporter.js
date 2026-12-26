@@ -8,7 +8,8 @@ import {
   canEncodeVideo,
   canEncodeAudio,
 } from 'mediabunny';
-import { OUTPUT_WIDTH, OUTPUT_HEIGHT, OUTPUT_FPS } from './stage.js';
+import { OUTPUT_FPS } from './stage.js';
+import { VERTICAL } from './format.js';
 import { HEADER_Y } from './stage-constants.js';
 import { buildTimeline } from './timeline.js';
 import { drawCaptionLayers } from './captions.js';
@@ -17,10 +18,10 @@ import { LOGO_GAP, LOGO_SIZE, loadBrandLogo } from './brandLogo.js';
 import { bitrateFor } from './exportSize.js';
 import { applyGain, measureBuffer, planVoiceGain } from './loudness.js';
 
-// Draws the fixed 9:16 PRESTIGE Safe-Zone Wrapper onto a 1080x1920 2D context
+// Draws the header and captions onto a 2D context the size of `frame`
 // `captions` are the layers from timeline.captionsAt; a plain `caption` string
 // is still accepted and drawn at full opacity.
-export function drawSafeZoneOverlay(ctx, { title, accent, caption, captions, captionY = null, captionStyle = "box", logo = null, showLogo = true, showBrand = true }) {
+export function drawSafeZoneOverlay(ctx, { title, accent, caption, captions, captionY = null, captionStyle = "box", logo = null, showLogo = true, showBrand = true, frame = VERTICAL }) {
   ctx.save();
 
   // Top Header (see HEADER_Y)
@@ -59,21 +60,34 @@ export function drawSafeZoneOverlay(ctx, { title, accent, caption, captions, cap
   drawCaptionLayers(
     ctx,
     captions ?? (caption ? [{ text: caption, alpha: 1, lift: 0 }] : []),
-    { color: BRAND_PALETTE.ivory, centerYPercent: captionY, highlight: accent || BRAND_PALETTE.pink, style: captionStyle },
+    { color: BRAND_PALETTE.ivory, centerYPercent: captionY, highlight: accent || BRAND_PALETTE.pink, style: captionStyle, frame },
   );
 
   ctx.restore();
 }
 
-const AUDIO_BITRATE = 128_000; // 128 kbps AAC
-
 // H.264 profiles to try, best first. All are Level 4.0, which fits
-// 1080x1920 @ 30fps (8160 macroblocks/frame, 244,800 macroblocks/sec).
+// 1080x1920 (or 1920x1080) @ 30fps (8160 macroblocks/frame, 244,800 macroblocks/sec).
 const AVC_CODEC_STRINGS = [
   'avc1.640028', // High
   'avc1.4d0028', // Main
   'avc1.420028', // Baseline
 ];
+
+// The best AAC bitrate the format asks for that this browser can encode.
+export async function pickAudioBitrate(audioBuffer, format = VERTICAL) {
+  for (const bitrate of format.audioBitrates) {
+    const ok = await canEncodeAudio('aac', {
+      numberOfChannels: audioBuffer.numberOfChannels,
+      sampleRate: audioBuffer.sampleRate,
+      quality: new Quality({ bitrate }),
+    });
+    if (ok) return bitrate;
+  }
+  throw new Error(
+    'This browser cannot encode AAC audio. Export without a voiceover, or use desktop Chrome or Edge.'
+  );
+}
 
 export function createAbortError() {
   return new DOMException('Export canceled', 'AbortError');
@@ -83,11 +97,11 @@ export function isAbortError(err) {
   return err?.name === 'AbortError';
 }
 
-async function pickVideoCodecString(bitrate) {
+async function pickVideoCodecString(bitrate, { width, height }) {
   for (const fullCodecString of AVC_CODEC_STRINGS) {
     const ok = await canEncodeVideo('avc', {
-      width: OUTPUT_WIDTH,
-      height: OUTPUT_HEIGHT,
+      width,
+      height,
       frameRate: OUTPUT_FPS,
       quality: new Quality({ bitrate }),
       fullCodecString,
@@ -95,7 +109,7 @@ async function pickVideoCodecString(bitrate) {
     if (ok) return fullCodecString;
   }
   throw new Error(
-    'This browser cannot encode H.264 at 1080x1920. Use a recent desktop Chrome or Edge.'
+    `This browser cannot encode H.264 at ${width}x${height}. Use a recent desktop Chrome or Edge.`
   );
 }
 
@@ -150,30 +164,22 @@ export async function exportStudioMp4({
   const durationSec = cueSheet.duration;
   const totalFrames = Math.max(1, Math.round(durationSec * OUTPUT_FPS));
 
-  const bitrate = bitrateFor(smaller);
-  const fullCodecString = await pickVideoCodecString(bitrate);
+  // The stage's shape is the file's shape, so preview and export cannot disagree.
+  const frameFormat = stage.format ?? VERTICAL;
+  const { width, height } = frameFormat;
+  const bitrate = bitrateFor(smaller && frameFormat.allowSmaller);
+  const fullCodecString = await pickVideoCodecString(bitrate, frameFormat);
   throwIfAborted();
 
   const audioBuffer = decoded ? fitAudioToDuration(decoded, durationSec) : null;
   // fitAudioToDuration made a copy, so the original voiceover is left as it was.
   if (audioBuffer && louderVoice) applyGain(audioBuffer, planVoiceGain(measureBuffer(audioBuffer)).gain);
-  if (audioBuffer) {
-    const ok = await canEncodeAudio('aac', {
-      numberOfChannels: audioBuffer.numberOfChannels,
-      sampleRate: audioBuffer.sampleRate,
-      quality: new Quality({ bitrate: AUDIO_BITRATE }),
-    });
-    if (!ok) {
-      throw new Error(
-        'This browser cannot encode AAC audio. Export without a voiceover, or use desktop Chrome or Edge.'
-      );
-    }
-  }
+  const audioBitrate = audioBuffer ? await pickAudioBitrate(audioBuffer, frameFormat) : null;
 
-  // Offscreen composite canvas (1080x1920): WebGL frame + safe-zone overlay.
+  // Offscreen composite canvas: WebGL frame + safe-zone overlay.
   const compositeCanvas = document.createElement('canvas');
-  compositeCanvas.width = OUTPUT_WIDTH;
-  compositeCanvas.height = OUTPUT_HEIGHT;
+  compositeCanvas.width = width;
+  compositeCanvas.height = height;
   const ctx = compositeCanvas.getContext('2d');
   const glCanvas = stage.getCanvas();
   const showLogo = cueSheet.logo !== false;
@@ -197,7 +203,7 @@ export async function exportStudioMp4({
   if (audioBuffer) {
     audioSource = new AudioBufferSource({
       codec: 'aac',
-      quality: new Quality({ bitrate: AUDIO_BITRATE }),
+      quality: new Quality({ bitrate: audioBitrate }),
     });
     output.addAudioTrack(audioSource);
   }
@@ -221,8 +227,8 @@ export async function exportStudioMp4({
       // Step the 3D scene deterministically at exact timeSec.
       stage.renderAt(timeSec, activeCue, audio, timeline.cameraAt(timeSec), timeline.blendAt(timeSec));
 
-      ctx.clearRect(0, 0, OUTPUT_WIDTH, OUTPUT_HEIGHT);
-      ctx.drawImage(glCanvas, 0, 0, OUTPUT_WIDTH, OUTPUT_HEIGHT);
+      ctx.clearRect(0, 0, width, height);
+      ctx.drawImage(glCanvas, 0, 0, width, height);
       drawSafeZoneOverlay(ctx, {
         title: cueSheet.title,
         accent: cueSheet.accent,
@@ -232,6 +238,7 @@ export async function exportStudioMp4({
         logo,
         showLogo,
         showBrand,
+        frame: frameFormat,
       });
 
       // Awaiting add() respects encoder and writer backpressure.

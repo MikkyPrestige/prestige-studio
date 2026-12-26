@@ -1,7 +1,7 @@
 // Caption text, layout and timing rules shared by the live preview and the MP4
 // export, so both show the same thing.
 
-import { OUTPUT_WIDTH } from "./stage-constants.js";
+import { VERTICAL } from "./format.js";
 
 // A caption fades for at most this many seconds when it changes (and never
 // longer than the transition between the two cues). 0 transition = hard cut.
@@ -36,7 +36,7 @@ export function resolveCaptionY(value, style = "box") {
     : style === "lyric" ? L.lyricDefault : L.default;
 }
 
-// Layout in output pixels (1080 x 1920). The preview mirrors it in CSS.
+// Layout in output pixels, shown for the vertical frame. The preview mirrors it in CSS.
 export const CAPTION_STYLE = {
   centerY: Math.round((1920 * CAPTION_Y_PERCENT.default) / 100), // 1651; see CAPTION_Y_PERCENT
   fontSize: 40,
@@ -263,21 +263,23 @@ export function wrapCaptionWords(text, measure, maxWidth) {
 }
 
 /**
- * Draws caption layers (from timeline.captionsAt) onto the 1080 x 1920 export
+ * Draws caption layers (from timeline.captionsAt) onto the export
  * canvas: a dark box sized to the text, centred, with each layer's own
  * opacity and vertical drift. Leaves the context's state as it found it.
  * A layer with a numeric `active` (the word being spoken) draws that word in
  * `highlight`; without a `highlight` colour, or without `active`, the caption
  * is drawn plain, exactly as before.
  */
-export function drawCaptionLayers(ctx, layers, { color = "#F4F1EA", centerYPercent = null, highlight = null, style = "box" } = {}) {
+export function drawCaptionLayers(ctx, layers, { color = "#F4F1EA", centerYPercent = null, highlight = null, style = "box", frame = VERTICAL } = {}) {
   if (resolveCaptionStyle(style) === "lyric") {
-    drawLyricLayers(ctx, layers, { color, centerYPercent, highlight });
+    drawLyricLayers(ctx, layers, { color, centerYPercent, highlight, frame });
     return;
   }
   const S = CAPTION_STYLE;
-  const baseY = centerYPercent === null ? S.centerY : (1920 * resolveCaptionY(centerYPercent)) / 100;
-  const maxBox = OUTPUT_WIDTH - S.marginX * 2;
+  const baseY = centerYPercent === null
+    ? Math.round((frame.height * CAPTION_Y_PERCENT.default) / 100)
+    : (frame.height * resolveCaptionY(centerYPercent)) / 100;
+  const maxBox = frame.width - S.marginX * 2;
   for (const layer of layers || []) {
     const alpha = Math.max(0, Math.min(1, layer.alpha));
     if (!layer.text || alpha <= 0) continue;
@@ -297,7 +299,7 @@ export function drawCaptionLayers(ctx, layers, { color = "#F4F1EA", centerYPerce
     const top = centerY - boxH / 2;
 
     ctx.fillStyle = "rgba(5, 5, 7, 0.72)";
-    ctx.fillRect((OUTPUT_WIDTH - boxW) / 2, top, boxW, boxH);
+    ctx.fillRect((frame.width - boxW) / 2, top, boxW, boxH);
 
     if (highlight && typeof layer.active === "number") {
       // Word by word, left-aligned from where the centred line would start.
@@ -307,7 +309,7 @@ export function drawCaptionLayers(ctx, layers, { color = "#F4F1EA", centerYPerce
         const widths = line.map((tok) => measure(tok.text));
         const { xs, total } = layoutLine(line, widths, space);
         const y = top + S.padY + S.lineHeight * (i + 0.5);
-        const x0 = (OUTPUT_WIDTH - total) / 2;
+        const x0 = (frame.width - total) / 2;
         line.forEach((tok, k) => {
           ctx.fillStyle = tok.word === layer.active ? highlight : color;
           ctx.fillText(tok.text, x0 + xs[k], y);
@@ -316,7 +318,7 @@ export function drawCaptionLayers(ctx, layers, { color = "#F4F1EA", centerYPerce
     } else {
       ctx.fillStyle = color;
       lines.forEach((line, i) => {
-        ctx.fillText(line, OUTPUT_WIDTH / 2, top + S.padY + S.lineHeight * (i + 0.5));
+        ctx.fillText(line, frame.width / 2, top + S.padY + S.lineHeight * (i + 0.5));
       });
     }
     ctx.restore();
@@ -328,10 +330,10 @@ export function drawCaptionLayers(ctx, layers, { color = "#F4F1EA", centerYPerce
  * with `active` dims the words after it (not sung yet) and draws the active
  * word in `highlight`; without `active` every word is drawn in full.
  */
-function drawLyricLayers(ctx, layers, { color, centerYPercent, highlight }) {
+function drawLyricLayers(ctx, layers, { color, centerYPercent, highlight, frame }) {
   const S = LYRIC_STYLE;
-  const baseY = (1920 * resolveCaptionY(centerYPercent, "lyric")) / 100;
-  const maxWidth = OUTPUT_WIDTH - S.marginX * 2;
+  const baseY = (frame.height * resolveCaptionY(centerYPercent, "lyric")) / 100;
+  const maxWidth = frame.width - S.marginX * 2;
   for (const layer of layers || []) {
     const alpha = Math.max(0, Math.min(1, layer.alpha));
     if (!layer.text || alpha <= 0) continue;
@@ -353,7 +355,7 @@ function drawLyricLayers(ctx, layers, { color, centerYPercent, highlight }) {
       const widths = line.map((tok) => measure(tok.text));
       const { xs, total } = layoutLine(line, widths, space);
       const y = centerY + (i - (lines.length - 1) / 2) * S.lineHeight;
-      const x0 = (OUTPUT_WIDTH - total) / 2;
+      const x0 = (frame.width - total) / 2;
       line.forEach((tok, k) => {
         const x = x0 + xs[k];
         const unsung = hasActive && tok.word > layer.active;

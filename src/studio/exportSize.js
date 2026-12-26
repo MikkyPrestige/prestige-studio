@@ -1,3 +1,4 @@
+import { VERTICAL } from "./format.js";
 // The "Smaller file" export: the same clip encoded at a lower video bitrate. A busy
 // clip comes out about a third smaller; a simple one barely changes, because the
 // encoder already uses less than it is allowed. Whether it is on is remembered in
@@ -9,7 +10,8 @@ export const SMALLER_KEY = "prestige-studio/smaller-file";
 export const bitrateFor = (smaller) => (smaller ? BITRATES.small : BITRATES.standard);
 
 /** The end of an exported file name: "-1080x1920.mp4", or "-1080x1920-small.mp4". */
-export const fileSuffix = (smaller) => (smaller ? "-1080x1920-small.mp4" : "-1080x1920.mp4");
+export const fileSuffix = (smaller, format = VERTICAL) =>
+  `-${format.width}x${format.height}${smaller && format.allowSmaller ? "-small" : ""}.mp4`;
 
 export function loadSmaller(storage) {
   try { return storage?.getItem(SMALLER_KEY) === "1"; } catch { return false; }

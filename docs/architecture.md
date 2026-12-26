@@ -24,7 +24,7 @@ prestige-studio/
 │   │   │   └── limits.js, shapes.js, badge.js, easing.js, crown.js
 │   │   ├── audioEnergy.js  # Audio decode + deterministic loudness envelope
 │   │   ├── audioSync.js    # HTML5 Audio wrapper and clock synchronization
-│   │   ├── exporter.js     # Deterministic 1080x1920 @ 30fps MP4 encoder
+│   │   ├── exporter.js     # Deterministic 30fps MP4 encoder, at the size of the stage
 │   │   ├── schema.js       # Cue sheet loading + defaults, palette
 │   │   ├── library.js      # Saved sheets, autosaved draft, import/export (pure; storage is injected)
 │   │   ├── templates.js    # Starter cue sheets, all validated by tests
@@ -54,6 +54,7 @@ prestige-studio/
 │   │   ├── asrTestRun.js   # Notes for the Auto-captions test page: how far a run got
 │   │   ├── voiceoverStore.js # Keeps the loaded voiceover in IndexedDB across reloads
 │   │   ├── brandLogo.js    # Loads the P logo for the MP4 header
+│   │   ├── format.js       # Frame shapes: vertical 9:16 and wide 16:9 (pure)
 │   │   ├── exportSize.js   # Smaller file export: bitrates, file name ending, remembered switch (pure)
 │   │   ├── quickHint.js    # Remembers that the "tap the preview" hint has been used (pure)
 │   │   ├── loudness.js     # Louder voice: LUFS measure, gain plan, remembered switch (pure)
