@@ -16,6 +16,7 @@ import { ACTION_REGISTRY } from "./studio/actions.js";
 import { readyNote } from "./studio/loadNote.js";
 import { createCueTools } from "./ui/cue-tools.js";
 import { createCuePanel } from "./ui/cue-panel.js";
+import { createWideLayout } from "./ui/wide-screen.js";
 import { applyCueField, applyCueParam, applySheetField, applyWordSpread, applyWordTime } from "./studio/sheetEdit.js";
 import { paintCaption } from "./ui/caption-dom.js";
 import { createCaptionEditor } from "./ui/caption-edit.js";
@@ -92,7 +93,7 @@ const modeSwitch = createModeSwitch({
   mount: document.getElementById("mode-mount"),
   storage,
   leaveCode: () => cueEditorEl.value === appliedText || applyCueEditor(),
-  onChange: () => renderProblems(lastProblems),
+  onChange: () => { wideLayout?.apply(); renderProblems(lastProblems); },
 });
 
 // Initialize 3D Stage & Audio Sync Controller
@@ -117,7 +118,8 @@ let audioLoadId = 0;
 let exportAbort = null;
 let batchRunning = false;
 
-// The edit panel under the timeline. Made further down; null until then.
+// The edit panel under the timeline (beside it on a laptop). Made further down; null until then.
+let wideLayout = null;
 let cuePanel = null;
 let captionEditor = null;
 let quickEdit = null;
@@ -156,6 +158,7 @@ function syncFormat() {
   shownFormat = format;
   frameEl.dataset.format = format.id;
   fitOverlay();
+  wideLayout?.apply();
   smallerEl.closest("label").hidden = !format.allowSmaller;
   btnExportEl.title = exportBtnTitle.replace("1080×1920", `${format.width}×${format.height}`);
 }
@@ -340,6 +343,14 @@ cuePanel = createCuePanel({
   onSpread: (index) => commitEdit(applyWordSpread(cueEditorEl.value, cueSheet.cues, index)),
 });
 cuePanel.refresh();
+wideLayout = createWideLayout({
+  app: document.getElementById("app"),
+  panel: document.getElementById("cue-panel"),
+  stageColumn: document.querySelector(".stage-column"),
+  editorColumn: document.querySelector(".editor-column"),
+  frame: frameEl,
+});
+wideLayout.apply();
 cuePanel.setActive(cueSheet.cues.indexOf(getActiveCue(currentTime)));
 
 // Tap the caption in the preview to edit it there. It writes the same edit as the panel's Caption box.

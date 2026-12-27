@@ -77,6 +77,10 @@ On a laptop, **Listen for timing** matches what the speech model hears to your l
 
 **Make a chorus Short** writes a vertical sheet of one chorus that plays that part of the song (`audioStart` in the sheet). It replaces the sheet in the editor, so save the full video first. Rigs and words changed by hand in the full video carry over. The export fades the cut edges. Auto-captions and Time to voiceover do not run on such a sheet.
 
+### Laptop layout
+
+In the Simple view on a wide window the Sheet and Cue panels sit to the right of the preview, which stays in view while you scroll and shrinks to fit a short window.
+
 ## Templates and saved sheets
 
 ### Templates & Saved Sheets

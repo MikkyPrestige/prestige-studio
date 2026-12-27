@@ -1468,6 +1468,31 @@ body {
   display: none;
 }
 
+/* ---- laptop layout (ui/wide-screen.js moves the panels) ---- */
+.studio-shell[data-side-panel] .stage-column {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  max-height: 100vh;
+  overflow-y: auto;
+  padding-bottom: 8px;
+}
+
+.studio-shell[data-side-panel] .stage-column > * {
+  flex-shrink: 0;
+}
+
+.studio-shell[data-side-panel] .editor-column {
+  align-self: start;
+}
+
+.studio-shell[data-side-panel] .editor-column .cue-panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  align-items: start;
+  margin-top: 0;
+}
+
 /* ---- song builder ---- */
 .sb-dialog [hidden] {
   display: none;

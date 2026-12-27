@@ -82,6 +82,7 @@ prestige-studio/
 │   │   ├── recorder-dialog.js # Record dialog
 │   │   ├── transcribe-dialog.js # Auto-captions dialog
 │   │   ├── song-dialog.js  # Song builder: lyrics, timing, rigs per section, build
+│   │   ├── wide-screen.js  # Laptop layout: panels beside the preview, preview fitted to the window
 │   │   ├── voiceover-timing.js # Time to voiceover dialog
 │   │   ├── cue-panel.js    # Edit panel: sheet title / accent / length / caption style, and the cue at the playhead (rig, caption, word timing, settings)
 │   │   ├── rig-picker.js   # Rig list with descriptions and search, for the Add cue dialog
