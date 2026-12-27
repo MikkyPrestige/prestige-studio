@@ -141,6 +141,14 @@ describe("cue panel", () => {
     });
   });
 
+  it("leads with format and clip length, and keeps the three switches on one row", () => {
+    const { container, e } = setup();
+    const rows = walk(container).filter((el) => el.className.startsWith("panel-row"));
+    expect(walk(rows[0])).toEqual(expect.arrayContaining([...e.formatBtns, e.duration]));
+    expect(walk(rows[1])).toEqual(expect.arrayContaining([...e.logoBtns, ...e.brandBtns, ...e.styleBtns]));
+    expect(container.children[0].children[1]).toBe(rows[0]);
+  });
+
   describe("transition pickers", () => {
     it("shows the choices, and the first cue has none to make", () => {
       const { panel, state, e } = setup({ sheet: { ...baseSheet(), transitionStyle: "auto" } });

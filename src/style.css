@@ -1670,6 +1670,17 @@ body {
   flex: 1 1 130px;
 }
 
+/* short controls share a line and wrap only when the panel is too narrow */
+.panel-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+
+.panel-row-top .panel-field:last-child {
+  flex: 1 1 110px;
+}
+
 .panel-group textarea.name-input {
   resize: vertical;
   font-family: inherit;

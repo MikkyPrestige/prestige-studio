@@ -156,15 +156,17 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
   const field = (label, ...kids) => h("div", { class: "panel-field" }, h("span", { class: "panel-label", text: label }), ...kids);
   const sheetGroup = h("div", { class: "panel-group" },
     h("h3", { text: "Sheet" }),
+    // the shape of the video first: it changes everything below it
+    h("div", { class: "panel-row panel-row-top" },
+      field("Format", h("div", { class: "seg-row" }, ...formatBtns)),
+      field("Clip length (s)", duration)),
     field("Title", title),
-    field("Format", h("div", { class: "seg-row" }, ...formatBtns)),
     field("Accent", accentPicker, h("div", { class: "swatch-row" }, custom, h("span", { class: "accent-custom-label", text: "Custom" }), autoBtn), accentCard),
-    h("div", { class: "panel-pair" },
-      field("Clip length (s)", duration),
-      field("Logo", h("div", { class: "seg-row" }, ...logoBtns))),
-    field("Prestige tag", h("div", { class: "seg-row" }, ...brandBtns)),
+    h("div", { class: "panel-row" },
+      field("Logo", h("div", { class: "seg-row" }, ...logoBtns)),
+      field("Prestige tag", h("div", { class: "seg-row" }, ...brandBtns)),
+      field("Captions", h("div", { class: "seg-row" }, ...styleBtns))),
     field("Transition", transitionSel),
-    field("Captions", h("div", { class: "seg-row" }, ...styleBtns)),
     field("Caption position (higher to lower)", h("div", { class: "cy-row" }, height, heightReset)),
     field("Background", backdropPicker));
 
