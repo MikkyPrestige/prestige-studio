@@ -119,6 +119,7 @@ import * as stepRing from "./music/step-ring.js";
 import * as dawTimeline from "./music/daw-timeline.js";
 import * as radioDial from "./music/radio-dial.js";
 import * as djDecks from "./music/dj-decks.js";
+import * as guitarStrings from "./music/guitar-strings.js";
 
 export const RIG_MODULES = [
   monolith,
@@ -234,7 +235,7 @@ export const RIG_MODULES = [
   stepRing,
   dawTimeline,
   radioDial,
-  djDecks,
+  djDecks, guitarStrings,
 ];
 
 // Construction order for ActionRig: every part of every module.

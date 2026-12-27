@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **117 action rigs** (20 motion, 78 LUKSO / Universal Profile, 19 music) accepted in a cue sheet.
+All **118 action rigs** (20 motion, 78 LUKSO / Universal Profile, 20 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 78 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 19 music rigs have no text, so `label` and `labels` do nothing there.
+The 78 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 20 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -166,7 +166,7 @@ Text is uppercased automatically.
 | `ISSUED_LIST` | A creator profile with a trunk and elbow branches to three issued token blocks of three different shapes. For each asset a branch grows, the block appears, then an entry with the same shape mark joins the creator's list on the right. | label, labels. label: "ISSUED ASSETS"; labels: "LSP12 LIST" |
 | `CROSS_LINK` | A token (octahedron) sends a packet to its creator profile, which pulses; a second packet runs on to the creator's list of three chips. The chip with the same shape mark lights with a frame and a tick. A second, dim token of a different shape sits unlinked and never lights. | label, labels. label: "TOKEN > CREATOR > LIST"; labels: "CHECK THE CROSS-LINK" |
 
-## Music rigs (19)
+## Music rigs (20)
 
 Built to sit under a song. With a track loaded in the voiceover slot they follow its loudness (`react` sets how much; `react: 0` uses the built-in pattern). Without audio they still move.
 
@@ -191,6 +191,7 @@ Built to sit under a song. With a track loaded in the voiceover slot they follow
 | `DAW_TIMELINE` | A DAW arrangement view: four tracks of clips and a playhead that sweeps left to right, looping every four bars. Clips under the playhead light up and grow taller with the loudness. | bpm: 40 to 200 (default 96) |
 | `RADIO_DIAL` | A radio tuner. The needle starts off the station, hunts back and forth and locks on to params.freq (88 to 108, default 101.0). Once locked, the five signal lights follow the loudness. | freq: 88 to 108 (default 101.0) |
 | `DJ_DECKS` | Two turntable platters with a crossfader under them. The platters spin at slightly different speeds, the crossfader slides from side to side, and the level lights above each deck follow the loudness. | none |
+| `GUITAR_STRINGS` | Six guitar strings over a fretboard, strummed once a beat, with the chord shape changing every four beats. Upright in vertical video, lying flat in wide. With audio loaded, louder passages swing the strings further. | bpm: 40 to 200 (default 96) |
 
 ---
 

@@ -53,10 +53,10 @@ function extent(scene) {
 }
 
 describe("music rigs", () => {
-  it("there are nineteen, all with the music category", () => {
+  it("there are twenty, all with the music category", () => {
     expect(MUSIC.sort()).toEqual(
       [
-        "CASSETTE_REELS", "CHORD_PRISM", "DAW_TIMELINE", "DJ_DECKS", "DRUM_PAD_MATRIX", "EQ_LED_BARS", "HEADPHONES", "KEYBOARD_ROLL", "METRONOME", "MICROPHONE",
+        "CASSETTE_REELS", "CHORD_PRISM", "DAW_TIMELINE", "DJ_DECKS", "DRUM_PAD_MATRIX", "EQ_LED_BARS", "GUITAR_STRINGS", "HEADPHONES", "KEYBOARD_ROLL", "METRONOME", "MICROPHONE",
         "MIXER_FADERS", "OSCILLOSCOPE", "RADIAL_EQ_HALO", "RADIO_DIAL", "STEP_RING", "SUBWOOFER_CONE", "SYNTH_KNOBS", "VINYL_RECORD", "VU_NEEDLE",
       ].sort(),
     );
@@ -97,7 +97,7 @@ describe("music rigs", () => {
     expect(r.errors).toEqual([]);
   });
 
-  it.each(["VINYL_RECORD", "EQ_LED_BARS", "RADIAL_EQ_HALO", "SUBWOOFER_CONE", "DRUM_PAD_MATRIX", "MIXER_FADERS", "VU_NEEDLE", "CHORD_PRISM", "MICROPHONE", "KEYBOARD_ROLL", "SYNTH_KNOBS", "METRONOME", "HEADPHONES", "STEP_RING", "DAW_TIMELINE", "RADIO_DIAL", "DJ_DECKS"])(
+  it.each(["VINYL_RECORD", "EQ_LED_BARS", "RADIAL_EQ_HALO", "SUBWOOFER_CONE", "DRUM_PAD_MATRIX", "MIXER_FADERS", "VU_NEEDLE", "CHORD_PRISM", "MICROPHONE", "KEYBOARD_ROLL", "SYNTH_KNOBS", "METRONOME", "HEADPHONES", "STEP_RING", "DAW_TIMELINE", "RADIO_DIAL", "DJ_DECKS", "GUITAR_STRINGS"])(
     "%s follows the loudness of the audio",
     (id) => {
       const loud = state(mount(id, 1.7, {}, { energyAt: () => 1 }));
@@ -519,5 +519,26 @@ describe("wide layouts", () => {
   it("the stage tells the rigs which shape it is", () => {
     const stage = readFileSync(new URL("../src/studio/stage.js", import.meta.url), "utf8");
     expect(stage).toMatch(/this\.actionRig\.wide = \(this\.format \?\? VERTICAL\) === WIDE/);
+  });
+});
+
+describe("GUITAR_STRINGS", () => {
+  const at = (t, wide) => {
+    const { rig } = mount("GUITAR_STRINGS", t);
+    rig.wide = wide;
+    ACTION_REGISTRY.GUITAR_STRINGS.update(rig, { u: t / 8, t, time: t, local: t, energy: 0, energyAt: null, params: { bpm: 60 } });
+    const ringing = rig.guitar.strings.flatMap((s, i) => (s.ringing.visible ? [i] : []));
+    return { rig, ringing, shape: (i) => Array.from(rig.guitar.strings[i].ringing.geometry.attributes.instanceStart.data.array) };
+  };
+
+  it("stands upright in vertical and lies flat in wide", () => {
+    expect(at(1, false).rig.guitarGroup.rotation.z).toBeCloseTo(Math.PI / 2);
+    expect(at(1, true).rig.guitarGroup.rotation.z).toBe(0);
+  });
+
+  it("rings three strings, moving with the clock, and changes chord every four beats", () => {
+    expect(at(1, false).ringing).toEqual([1, 3, 4]);
+    expect(at(5, false).ringing).toEqual([0, 2, 3]);
+    expect(at(1, false).shape(1)).not.toEqual(at(1.2, false).shape(1));
   });
 });
