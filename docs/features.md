@@ -115,7 +115,7 @@ The **Format** row switches a sheet between vertical (1080×1920) and wide (1920
 
 ### Smaller file
 
-a *Smaller file* switch next to **Export MP4** encodes the video at 5 Mbps instead of 8 (audio stays 128 kbps), and the file name ends in `-1080x1920-small.mp4` so you can tell it from a normal one. It is remembered in the browser, locked while an export runs, and Batch export follows it (a note in the dialog says so). A busy clip comes out about a third smaller; a simple one barely changes, because the encoder already uses less than it is allowed. The lower bitrate shows a little more blockiness in smooth backgrounds when the contrast is stretched far beyond what a viewer sees. The numbers live in `src/studio/exportSize.js`, checked by `tests/exportSize.test.js`.
+a *Smaller file* switch next to **Export MP4** encodes the video at 5 Mbps instead of 8 (audio is not changed), and the file name ends in `-small.mp4` so you can tell it from a normal one. It is remembered in the browser, apart for vertical and wide (5 Mbps is under what YouTube recommends for 1080p, so keep the full file for uploads there), locked while an export runs, and Batch export follows it (a note in the dialog says so). A busy clip comes out about a third smaller; a simple one barely changes, because the encoder already uses less than it is allowed. The lower bitrate shows a little more blockiness in smooth backgrounds when the contrast is stretched far beyond what a viewer sees. The numbers live in `src/studio/exportSize.js`, checked by `tests/exportSize.test.js`.
 
 ### Louder voice
 

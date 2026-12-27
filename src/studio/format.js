@@ -10,7 +10,6 @@ export const VERTICAL = Object.freeze({
   // AAC bitrates to try, best first.
   audioBitrates: Object.freeze([128_000]),
   // Whether the "Smaller file" switch applies.
-  allowSmaller: true,
   // Camera zoom and label size on top of each rig's own framing.
   zoom: 1,
   badgeScale: 1,
@@ -26,7 +25,6 @@ export const WIDE = Object.freeze({
   height: OUTPUT_WIDTH,
   // YouTube asks for 384 kbps stereo. Some browsers' AAC encoders stop at 192.
   audioBitrates: Object.freeze([384_000, 192_000, 128_000]),
-  allowSmaller: false,
   // The rigs are drawn for a narrow frame, so wide moves in and enlarges labels.
   zoom: 1.25,
   badgeScale: 1.35,

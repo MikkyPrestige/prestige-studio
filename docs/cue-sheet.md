@@ -54,7 +54,7 @@ A sheet is vertical (9:16, 1080×1920) for Shorts, Reels and TikTok. Set `"forma
 
 Wide moves the camera in (1.25x), makes rig labels larger and places captions a little lower (89%, or 87% for lyric style, whose text is 80% size). Rigs that would not fit get less of one or both (`src/studio/wideFit.js`).
 
-In a wide sheet, a tap on the preview opens a full-page card with the clip title, the cue's caption, its rig and its badge texts. Wide exports ask for 384 kbps audio (192 or 128 if the browser cannot), and **Smaller file** is hidden.
+In a wide sheet, a tap on the preview opens a full-page card with the clip title, the cue's caption, its rig and its badge texts. Wide exports ask for 384 kbps audio (192 or 128 if the browser cannot). **Smaller file** works here too and starts off; keep the full file for YouTube.
 
 ### Prestige tag
 

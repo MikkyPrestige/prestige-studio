@@ -78,7 +78,7 @@ try { storage = localStorage; } catch { /* blocked: the view just is not remembe
 // "Smaller file": a lower video bitrate for the MP4 (exportSize.js). Remembered here.
 const smallerEl = document.getElementById("smaller-file");
 smallerEl.checked = loadSmaller(storage);
-smallerEl.addEventListener("change", () => saveSmaller(storage, smallerEl.checked));
+smallerEl.addEventListener("change", () => saveSmaller(storage, smallerEl.checked, formatOf(cueSheet.format)));
 // "Louder voice": the export raises a quiet voiceover (loudness.js). On unless turned off.
 const louderEl = document.getElementById("louder-voice");
 louderEl.checked = loadLouder(storage);
@@ -159,7 +159,7 @@ function syncFormat() {
   frameEl.dataset.format = format.id;
   fitOverlay();
   wideLayout?.apply();
-  smallerEl.closest("label").hidden = !format.allowSmaller;
+  smallerEl.checked = loadSmaller(storage, format); // remembered per format
   btnExportEl.title = exportBtnTitle.replace("1080×1920", `${format.width}×${format.height}`);
 }
 
@@ -698,9 +698,10 @@ const batchDialog = createBatchDialog({
     btnExportEl.disabled = false;
     btnApplyCuesEl.disabled = false;
   },
-  getSmaller: () => smallerEl.checked,
+  getSmaller: (format) => (format === shownFormat ? smallerEl.checked : loadSmaller(storage, format)),
   exportSheet: async (sheet, { signal, onProgress, withAudio }) => {
     const { exportStudioMp4 } = await import("./studio/exporter.js");
+    const format = formatOf(sheet.format);
     stage.setFormat(sheet.format);
     stage.setAccentColor(sheet.accent);
     stage.setBackground(sheet.background, sheet.accent);
@@ -711,7 +712,7 @@ const batchDialog = createBatchDialog({
       audio: withAudio ? audioEnv : null,
       signal,
       onProgress,
-      smaller: smallerEl.checked,
+      smaller: format === shownFormat ? smallerEl.checked : loadSmaller(storage, format),
       louderVoice: louderEl.checked,
     });
   },
@@ -765,7 +766,7 @@ btnExportEl.addEventListener("click", async () => {
   progressBarEl.hidden = false;
   progressBarEl.value = 0;
   const format = formatOf(cueSheet.format);
-  setStatus(`Rendering deterministic ${format.width}×${format.height} @ 30fps MP4${smaller && format.allowSmaller ? " (smaller file)" : ""}...`);
+  setStatus(`Rendering deterministic ${format.width}×${format.height} @ 30fps MP4${smaller ? " (smaller file)" : ""}...`);
 
   try {
     // Loaded on demand: the encoder code is only needed when exporting.

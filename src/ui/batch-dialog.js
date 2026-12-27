@@ -4,7 +4,7 @@
 
 import { btn, h, makeDialog } from "./dom.js";
 import { MAX_BATCH, fileNames, formatBytes, progressLabel, runBatch } from "../studio/batch.js";
-import { formatOf } from "../studio/format.js";
+import { formatOf, VERTICAL, WIDE } from "../studio/format.js";
 import { createZip } from "../studio/zip.js";
 
 /**
@@ -84,7 +84,7 @@ export function createBatchDialog({ listSheets, getSheet, parse, getVoiceover, e
       if (!parsed.sheet) { say(`"${name}" could not be read. Leave it out or fix it first.`, true); return; }
       items.push({ id, name, sheet: parsed.sheet });
     }
-    const files = fileNames(items.map((i) => i.name), getSmaller(), items.map((i) => formatOf(i.sheet.format)));
+    const files = fileNames(items.map((i) => i.name), getSmaller, items.map((i) => formatOf(i.sheet.format)));
     const withAudio = audioBox.checked && !!getVoiceover();
     abort = new AbortController();
     results = [];
@@ -152,8 +152,9 @@ export function createBatchDialog({ listSheets, getSheet, parse, getVoiceover, e
     const vo = getVoiceover();
     audioRow.hidden = !vo;
     audioBox.checked = false;
-    sizeNote.hidden = !getSmaller();
-    sizeNote.textContent = getSmaller() ? "Smaller files are on (the switch next to Export MP4): every clip is encoded at a lower bitrate and gets “small” added to its name." : "";
+    const on = [VERTICAL, WIDE].filter((f) => getSmaller(f));
+    sizeNote.hidden = on.length === 0;
+    sizeNote.textContent = on.length ? `Smaller file is on for ${on.map((f) => (f === WIDE ? "wide" : "vertical")).join(" and ")} clips: they are encoded at a lower bitrate and get “small” added to the name.` : "";
     audioText.textContent = vo ? `Add the loaded voiceover (${vo.name}) to every clip. Only tick this if it fits all of them.` : "";
     render();
     dlg.showModal();

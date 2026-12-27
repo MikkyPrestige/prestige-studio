@@ -9,9 +9,10 @@ const slug = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").re
 
 /** One distinct file name per name, in order (sized by the matching entry of `formats`): "a-1080x1920.mp4", "a-2-1080x1920.mp4" (or "...-small.mp4" for smaller files). */
 export function fileNames(names, smaller = false, formats = []) {
+  // `smaller` is one switch for all, or a function of the format.
   const used = new Set();
   return names.map((n, index) => {
-    const suffix = fileSuffix(smaller, formats[index]);
+    const suffix = fileSuffix(typeof smaller === "function" ? smaller(formats[index]) : smaller, formats[index]);
     const base = slug(n);
     let candidate = `${base}${suffix}`;
     for (let i = 2; used.has(candidate); i++) candidate = `${base}-${i}${suffix}`;

@@ -181,7 +181,7 @@ export async function exportStudioMp4({
   // The stage's shape is the file's shape, so preview and export cannot disagree.
   const frameFormat = stage.format ?? VERTICAL;
   const { width, height } = frameFormat;
-  const bitrate = bitrateFor(smaller && frameFormat.allowSmaller);
+  const bitrate = bitrateFor(smaller);
   const fullCodecString = await pickVideoCodecString(bitrate, frameFormat);
   throwIfAborted();
 

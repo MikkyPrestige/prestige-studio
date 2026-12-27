@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { BITRATES, SMALLER_KEY, bitrateFor, fileSuffix, loadSmaller, saveSmaller } from "../src/studio/exportSize.js";
+import { WIDE } from "../src/studio/format.js";
 import { SUFFIX, fileNames } from "../src/studio/batch.js";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -55,6 +56,15 @@ describe("smaller file: remembering the switch", () => {
     expect(() => saveSmaller(boom, true)).not.toThrow();
     expect(() => saveSmaller(null, true)).not.toThrow();
   });
+  it("remembers vertical and wide apart, so wide starts off", () => {
+    const m = new Map();
+    const s = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) };
+    saveSmaller(s, true);
+    expect(loadSmaller(s, WIDE)).toBe(false);
+    saveSmaller(s, true, WIDE);
+    saveSmaller(s, false);
+    expect([loadSmaller(s), loadSmaller(s, WIDE)]).toEqual([false, true]);
+  });
   it("only the stored value 1 counts as on", () => {
     const s = memory();
     s.setItem(SMALLER_KEY, "true");
@@ -66,20 +76,20 @@ describe("smaller file: wired into the page and the exporter", () => {
   it("the exporter takes smaller, picks the bitrate from it for the check and the encoder, and has no fixed bitrate left", () => {
     expect(exporter).not.toMatch(/VIDEO_BITRATE/);
     expect(exporter).toMatch(/smaller = false/);
-    expect(exporter).toMatch(/const bitrate = bitrateFor\(smaller && frameFormat\.allowSmaller\)/);
+    expect(exporter).toMatch(/const bitrate = bitrateFor\(smaller\)/);
     expect(exporter).toMatch(/pickVideoCodecString\(bitrate, frameFormat\)/);
     expect(exporter.match(/new Quality\(\{ bitrate \}\)/g)?.length).toBe(3); // video check, video, audio check
   });
   it("the page has the switch, main.js remembers it, and both exports use it", () => {
     expect(html).toMatch(/<input id="smaller-file" type="checkbox"/);
     expect(html).toMatch(/Smaller file/);
-    expect(main).toMatch(/smallerEl\.checked = loadSmaller\(storage\)/);
-    expect(main).toMatch(/saveSmaller\(storage, smallerEl\.checked\)/);
-    expect(main).toMatch(/smaller: smallerEl\.checked,/); // batch
+    expect(main).toMatch(/smallerEl\.checked = loadSmaller\(storage, format\)/);
+    expect(main).toMatch(/saveSmaller\(storage, smallerEl\.checked, formatOf\(cueSheet\.format\)\)/);
+    expect(main).toMatch(/smaller: format === shownFormat \? smallerEl\.checked : loadSmaller\(storage, format\),/); // batch
     expect(main).toMatch(/const smaller = smallerEl\.checked;/); // single
     expect(main).toMatch(/\n      smaller,\n/);
     expect(main).toMatch(/fileSuffix\(smaller, format\)/);
-    expect(main).toMatch(/getSmaller: \(\) => smallerEl\.checked/);
+    expect(main).toMatch(/getSmaller: \(format\) => \(format === shownFormat \? smallerEl\.checked : loadSmaller\(storage, format\)\)/);
   });
   it("the switch is locked while an export or a batch runs, and unlocked after", () => {
     expect(main.match(/smallerEl\.disabled = true/g)?.length).toBe(2);
@@ -95,8 +105,8 @@ describe("smaller file: wired into the page and the exporter", () => {
 describe("smaller file: the Batch export dialog", () => {
   it("names its files from the switch, tells you when it is on, and defaults to off", () => {
     expect(batchDialog).toMatch(/getSmaller = \(\) => false/);
-    expect(batchDialog).toMatch(/fileNames\(items\.map\(\(i\) => i\.name\), getSmaller\(\), /);
-    expect(batchDialog).toMatch(/sizeNote\.hidden = !getSmaller\(\)/);
-    expect(batchDialog).toMatch(/Smaller files are on/);
+    expect(batchDialog).toMatch(/fileNames\(items\.map\(\(i\) => i\.name\), getSmaller, /);
+    expect(batchDialog).toMatch(/sizeNote\.hidden = on\.length === 0/);
+    expect(batchDialog).toMatch(/Smaller file is on for/);
   });
 });

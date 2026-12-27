@@ -28,8 +28,9 @@ describe("formats", () => {
   });
   it("names files by size, and wide has no smaller file", () => {
     expect(fileSuffix(false, WIDE)).toBe("-1920x1080.mp4");
-    expect(fileSuffix(true, WIDE)).toBe("-1920x1080.mp4");
-    expect(fileNames(["a", "b"], true, [WIDE])).toEqual(["a-1920x1080.mp4", "b-1080x1920-small.mp4"]);
+    expect(fileSuffix(true, WIDE)).toBe("-1920x1080-small.mp4");
+    expect(fileNames(["a", "b"], true, [WIDE])).toEqual(["a-1920x1080-small.mp4", "b-1080x1920-small.mp4"]);
+    expect(fileNames(["a", "b"], (f) => f !== WIDE, [WIDE])).toEqual(["a-1920x1080.mp4", "b-1080x1920-small.mp4"]);
   });
 });
 
