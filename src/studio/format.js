@@ -15,7 +15,7 @@ export const VERTICAL = Object.freeze({
   zoom: 1,
   badgeScale: 1,
   // Where captions sit by default, percent from the top, per caption style.
-  captionY: Object.freeze({ box: 86, lyric: 76 }),
+  captionY: Object.freeze({ box: 86, lyric: 86 }),
   lyricScale: 1,
   fit: Object.freeze({}),
 });

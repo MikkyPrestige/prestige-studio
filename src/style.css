@@ -1468,6 +1468,18 @@ body {
   display: none;
 }
 
+.cy-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cy-range {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+
 /* ---- laptop layout (ui/wide-screen.js moves the panels) ---- */
 .studio-shell[data-side-panel] .stage-column {
   position: sticky;

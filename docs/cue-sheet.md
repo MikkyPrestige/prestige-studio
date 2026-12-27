@@ -6,7 +6,7 @@ A cue sheet is one JSON object: clip settings at the top level and a list of tim
 
 ### JSON Cue Sheet Engine
 
-Define clip duration, accent color, camera/rig choreography, and timed on-screen captions in a single structured JSON payload. Captions fit their text, fade between cues, and accept `\n` for manual line breaks. Captions sit at 86% of the frame height by default, the lowest height that is still clear of the Shorts, Reels and TikTok buttons, which leaves the rigs the most room; the brand strip sits near the top at 120 px; set `"captionY"` (a percentage, 50 to 92) at the top level of a sheet to move them. Past 86 the validator warns that Shorts, Reels and TikTok may cover them.
+Define clip duration, accent color, camera/rig choreography, and timed on-screen captions in a single structured JSON payload. Captions fit their text, fade between cues, and accept `\n` for manual line breaks. Captions sit at 86% of the frame height by default, the lowest height that is still clear of the Shorts, Reels and TikTok buttons, which leaves the rigs the most room; the brand strip sits near the top at 120 px; set `"captionY"` (a percentage, 50 to 92) at the top level of a sheet to move them. Past 86 the validator warns that Shorts, Reels and TikTok may cover them. The Sheet panel has a **Caption position** slider that writes the same field, and **Default** removes it.
 
 ### Dynamic Label & Badge Overrides
 
@@ -32,7 +32,7 @@ A cue can carry `"wordStarts"`: when each word of its caption begins, in clip se
 
 ### Lyric caption style
 
-Set `"captionStyle": "lyric"` at the top level of a sheet for song videos: big text, no dark box, a dark outline so it reads over the rigs, in both the preview and the MP4. When a cue has `wordStarts`, the words wait dimmed until they are sung, the word being sung takes the accent colour, and sung words stay bright; without word times every word shows in full. It sits a little higher by default (76%, since it can take three tall lines; `captionY` still moves it), and the validator counts about 20 characters to a line instead of 38. `"box"` (or leaving it out) is the old look. Anything else warns and uses the box.
+Set `"captionStyle": "lyric"` at the top level of a sheet for song videos: big text, no dark box, a dark outline so it reads over the rigs, in both the preview and the MP4. When a cue has `wordStarts`, the words wait dimmed until they are sung, the word being sung takes the accent colour, and sung words stay bright; without word times every word shows in full. It shares the 86% default; a three-line lyric there reaches low enough that the apps' own text can sit close to it, so move it with `captionY` if it does, and the validator counts about 20 characters to a line instead of 38. `"box"` (or leaving it out) is the old look. Anything else warns and uses the box.
 
 ## Look
 

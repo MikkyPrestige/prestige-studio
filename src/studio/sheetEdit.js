@@ -9,7 +9,7 @@
 import { VERTICAL, WIDE } from "./format.js";
 import { ACTION_REGISTRY } from "./actions.js";
 import { PARAM_LIMITS } from "./rigs/limits.js";
-import { CAPTION_STYLES, captionText, captionWords, readWordStarts } from "./captions.js";
+import { CAPTION_STYLES, CAPTION_Y_PERCENT, captionText, captionWords, readWordStarts } from "./captions.js";
 import { spreadWordStarts } from "./transcript.js";
 import { BACKGROUNDS, BACKGROUND_CHOICES, DEFAULT_BACKGROUND, isPalette } from "./background.js";
 import { inSync, insertKey } from "./cueOps.js";
@@ -115,6 +115,19 @@ export function applySheetField(text, field, value) {
           : isPalette(value)
             ? `Background: ${pick.label}, ${pick.hint.charAt(0).toLowerCase()}${pick.hint.slice(1)}.`
             : `Background: ${value}.`;
+    }
+  } else if (field === "captionY") {
+    const L = CAPTION_Y_PERCENT;
+    if (value === null) {
+      delete parsed.captionY;
+      message = "Caption height: back to the default.";
+    } else {
+      const n = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+      if (typeof n !== "number" || !Number.isFinite(n)) return { error: "Caption height must be a number." };
+      const y = Math.round(Math.min(L.max, Math.max(L.min, n)));
+      if (parsed.captionY === undefined) parsed = insertKey(parsed, "cues", "captionY", y); // sits with the other settings, before the cues
+      else parsed.captionY = y;
+      message = `Caption height is now ${y}.${y > L.safeMax && parsed.format !== "16:9" ? " This low, Shorts, Reels and TikTok may draw over it." : ""}`;
     }
   } else if (field === "logo") {
     if (typeof value !== "boolean") return { error: "The logo must be on or off." };

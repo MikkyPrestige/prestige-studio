@@ -190,7 +190,7 @@ describe("wide framing", () => {
   });
   it("captions sit lower by default in wide; a sheet's captionY still wins", () => {
     expect([resolveCaptionY(undefined, "box", WIDE), resolveCaptionY(undefined, "lyric", WIDE)]).toEqual([89, 87]);
-    expect([resolveCaptionY(undefined, "box"), resolveCaptionY(undefined, "lyric")]).toEqual([86, 76]);
+    expect([resolveCaptionY(undefined, "box"), resolveCaptionY(undefined, "lyric")]).toEqual([86, 86]);
     expect(resolveCaptionY(70, "box", WIDE)).toBe(70);
   });
 });

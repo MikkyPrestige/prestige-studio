@@ -5,6 +5,8 @@
 // whatever the sheet says afterwards. Text from people or the registry is set
 // with textContent or value.
 
+import { CAPTION_Y_PERCENT, resolveCaptionY } from "../studio/captions.js";
+import { formatOf } from "../studio/format.js";
 import { btn, h } from "./dom.js";
 import { createInlineNote } from "./inline-note.js";
 import { ACCENT_GROUPS, ACCENT_GROUP_LABEL, ACCENT_SWATCHES, accentNote, accentStatus, autoAccent } from "../studio/looks.js";
@@ -104,6 +106,12 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
       onclick: () => commit(onSheet("captionStyle", s.id)),
     }));
 
+  const height = h("input", {
+    type: "range", class: "cy-range", min: String(CAPTION_Y_PERCENT.min), max: String(CAPTION_Y_PERCENT.max), step: "1", "aria-label": "Caption height: further right is lower in the frame",
+  });
+  height.addEventListener("change", () => commit(onSheet("captionY", Number(height.value))));
+  const heightReset = h("button", { type: "button", class: "btn secondary small", text: "Default", onclick: () => commit(onSheet("captionY", null)) });
+
   const logoBtns = LOGO_CHOICES.map((c) =>
     h("button", {
       type: "button", class: "btn secondary small seg", text: c.label, title: c.hint, "aria-pressed": "false", "data-logo": String(c.id),
@@ -150,6 +158,7 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
       field("Logo", h("div", { class: "seg-row" }, ...logoBtns))),
     field("Prestige tag", h("div", { class: "seg-row" }, ...brandBtns)),
     field("Captions", h("div", { class: "seg-row" }, ...styleBtns)),
+    field("Caption position (higher to lower)", h("div", { class: "cy-row" }, height, heightReset)),
     field("Background", backdropPicker));
 
   // ---- cue group ----
@@ -350,6 +359,8 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
     custom.value = /^#[0-9a-f]{6}$/i.test(sheet.accent) ? sheet.accent.toLowerCase() : "#ff2975";
     const style = sheet.captionStyle === "lyric" ? "lyric" : "box";
     styleBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(STYLES[i].id === style)));
+    height.value = String(resolveCaptionY(sheet.captionY, style, formatOf(sheet.format)));
+    heightReset.disabled = sheet.captionY === undefined || sheet.captionY === null;
     const logoOn = sheet.logo !== false;
     logoBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(LOGO_CHOICES[i].id === logoOn)));
     const brandOn = sheet.brand !== false;
@@ -401,6 +412,6 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
     },
     clearNote: note.clear,
     // For tests and callers that want the pieces.
-    els: { title, duration, rig, caption, swatchBtns, styleBtns, logoBtns, brandBtns, formatBtns, backdropBtns, custom, autoBtn, undoBtn, accentCard, fitNote, noteEl, cueHeading, noCue, cueBody, rigSummary, settings, settingsSummary, settingsBody, wtDetails, wtSummary, wtHint, wtList, spreadBtn },
+    els: { title, duration, height, heightReset, rig, caption, swatchBtns, styleBtns, logoBtns, brandBtns, formatBtns, backdropBtns, custom, autoBtn, undoBtn, accentCard, fitNote, noteEl, cueHeading, noCue, cueBody, rigSummary, settings, settingsSummary, settingsBody, wtDetails, wtSummary, wtHint, wtList, spreadBtn },
   };
 }

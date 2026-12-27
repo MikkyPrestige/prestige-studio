@@ -15,8 +15,8 @@ export const CAPTION_LIFT_EM = 0.5;
 // A sheet can override it with "captionY". Shorts, Reels and TikTok cover the
 // bottom of the frame with their own buttons and text, so lower than `safeMax`
 // risks the caption being hidden behind them.
-// The lyric style is taller (up to three big lines), so it defaults higher.
-export const CAPTION_Y_PERCENT = { default: 86, lyricDefault: 76, min: 50, max: 92, safeMax: 86 };
+// The lyric style is taller (up to three big lines); it sits low so it stays clear of the rigs.
+export const CAPTION_Y_PERCENT = { default: 86, lyricDefault: 86, min: 50, max: 92, safeMax: 86 };
 
 // "box" is the default: a dark box under small text. "lyric" is big text with
 // no box, for songs: words wait dimmed until they are sung (when the cue has

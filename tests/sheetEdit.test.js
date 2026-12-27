@@ -420,3 +420,21 @@ describe("applyCueParam: safety", () => {
     }
   });
 });
+
+describe("caption height", () => {
+  const base = text(sheet());
+  const edit = (value, from = base) => applySheetField(from, "captionY", value);
+  it("writes, clamps, rounds and clears captionY", () => {
+    const read = (r) => JSON.parse(r.text).captionY;
+    expect(read(edit(70.4))).toBe(70);
+    expect(read(edit(10))).toBe(50);
+    expect(read(edit(99))).toBe(92);
+    expect(read(edit(null, edit(70).text))).toBeUndefined();
+    expect(edit("low").error).toBeTruthy();
+  });
+  it("warns only for a vertical sheet set below the safe height", () => {
+    expect(edit(90).message).toMatch(/draw over/);
+    expect(edit(86).message).not.toMatch(/draw over/);
+    expect(edit(90, text(sheet({ format: "16:9" }))).message).not.toMatch(/draw over/);
+  });
+});

@@ -52,10 +52,10 @@ describe("caption style helpers", () => {
     expect(resolveCaptionStyle("lyric")).toBe("lyric");
     for (const v of ["box", "LYRIC", "", null, undefined, 3]) expect(resolveCaptionStyle(v)).toBe("box");
   });
-  it("the lyric style sits higher by default, and a sheet's captionY still wins and is clamped", () => {
+  it("the lyric style shares the low default, and a sheet's captionY still wins and is clamped", () => {
     expect(resolveCaptionY(undefined)).toBe(CAPTION_Y_PERCENT.default);
     expect(resolveCaptionY(undefined, "lyric")).toBe(CAPTION_Y_PERCENT.lyricDefault);
-    expect(CAPTION_Y_PERCENT.lyricDefault).toBeLessThan(CAPTION_Y_PERCENT.default);
+    expect(CAPTION_Y_PERCENT.lyricDefault).toBe(CAPTION_Y_PERCENT.default);
     expect(resolveCaptionY(70, "lyric")).toBe(70);
     expect(resolveCaptionY(10, "lyric")).toBe(CAPTION_Y_PERCENT.min);
   });

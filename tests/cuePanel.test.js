@@ -121,6 +121,26 @@ describe("cue panel", () => {
     });
   });
 
+  describe("caption position slider", () => {
+    it("shows the style's default, or the sheet's own value", () => {
+      const { panel, state, e } = setup();
+      expect(e.height.value).toBe("86");
+      expect(e.heightReset.disabled).toBe(true);
+      state.sheet = { ...baseSheet(), captionY: 70 };
+      panel.refresh();
+      expect(e.height.value).toBe("70");
+      expect(e.heightReset.disabled).toBe(false);
+    });
+    it("writes the number, and Default removes it", () => {
+      const { e, calls } = setup();
+      e.height.value = "64";
+      e.height.fire("change");
+      e.heightReset.fire("click");
+      expect(calls.sheet).toContainEqual(["captionY", 64]);
+      expect(calls.sheet).toContainEqual(["captionY", null]);
+    });
+  });
+
   describe("showing the cue at the playhead", () => {
     it("starts with no cue", () => {
       const { e } = setup();
