@@ -8,7 +8,7 @@ import { BRAND_PALETTE } from "./schema.js";
 import { ActionRig, PARAM_LIMITS, clampParam, clampRange } from "./actions.js";
 import { cueProgress } from "./cues.js";
 import { EXPOSURE, GLOW_BASE, glowStrength } from "./glow.js";
-import { VERTICAL, formatOf, framingFor } from "./format.js";
+import { VERTICAL, formatOf, framingFor, WIDE } from "./format.js";
 import { backgroundPixels, fogColour, isPalette, resolveBackground } from "./background.js";
 
 import { OUTPUT_WIDTH, OUTPUT_HEIGHT, OUTPUT_FPS } from "./stage-constants.js";
@@ -246,6 +246,7 @@ export class PrestigeStage {
         this.camera.zoom = framing.zoom;
         this.camera.updateProjectionMatrix();
       }
+      this.actionRig.wide = (this.format ?? VERTICAL) === WIDE; // some rigs have a wider layout
       this.actionRig.applyCue(c, cueProgress(c, timeSec), timeSec, this.camera, audio, pose);
       restore = this._scaleBadges(framing.badgeScale);
     };

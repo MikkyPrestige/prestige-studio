@@ -3,6 +3,11 @@ import { SURFACE_GLOW } from "../../stage-constants.js";
 
 // Scales the whole rig so its widest moment keeps about 7% of margin at each side of the frame.
 const FIT = 0.92;
+// wide video: [vertical, wide] widths of the shell, label and tape, and how far out the reels sit
+const SHELL = [3.4, 5.4];
+const LABEL = [2.9, 4.9];
+const TAPE = [2.3, 4.0];
+const REEL_X = [0.8, 1.55];
 
 // A cassette with both reels turning. The tape moves from the left reel to the right over the cue.
 function face(geo) {
@@ -13,15 +18,15 @@ function face(geo) {
 function buildCassetteReels(rig) {
   rig.cassetteGroup.visible = false;
   rig.cassetteGroup.scale.setScalar(FIT);
-  const bodyGeo = new THREE.BoxGeometry(3.4, 2.2, 0.3);
+  const bodyGeo = new THREE.BoxGeometry(SHELL[0], 2.2, 0.3);
   const body = new THREE.Mesh(bodyGeo, rig.obsidianMat);
   body.add(rig.bodyEdges(bodyGeo));
 
-  const labelGeo = new THREE.BoxGeometry(2.9, 0.5, 0.06);
+  const labelGeo = new THREE.BoxGeometry(LABEL[0], 0.5, 0.06);
   const label = new THREE.Mesh(labelGeo, rig.tintMat(SURFACE_GLOW));
   label.position.set(0, 0.7, 0.17);
 
-  const reels = [-0.8, 0.8].map((x) => {
+  const reels = [-REEL_X[0], REEL_X[0]].map((x) => {
     const g = new THREE.Group();
     g.position.set(x, -0.15, 0.2);
     const spoolGeo = face(new THREE.CylinderGeometry(1, 1, 0.08, 40));
@@ -43,12 +48,12 @@ function buildCassetteReels(rig) {
     return { g, spool, hub };
   });
 
-  const tapeGeo = new THREE.BoxGeometry(2.3, 0.04, 0.05);
+  const tapeGeo = new THREE.BoxGeometry(TAPE[0], 0.04, 0.05);
   const tape = new THREE.Mesh(tapeGeo, rig.glowMat);
   tape.position.set(0, -0.98, 0.2);
 
   rig.cassetteGroup.add(body, label, tape, ...reels.map((r) => r.g));
-  rig.cassette = { reels };
+  rig.cassette = { reels, body, label, tape };
 }
 
 export const parts = [{ name: "CassetteReels", group: "cassetteGroup", build: buildCassetteReels }];
@@ -61,7 +66,14 @@ export const entries = {
     update(rig, { u, t, time, energyAt }) {
       rig.cassetteGroup.visible = true;
       const wind = Math.min(1, Math.max(0, u));
-      const [left, right] = rig.cassette.reels;
+      const { reels, body, label, tape } = rig.cassette;
+      const [left, right] = reels;
+      const w = rig.wide ? 1 : 0;
+      body.scale.x = SHELL[w] / SHELL[0];
+      label.scale.x = LABEL[w] / LABEL[0];
+      tape.scale.x = TAPE[w] / TAPE[0];
+      left.g.position.x = -REEL_X[w];
+      right.g.position.x = REEL_X[w];
       left.spool.scale.set(0.82 - wind * 0.4, 0.82 - wind * 0.4, 1);
       right.spool.scale.set(0.42 + wind * 0.4, 0.42 + wind * 0.4, 1);
       // the hubs turn faster as their spool gets smaller, like real tape

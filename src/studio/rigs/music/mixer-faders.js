@@ -5,6 +5,7 @@ const FIT = 0.96;
 
 // A mixing desk: six channel strips with a fader that slides and a knob that turns.
 const CH = 6;
+const WIDE_CH = 11;
 const GAP = 0.56;
 const TRAVEL = 1.15; // the cap moves from -TRAVEL to +TRAVEL
 
@@ -17,15 +18,17 @@ function buildMixerFaders(rig) {
   const tickGeo = new THREE.BoxGeometry(0.1, 0.03, 0.03);
   const knobGeo = new THREE.CylinderGeometry(0.17, 0.17, 0.14, 24);
   knobGeo.rotateX(Math.PI / 2);
-  for (let i = 0; i < CH; i++) {
+  for (let i = 0; i < WIDE_CH; i++) {
     const x = (i - (CH - 1) / 2) * GAP;
     const slot = new THREE.Mesh(slotGeo, rig.obsidianMat);
     slot.add(rig.barEdges(slotGeo));
     slot.position.set(x, -0.35, 0);
+    const ticks = [];
     for (let k = 0; k < 7; k++) {
       const tick = new THREE.Mesh(tickGeo, rig.glowMat);
       tick.position.set(x - 0.2, -0.35 + (k - 3) * 0.38, 0.02);
       rig.mixerGroup.add(tick);
+      ticks.push(tick);
     }
     const cap = new THREE.Mesh(capGeo, rig.obsidianMat);
     cap.add(rig.bodyEdges(capGeo));
@@ -39,9 +42,9 @@ function buildMixerFaders(rig) {
     knob.add(pointer);
     knob.position.set(x, 1.55, 0);
     rig.mixerGroup.add(slot, cap, knob);
-    strips.push({ cap, knob, x });
+    strips.push({ cap, knob, slot, ticks });
   }
-  rig.mixer = { strips };
+  rig.mixer = { strips: strips.slice(0, CH), extra: strips.slice(CH) };
 }
 
 export const parts = [{ name: "MixerFaders", group: "mixerGroup", build: buildMixerFaders }];
@@ -53,7 +56,13 @@ export const entries = {
     params: [],
     update(rig, { t, time, energyAt }) {
       rig.mixerGroup.visible = true;
-      rig.mixer.strips.forEach(({ cap, knob, x }, i) => {
+      const count = rig.wide ? WIDE_CH : CH;
+      [...rig.mixer.strips, ...rig.mixer.extra].forEach(({ cap, knob, slot, ticks }, i) => {
+        const x = (i - (count - 1) / 2) * GAP;
+        for (const part of [cap, knob, slot, ...ticks]) part.visible = i < count;
+        slot.position.x = x;
+        knob.position.x = x;
+        for (const tick of ticks) tick.position.x = x - 0.2;
         const drift = 0.5 + 0.5 * Math.sin(t * (0.9 + i * 0.23) + i * 1.7);
         const level = energyAt
           ? Math.min(1, energyAt(time - i * 0.05) * (0.55 + 0.45 * drift) * 1.2)

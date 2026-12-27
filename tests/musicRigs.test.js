@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
@@ -430,5 +431,33 @@ describe("music rigs", () => {
     for (const id of ["KEYBOARD_ROLL", "MICROPHONE"]) {
       for (const t of [0.3, 1.7]) expect(extent(mount(id, t).scene).min.y, `${id} at ${t}`).toBeGreaterThan(-1.95);
     }
+  });
+});
+
+describe("wide layouts", () => {
+  // [rig, how many pieces show] in vertical and in wide
+  const shown = {
+    KEYBOARD_ROLL: (rig) => rig.keys.whites.filter((w) => w.pivot.visible).length,
+    EQ_LED_BARS: (rig) => [...rig.eqLed.cols, ...rig.eqLed.extra].filter((c) => c[0].visible).length,
+    MIXER_FADERS: (rig) => [...rig.mixer.strips, ...rig.mixer.extra].filter((s) => s.cap.visible).length,
+    DRUM_PAD_MATRIX: (rig) => [...rig.drum.pads, ...rig.drum.extra].filter((p) => p.m.visible).length,
+    CASSETTE_REELS: (rig) => rig.cassette.reels[1].g.position.x,
+    VU_NEEDLE: (rig) => rig.vu.meters[1].position.x,
+  };
+  const want = { KEYBOARD_ROLL: [7, 14], EQ_LED_BARS: [10, 20], MIXER_FADERS: [6, 11], DRUM_PAD_MATRIX: [16, 32], CASSETTE_REELS: [0.8, 1.55], VU_NEEDLE: [0, 1.8] };
+
+  it.each(Object.keys(want))("%s spreads out in wide and comes back", (id) => {
+    const { rig } = mount(id, 1);
+    const draw = (wide) => {
+      rig.wide = wide;
+      ACTION_REGISTRY[id].update(rig, { u: 0.25, t: 1, time: 1, local: 1, energy: 0, energyAt: null, params: {} });
+      return shown[id](rig);
+    };
+    expect([draw(false), draw(true), draw(false)]).toEqual([...want[id], want[id][0]]);
+  });
+
+  it("the stage tells the rigs which shape it is", () => {
+    const stage = readFileSync(new URL("../src/studio/stage.js", import.meta.url), "utf8");
+    expect(stage).toMatch(/this\.actionRig\.wide = \(this\.format \?\? VERTICAL\) === WIDE/);
   });
 });

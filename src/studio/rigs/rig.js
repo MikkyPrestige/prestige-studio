@@ -23,6 +23,7 @@ export class ActionRig {
   constructor(scene, accentColor) {
     this.scene = scene;
     this.accentColor = accentColor;
+    this.wide = false; // set by the stage: rigs with a wide layout read it
     this.accentHex = `#${accentColor.getHexString()}`;
     this.root = new THREE.Group();
     this.scene.add(this.root);

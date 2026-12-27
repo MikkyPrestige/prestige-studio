@@ -51,7 +51,7 @@ function buildVuNeedle(rig) {
   const left = buildMeter(rig, 1.1);
   const right = buildMeter(rig, -1.1);
   rig.vuGroup.add(left.g, right.g);
-  rig.vu = { left: left.needle, right: right.needle };
+  rig.vu = { left: left.needle, right: right.needle, meters: [left.g, right.g] };
 }
 
 // A meter's reading: rises with the newest loudness and falls slowly.
@@ -70,6 +70,10 @@ export const entries = {
     params: [],
     update(rig, { t, time, energyAt }) {
       rig.vuGroup.visible = true;
+      // stacked in a tall frame, side by side in a wide one
+      const [a, b] = rig.vu.meters;
+      a.position.set(rig.wide ? -1.8 : 0, rig.wide ? 0.3 : 1.1, 0);
+      b.position.set(rig.wide ? 1.8 : 0, rig.wide ? 0.3 : -1.1, 0);
       const read = (lag, ph) => (energyAt ? vuReading(energyAt, time, lag) * 1.15 : 0.5 + 0.4 * Math.sin(t * 1.7 + ph));
       const angle = (v) => SWEEP - Math.min(1, v) * SWEEP * 2; // rotation.z: positive turns left
       rig.vu.left.rotation.z = angle(read(0, 0));

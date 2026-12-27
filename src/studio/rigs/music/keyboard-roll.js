@@ -15,8 +15,12 @@ const NOTE_H = 0.46;
 const POOL = 6;
 const PATTERN = [0, 2, 4, 2, 5, 4, 2, 0, 1, 3, 5, 3, 6, 5, 3, 1];
 const BLACK_AFTER = [0, 1, 3, 4, 5]; // a black key sits after these white keys
+// Wide video has room for two octaves, and a melody that uses both.
+const WIDE_WHITE = WHITE * 2;
+const WIDE_PATTERN = [0, 9, 4, 11, 5, 11, 4, 2, 8, 3, 12, 3, 13, 5, 10, 8];
+const WIDE_AHEAD = 4; // notes further off than this would cross the title
 
-const laneX = (lane) => (lane - (WHITE - 1) / 2) * KEY_W;
+const laneX = (lane, count = WHITE) => (lane - (count - 1) / 2) * KEY_W;
 
 function buildKeyboardRoll(rig) {
   rig.keysGroup.visible = false;
@@ -24,7 +28,7 @@ function buildKeyboardRoll(rig) {
   rig.keysGroup.position.y = 0.35; // keeps the keys clear of a caption in the lower part of the frame
   const g = rig.keysGroup;
   const whites = [];
-  for (let i = 0; i < WHITE; i++) {
+  for (let i = 0; i < WIDE_WHITE; i++) {
     const geo = new THREE.BoxGeometry(KEY_W - 0.04, 1.5, 0.16);
     const key = new THREE.Mesh(geo, rig.obsidianMat);
     key.add(rig.barEdges(geo));
@@ -36,12 +40,14 @@ function buildKeyboardRoll(rig) {
     g.add(pivot);
     whites.push({ pivot, key });
   }
-  for (const i of BLACK_AFTER) {
+  const blacks = [];
+  for (const i of [...BLACK_AFTER, ...BLACK_AFTER.map((b) => b + WHITE)]) {
     const geo = new THREE.BoxGeometry(0.26, 0.9, 0.2);
     const key = new THREE.Mesh(geo, rig.obsidianMat);
     key.add(rig.bodyEdges(geo));
     key.position.set(laneX(i) + KEY_W / 2, KEY_TOP - 0.45, 0.1);
     g.add(key);
+    blacks.push({ key, after: i });
   }
   const notes = [];
   for (let j = 0; j < POOL; j++) {
@@ -56,7 +62,7 @@ function buildKeyboardRoll(rig) {
   rail.add(rig.bodyEdges(railGeo));
   rail.position.set(0, KEY_TOP + 0.04, 0.02);
   g.add(rail);
-  rig.keys = { whites, notes };
+  rig.keys = { whites, blacks, rail, notes };
 }
 
 export const parts = [{ name: "KeyboardRoll", group: "keysGroup", build: buildKeyboardRoll }];
@@ -74,8 +80,17 @@ export const entries = {
       const whole = Math.floor(beatNo);
       const since = beatNo - whole;
       const gain = energyAt ? 0.85 + 0.35 * energyAt(time) : 1;
-      const pressed = PATTERN[whole % PATTERN.length];
+      const count = rig.wide ? WIDE_WHITE : WHITE;
+      const pattern = rig.wide ? WIDE_PATTERN : PATTERN;
+      const pressed = pattern[whole % pattern.length];
+      rig.keys.rail.scale.x = (count * KEY_W + 0.1) / (WHITE * KEY_W + 0.1);
+      rig.keys.blacks.forEach(({ key, after }) => {
+        key.visible = after < count - 1;
+        key.position.x = laneX(after, count) + KEY_W / 2;
+      });
       rig.keys.whites.forEach(({ pivot, key }, i) => {
+        pivot.visible = i < count;
+        pivot.position.x = laneX(i, count);
         const on = i === pressed;
         key.material = on ? rig.tintMat(SOLID_LIT) : rig.obsidianMat;
         pivot.rotation.x = on ? -0.1 * (1 - since * 0.5) : 0;
@@ -84,9 +99,9 @@ export const entries = {
         const k = whole + j;
         const ahead = k - beatNo; // beats until this note lands (negative while it is playing)
         const h = ahead < 0 ? NOTE_H * (1 + ahead) : NOTE_H; // a playing note is eaten by its key
-        note.visible = h > 0.02;
+        note.visible = h > 0.02 && !(rig.wide && ahead > WIDE_AHEAD);
         note.scale.set(gain, Math.max(0.01, h / NOTE_H), 1);
-        note.position.set(laneX(PATTERN[k % PATTERN.length]), KEY_TOP + h / 2 + Math.max(0, ahead) * STEP, 0.02);
+        note.position.set(laneX(pattern[k % pattern.length], count), KEY_TOP + h / 2 + Math.max(0, ahead) * STEP, 0.02);
         note.material = ahead < 1 ? rig.tintMat(SOLID_LIT) : rig.tintMat(SURFACE_GLOW);
       });
     },

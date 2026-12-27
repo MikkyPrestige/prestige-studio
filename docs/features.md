@@ -115,6 +115,8 @@ Frame-by-frame offscreen rendering via Three.js and Mediabunny with optional AAC
 
 The **Format** row switches a sheet between vertical (1080×1920) and wide (1920×1080, for YouTube); see [Format](cue-sheet.md#format). Vertical is the default, and the sections below give its numbers.
 
+Six music rigs have their own wide layout: the keyboard has two octaves, the LED equaliser twenty columns, the mixer eleven strips, the drum machine eight columns, the cassette a longer shell and the VU meters sit side by side.
+
 ### Smaller file
 
 a *Smaller file* switch next to **Export MP4** encodes the video at 5 Mbps instead of 8 (audio is not changed), and the file name ends in `-small.mp4` so you can tell it from a normal one. It is remembered in the browser, apart for vertical and wide (5 Mbps is under what YouTube recommends for 1080p, so keep the full file for uploads there), locked while an export runs, and Batch export follows it (a note in the dialog says so). A busy clip comes out about a third smaller; a simple one barely changes, because the encoder already uses less than it is allowed. The lower bitrate shows a little more blockiness in smooth backgrounds when the contrast is stretched far beyond what a viewer sees. The numbers live in `src/studio/exportSize.js`, checked by `tests/exportSize.test.js`.
