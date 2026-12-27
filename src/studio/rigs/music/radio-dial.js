@@ -11,8 +11,10 @@ const LOW = 88;
 const HIGH = 108;
 const W = 2.8;
 const LEDS = 5;
+const WIDE_W = 6.0; // wide video: a longer dial and more signal lights
+const WIDE_LEDS = 11;
 
-const xAt = (f) => -W / 2 + ((f - LOW) / (HIGH - LOW)) * W;
+const xAt = (f, width = W) => -width / 2 + ((f - LOW) / (HIGH - LOW)) * width;
 
 function buildRadioDial(rig) {
   rig.radioGroup.visible = false;
@@ -28,18 +30,20 @@ function buildRadioDial(rig) {
   glass.add(rig.fatEdges(glassGeo, { width: 3 }));
   glass.position.set(0, 0.85, 0);
   g.add(glass);
+  const ticks = [];
   for (let f = LOW; f <= HIGH; f++) {
     const major = (f - LOW) % 4 === 0;
     const tick = new THREE.Mesh(new THREE.BoxGeometry(major ? 0.05 : 0.03, major ? 0.38 : 0.2, 0.03), rig.tintMat(major ? 0.9 : 0.6));
     tick.position.set(xAt(f), 0.85 - (major ? 0.0 : 0.09), 0.04);
     g.add(tick);
+    ticks.push({ tick, f });
   }
   const needleGeo = new THREE.BoxGeometry(0.06, 1.05, 0.05);
   const needle = new THREE.Mesh(needleGeo, rig.tintMat(SURFACE_GLOW));
   needle.position.set(0, 0.85, 0.09);
   g.add(needle);
   const leds = [];
-  for (let i = 0; i < LEDS; i++) {
+  for (let i = 0; i < WIDE_LEDS; i++) {
     const geo = new THREE.BoxGeometry(0.34, 0.2, 0.06);
     const led = new THREE.Mesh(geo, rig.obsidianMat);
     led.add(rig.bodyEdges(geo));
@@ -48,14 +52,16 @@ function buildRadioDial(rig) {
     leds.push(led);
   }
   // speaker grille
+  const slots = [];
   for (let i = 0; i < 5; i++) {
     const geo = new THREE.BoxGeometry(2.4, 0.07, 0.04);
     const slot = new THREE.Mesh(geo, rig.obsidianMat);
     slot.add(rig.barEdges(geo));
     slot.position.set(0, -0.7 - i * 0.18, 0);
     g.add(slot);
+    slots.push(slot);
   }
-  rig.radio = { needle, leds };
+  rig.radio = { needle, leds: leds.slice(0, LEDS), extra: leds.slice(LEDS), body, glass, ticks, slots };
 }
 
 export const parts = [{ name: "RadioDial", group: "radioGroup", build: buildRadioDial }];
@@ -72,11 +78,20 @@ export const entries = {
       // start 6 MHz off and settle: a damped swing, a pure function of the time since the cue began
       const off = f > 98 ? -6 : 6;
       const at = f + off * Math.exp(-local * 1.4) * Math.cos(local * 5.5);
-      rig.radio.needle.position.x = xAt(Math.min(HIGH, Math.max(LOW, at)));
+      const width = rig.wide ? WIDE_W : W;
+      const { body, glass, ticks, slots, needle } = rig.radio;
+      body.scale.x = rig.wide ? 6.5 / 3.1 : 1;
+      glass.scale.x = (width + 0.2) / (W + 0.2);
+      for (const slot of slots) slot.scale.x = rig.wide ? 5.6 / 2.4 : 1;
+      for (const { tick, f: mhz } of ticks) tick.position.x = xAt(mhz, width);
+      needle.position.x = xAt(Math.min(HIGH, Math.max(LOW, at)), width);
       const locked = Math.abs(at - f) < 0.6 ? 1 : 0;
       const level = energyAt ? Math.min(1, energyAt(time) * 1.2) : 0.5 + 0.3 * Math.sin(t * 2.4);
-      rig.radio.leds.forEach((led, i) => {
-        led.material = locked && (i + 0.5) / LEDS <= level ? rig.tintMat(SOLID_LIT) : rig.obsidianMat;
+      const count = rig.wide ? WIDE_LEDS : LEDS;
+      [...rig.radio.leds, ...rig.radio.extra].forEach((led, i) => {
+        led.visible = i < count;
+        led.position.x = (i - (count - 1) / 2) * 0.46;
+        led.material = locked && (i + 0.5) / count <= level ? rig.tintMat(SOLID_LIT) : rig.obsidianMat;
       });
     },
   },

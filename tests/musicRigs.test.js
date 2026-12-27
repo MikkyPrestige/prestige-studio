@@ -456,6 +456,66 @@ describe("wide layouts", () => {
     expect([draw(false), draw(true), draw(false)]).toEqual([...want[id], want[id][0]]);
   });
 
+  // the other thirteen: what proves the wide layout is on
+  const more = {
+    VINYL_RECORD: (rig) => [rig.vinyl.sleeve.visible, rig.vinyl.spin.position.x, rig.vinyl.arm.position.x],
+    HEADPHONES: (rig) => rig.phones.waves.map((w) => w.visible),
+    MICROPHONE: (rig) => rig.mic.track.visible,
+    METRONOME: (rig) => [rig.metro.pads.visible, rig.metro.beats.length],
+    SUBWOOFER_CONE: (rig) => [rig.sub.second.speaker.visible, rig.sub.first.speaker.position.x],
+    RADIAL_EQ_HALO: (rig) => rig.haloEq.orbits.visible,
+    CHORD_PRISM: (rig) => [rig.chord.wheel.visible, rig.chord.spin.position.x],
+    DAW_TIMELINE: (rig) => [rig.daw.wideClips.visible, rig.daw.clips[0].clip.visible, rig.daw.rows[0].scale.x > 1],
+    DJ_DECKS: (rig) => [rig.decks.desk.visible, rig.decks.right.g.position.x],
+    OSCILLOSCOPE: (rig) => [rig.scope.longTrace.visible, rig.scope.trace.visible],
+    RADIO_DIAL: (rig) => [...rig.radio.leds, ...rig.radio.extra].filter((l) => l.visible).length,
+    STEP_RING: (rig) => rig.stepRing.sides.map((r) => r.g.visible),
+    SYNTH_KNOBS: (rig) => [rig.knobs.twins.filter((k) => k.g.visible).length, rig.knobs.knobs[0].g.position.x < -1.5],
+  };
+  const draw = (rig, id, t, wide) => {
+    rig.wide = wide;
+    ACTION_REGISTRY[id].update(rig, { u: t / 4, t, time: t, local: t, energy: 0, energyAt: null, params: {} });
+  };
+
+  it.each(Object.keys(more))("%s has a wide layout, and vertical is left as it was", (id) => {
+    const ctx = mount(id, 1.3);
+    const read = () => JSON.stringify(more[id](ctx.rig));
+    const look = () => {
+      ctx.scene.updateMatrixWorld(true);
+      return state(ctx);
+    };
+    draw(ctx.rig, id, 1.3, false);
+    const vertical = [read(), look()];
+    draw(ctx.rig, id, 1.3, true);
+    expect(read()).not.toBe(vertical[0]);
+    draw(ctx.rig, id, 1.3, false);
+    expect([read(), look()]).toEqual(vertical);
+  });
+
+  it("the headphone waves and the scope trace move with the clock", () => {
+    const at = (id, t, line) => {
+      const { rig } = mount(id, t);
+      draw(rig, id, t, true);
+      return Array.from(line(rig).geometry.attributes.instanceStart.data.array);
+    };
+    expect(at("HEADPHONES", 1, (r) => r.phones.waves[0])).not.toEqual(at("HEADPHONES", 1.4, (r) => r.phones.waves[0]));
+    expect(at("OSCILLOSCOPE", 1, (r) => r.scope.longTrace)).not.toEqual(at("OSCILLOSCOPE", 1.4, (r) => r.scope.longTrace));
+  });
+
+  it("the microphone's pitch track stays on its two sides", () => {
+    const { rig, scene } = mount("MICROPHONE", 0.5);
+    for (const t of [0.5, 2.1, 3.7, 9.4]) {
+      draw(rig, "MICROPHONE", t, true);
+      scene.updateMatrixWorld(true);
+      const notes = rig.mic.notes.flatMap((n) => n.sides).filter((m) => m.visible);
+      expect(notes.length).toBeGreaterThan(3);
+      for (const m of notes) {
+        expect(Math.abs(m.position.x) - m.scale.x / 2).toBeGreaterThanOrEqual(1.95 - 1e-9);
+        expect(Math.abs(m.position.x) + m.scale.x / 2).toBeLessThanOrEqual(4.3 + 1e-9);
+      }
+    }
+  });
+
   it("the stage tells the rigs which shape it is", () => {
     const stage = readFileSync(new URL("../src/studio/stage.js", import.meta.url), "utf8");
     expect(stage).toMatch(/this\.actionRig\.wide = \(this\.format \?\? VERTICAL\) === WIDE/);

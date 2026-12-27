@@ -1,3 +1,4 @@
+import { fatPath, pathPositions } from "../fat-path.js";
 import * as THREE from "three";
 import { SOLID_LIT } from "../../stage-constants.js";
 
@@ -11,6 +12,11 @@ const RINGS = 3;
 const RING_FROM = 1.05;
 const RING_TO = 1.6;
 const HEAD_Y = 0.6;
+// wide video: the sung melody scrolls right to left, passing behind the microphone
+const TRACK = [1.95, 4.3]; // how far out each side of the track runs
+const STEPS = [0, 2, 4, 3, 5, 1, 4, 2, 3, 5, 2, 1, 4, 0, 3, 2];
+const LENGTHS = [0.55, 0.3, 0.42, 0.22];
+const NOTE_GAP = 0.18;
 
 function ring(rig, r, muted) {
   const line = rig.fatEdges(new THREE.RingGeometry(r, r + 0.02, 72), { width: 3, muted });
@@ -65,7 +71,27 @@ function buildMicrophone(rig) {
     g.add(bright, muted);
     rings.push({ bright, muted });
   }
-  rig.mic = { head, bars, rings };
+  const track = new THREE.Group();
+  track.visible = false;
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 5; i++) {
+      const y = -0.3 + i * 0.45;
+      track.add(fatPath(rig, [[side * TRACK[0], y], [side * TRACK[1], y]], 2, true));
+    }
+  }
+  let x = 0;
+  const unit = new THREE.BoxGeometry(1, 0.2, 0.1);
+  const notes = STEPS.map((step, i) => {
+    const length = LENGTHS[i % LENGTHS.length];
+    const at = x;
+    x += length + NOTE_GAP;
+    // one mesh per side, so a note can be cut off where the side ends
+    const sides = [new THREE.Mesh(unit, rig.tintMat(1.3)), new THREE.Mesh(unit, rig.tintMat(0.75))];
+    track.add(...sides);
+    return { at, length, y: -0.3 + step * 0.36, sides };
+  });
+  g.add(track);
+  rig.mic = { head, bars, rings, track, notes, loop: x };
 }
 
 export const parts = [{ name: "Microphone", group: "micGroup", build: buildMicrophone }];
@@ -79,6 +105,22 @@ export const entries = {
       rig.micGroup.visible = true;
       const level = energyAt ? Math.min(1, energyAt(time) * 1.25) : 0.5 + 0.3 * Math.sin(t * 1.6);
       rig.mic.head.scale.setScalar(1 + 0.05 * level);
+      const { track, notes, loop } = rig.mic;
+      track.visible = rig.wide;
+      if (rig.wide) {
+        for (const note of notes) {
+          const from = ((((note.at - t * 1.1) % loop) + loop) % loop) - loop / 2;
+          [[-TRACK[1], -TRACK[0]], [TRACK[0], TRACK[1]]].forEach(([lo, hi], n) => {
+            const a = Math.max(lo, from);
+            const b = Math.min(hi, from + note.length);
+            const mesh = note.sides[n];
+            mesh.visible = b - a > 0.04;
+            if (!mesh.visible) return;
+            mesh.scale.x = b - a;
+            mesh.position.set((a + b) / 2, note.y, 0.02);
+          });
+        }
+      }
       rig.mic.bars.forEach((bar, i) => {
         bar.material = (i + 0.5) / BARS <= level ? rig.tintMat(SOLID_LIT) : rig.obsidianMat;
       });

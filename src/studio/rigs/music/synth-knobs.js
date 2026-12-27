@@ -16,6 +16,10 @@ const KNOBS = [
   { x: 0.75, y: -0.8, rate: 1.7, phase: 4.4, lag: 0.36 },
 ];
 
+// wide video: each knob moves left and gets a twin on the right
+const WIDE_SHIFT = 1.55;
+const TWINS = KNOBS.map((k) => ({ ...k, x: k.x + WIDE_SHIFT, phase: k.phase + 2.2, lag: k.lag + 0.06 }));
+
 function buildKnob(rig, spec) {
   const g = new THREE.Group();
   g.position.set(spec.x, spec.y, 0.08);
@@ -56,7 +60,13 @@ function buildSynthKnobs(rig) {
     rig.knobsGroup.add(k.g);
     return k;
   });
-  rig.knobs = { knobs };
+  const twins = TWINS.map((spec) => {
+    const k = buildKnob(rig, spec);
+    k.g.visible = false;
+    rig.knobsGroup.add(k.g);
+    return k;
+  });
+  rig.knobs = { knobs, twins, panel };
 }
 
 // A knob's value: climbs fast to the newest loudness and falls slowly.
@@ -75,8 +85,14 @@ export const entries = {
     params: [],
     update(rig, { t, time, energyAt }) {
       rig.knobsGroup.visible = true;
-      rig.knobs.knobs.forEach(({ turn, ticks }, n) => {
-        const spec = KNOBS[n];
+      const { knobs, twins, panel } = rig.knobs;
+      panel.scale.x = rig.wide ? 6.4 / 3.1 : 1;
+      knobs.forEach(({ g }, n) => {
+        g.position.x = KNOBS[n].x - (rig.wide ? WIDE_SHIFT : 0);
+      });
+      for (const { g } of twins) g.visible = rig.wide;
+      [...knobs, ...twins].forEach(({ turn, ticks }, n) => {
+        const spec = n < KNOBS.length ? KNOBS[n] : TWINS[n - KNOBS.length];
         const v = energyAt ? follow(energyAt, time, spec.lag) : 0.5 + 0.45 * Math.sin(t * spec.rate + spec.phase);
         turn.rotation.z = SWEEP - v * SWEEP * 2;
         ticks.forEach((tick, i) => {

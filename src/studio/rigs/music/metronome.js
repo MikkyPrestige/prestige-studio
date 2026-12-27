@@ -54,7 +54,23 @@ function buildMetronome(rig) {
   hub.add(rig.bodyEdges(hubGeo));
   arm.add(hub);
   g.add(arm);
-  rig.metro = { arm, lamp };
+  const pads = new THREE.Group();
+  pads.visible = false;
+  const beats = [];
+  const padGeo = new THREE.BoxGeometry(0.42, 0.42, 0.14);
+  for (const side of [-1, 1]) {
+    for (let col = 0; col < 3; col++) {
+      for (let row = 0; row < 4; row++) {
+        const m = new THREE.Mesh(padGeo, rig.obsidianMat);
+        m.add(rig.barEdges(padGeo));
+        m.position.set(side * (1.95 + col * 0.55), -0.95 + row * 0.62, 0);
+        pads.add(m);
+        beats.push({ m, step: col + row * 3 });
+      }
+    }
+  }
+  g.add(pads);
+  rig.metro = { arm, lamp, pads, beats };
 }
 
 export const parts = [{ name: "Metronome", group: "metroGroup", build: buildMetronome }];
@@ -71,6 +87,10 @@ export const entries = {
       const beatNo = t * (bpm / 60);
       const gain = energyAt ? 0.8 + 0.4 * energyAt(time) : 1;
       rig.metro.arm.rotation.z = SWING * gain * Math.sin(Math.PI * beatNo);
+      rig.metro.pads.visible = rig.wide;
+      for (const { m, step } of rig.metro.beats) {
+        m.material = (((step + Math.floor(beatNo)) % 5) + 5) % 5 < 2 ? rig.tintMat(1) : rig.obsidianMat;
+      }
       rig.metro.lamp.material = beatNo % 1 < 0.3 ? rig.tintMat(SOLID_LIT) : rig.obsidianMat;
     },
   },

@@ -115,7 +115,7 @@ Frame-by-frame offscreen rendering via Three.js and Mediabunny with optional AAC
 
 The **Format** row switches a sheet between vertical (1080×1920) and wide (1920×1080, for YouTube); see [Format](cue-sheet.md#format). Vertical is the default, and the sections below give its numbers.
 
-Six music rigs have their own wide layout: the keyboard has two octaves, the LED equaliser twenty columns, the mixer eleven strips, the drum machine eight columns, the cassette a longer shell and the VU meters sit side by side.
+The music rigs have their own wide layouts: instruments get longer (keyboard, equaliser, mixer, timeline, tuner and scope screens) or gain a second half beside them (stereo speakers, decks with a mixer, side rings, extra knobs).
 
 ### Smaller file
 

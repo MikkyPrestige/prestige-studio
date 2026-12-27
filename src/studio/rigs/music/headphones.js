@@ -1,3 +1,4 @@
+import { fatPath, pathPositions } from "../fat-path.js";
 import * as THREE from "three";
 import { SURFACE_GLOW } from "../../stage-constants.js";
 
@@ -11,6 +12,17 @@ const CUP_Y = -0.3;
 const BAND_R = 1.1;
 const SEGMENTS = 15;
 const RINGS = 2;
+const WAVE_POINTS = 120;
+
+/** One side's waveform for wide video, from the cup outward. */
+function wavePoints(side, t, level) {
+  return Array.from({ length: WAVE_POINTS + 1 }, (_, i) => {
+    const f = i / WAVE_POINTS;
+    const fade = Math.pow(1 - f, 0.6) * Math.min(1, f * 8); // flat at both ends
+    const y = fade * level * Math.sin(f * 34 - t * 9 + side) * (0.55 + 0.45 * Math.sin(f * 9 - t * 3));
+    return [side * (1.82 + f * 2.2), CUP_Y + y];
+  });
+}
 
 function ringLine(rig, r, muted) {
   return rig.fatEdges(new THREE.RingGeometry(r, r + 0.02, 56), { width: 3, muted });
@@ -64,7 +76,10 @@ function buildHeadphones(rig) {
   const left = buildCup(rig, -1);
   const right = buildCup(rig, 1);
   g.add(left.g, right.g);
-  rig.phones = { cups: [left, right] };
+  const waves = [-1, 1].map((side) => fatPath(rig, wavePoints(side, 0, 0.6), 5));
+  for (const w of waves) w.visible = false;
+  g.add(...waves);
+  rig.phones = { cups: [left, right], waves };
 }
 
 export const parts = [{ name: "Headphones", group: "phonesGroup", build: buildHeadphones }];
@@ -77,6 +92,10 @@ export const entries = {
     update(rig, { t, time, energyAt }) {
       rig.phonesGroup.visible = true;
       const level = energyAt ? Math.min(1, energyAt(time) * 1.2) : 0.5 + 0.3 * Math.sin(t * 2.2);
+      rig.phones.waves.forEach((wave, n) => {
+        wave.visible = rig.wide;
+        if (rig.wide) wave.geometry.setPositions(pathPositions(wavePoints(n ? 1 : -1, t, 0.2 + level * 0.75)));
+      });
       rig.phones.cups.forEach(({ disc, rings }, side) => {
         disc.scale.set(1 + 0.25 * level, 1 + 0.25 * level, 1);
         rings.forEach(({ bright, muted }, i) => {

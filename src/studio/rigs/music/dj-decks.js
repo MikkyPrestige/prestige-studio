@@ -8,6 +8,7 @@ const FIT = 0.93;
 // platters spin at slightly different speeds; the crossfader slides and the
 // level lights above each deck follow the loudness.
 const DECK_X = 0.85;
+const WIDE_DECK_X = 2.25; // wide video: room for a mixer between the decks
 const PLATTER_R = 0.72;
 const LEDS = 4;
 
@@ -58,7 +59,25 @@ function buildDjDecks(rig) {
   const fader = new THREE.Mesh(faderGeo, rig.tintMat(SOLID_LIT));
   fader.position.set(0, -1.55, 0.08);
   rig.decksGroup.add(fader);
-  rig.decks = { left, right, fader };
+  const desk = new THREE.Group();
+  desk.visible = false;
+  const deskGeo = new THREE.BoxGeometry(1.9, 2.3, 0.1);
+  const plate = new THREE.Mesh(deskGeo, rig.obsidianMat);
+  plate.add(rig.bodyEdges(deskGeo));
+  plate.position.set(0, 0.05, -0.1);
+  desk.add(plate);
+  const channels = [-0.55, 0, 0.55].map((x) => {
+    const track = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.4, 0.04), rig.tintMat(0.6));
+    track.position.set(x, -0.25, 0);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.18, 0.12), rig.tintMat(1.2));
+    cap.position.set(x, -0.25, 0.08);
+    const knob = new THREE.Mesh(new THREE.RingGeometry(0.14, 0.18, 24), rig.tintMat(1));
+    knob.position.set(x, 0.8, 0.02);
+    desk.add(track, cap, knob);
+    return cap;
+  });
+  rig.decksGroup.add(desk);
+  rig.decks = { left, right, fader, desk, channels };
 }
 
 export const parts = [{ name: "DjDecks", group: "decksGroup", build: buildDjDecks }];
@@ -71,6 +90,13 @@ export const entries = {
     update(rig, { t, time, energyAt }) {
       rig.decksGroup.visible = true;
       const level = (lag) => (energyAt ? Math.min(1, energyAt(time - lag) * 1.2) : 0.5 + 0.35 * Math.sin(t * 2 + lag * 9));
+      const x = rig.wide ? WIDE_DECK_X : DECK_X;
+      rig.decks.left.g.position.x = -x;
+      rig.decks.right.g.position.x = x;
+      rig.decks.desk.visible = rig.wide;
+      rig.decks.channels.forEach((cap, i) => {
+        cap.position.y = -0.85 + 1.2 * level(i * 0.09);
+      });
       rig.decks.left.spin.rotation.z = -t * 2.1;
       rig.decks.right.spin.rotation.z = -t * 2.5;
       rig.decks.fader.position.x = 0.7 * Math.sin(t * 0.8);

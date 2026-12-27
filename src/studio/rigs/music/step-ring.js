@@ -10,11 +10,15 @@ const STEPS = 16;
 const RADIUS = 1.15;
 const ARMED = [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 0, 0];
 const ARMED_FILL = 0.7;
+// wide video: a smaller ring each side with its own part, a kick and an off-beat hat
+const SIDE_PATTERNS = [
+  [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0],
+  [0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0],
+];
+const SIDE_X = 2.65;
+const SIDE_SCALE = 0.62;
 
-function buildStepRing(rig) {
-  rig.stepRingGroup.visible = false;
-  rig.stepRingGroup.scale.setScalar(FIT);
-  const g = rig.stepRingGroup;
+function buildRing(rig, g) {
   const steps = [];
   for (let i = 0; i < STEPS; i++) {
     const a = (i / STEPS) * Math.PI * 2;
@@ -38,7 +42,23 @@ function buildStepRing(rig) {
   hubGeo.rotateX(Math.PI / 2);
   const hub = new THREE.Mesh(hubGeo, rig.tintMat(SURFACE_GLOW));
   g.add(hub);
-  rig.stepRing = { steps, hand, hub };
+  return { steps, hand, hub };
+}
+
+function buildStepRing(rig) {
+  rig.stepRingGroup.visible = false;
+  rig.stepRingGroup.scale.setScalar(FIT);
+  const main = buildRing(rig, rig.stepRingGroup);
+  const sides = [-1, 1].map((side) => {
+    const g = new THREE.Group();
+    g.position.x = side * SIDE_X;
+    g.scale.setScalar(SIDE_SCALE);
+    g.visible = false;
+    const ring = buildRing(rig, g);
+    rig.stepRingGroup.add(g);
+    return { g, ...ring };
+  });
+  rig.stepRing = { ...main, sides };
 }
 
 export const parts = [{ name: "StepRing", group: "stepRingGroup", build: buildStepRing }];
@@ -57,14 +77,18 @@ export const entries = {
       const now = Math.floor(turn * STEPS);
       const since = (turn * STEPS) % 1;
       const gain = energyAt ? energyAt(time) : 0.5 + 0.3 * Math.sin(t * 2.1);
-      rig.stepRing.hand.rotation.z = -turn * Math.PI * 2;
-      rig.stepRing.hub.scale.setScalar(1 + 0.4 * gain);
-      rig.stepRing.steps.forEach((m, i) => {
-        const armed = ARMED[i] === 1;
-        const here = i === now;
-        m.material = armed ? (here ? rig.tintMat(SOLID_LIT) : rig.tintMat(ARMED_FILL)) : rig.obsidianMat;
-        m.scale.setScalar(here ? 1.35 - 0.35 * since : 1);
-      });
+      const rings = [{ ...rig.stepRing, pattern: ARMED }, ...rig.stepRing.sides.map((r, i) => ({ ...r, pattern: SIDE_PATTERNS[i] }))];
+      for (const side of rig.stepRing.sides) side.g.visible = rig.wide;
+      for (const { steps, hand, hub, pattern } of rings) {
+        hand.rotation.z = -turn * Math.PI * 2;
+        hub.scale.setScalar(1 + 0.4 * gain);
+        steps.forEach((m, i) => {
+          const armed = pattern[i] === 1;
+          const here = i === now;
+          m.material = armed ? (here ? rig.tintMat(SOLID_LIT) : rig.tintMat(ARMED_FILL)) : rig.obsidianMat;
+          m.scale.setScalar(here ? 1.35 - 0.35 * since : 1);
+        });
+      }
     },
   },
 };

@@ -10,6 +10,7 @@ const FIT = 0.86;
 const W = 3.3;
 const H = 2.6;
 const POINTS = 96;
+const WIDE = { w: 6.4, points: 190 }; // wide video: a longer screen with twice the trace
 
 function segments(rig, positions, width, muted) {
   const lines = new LineSegments2(new LineSegmentsGeometry().setPositions(positions), rig.fatMaterial(width, muted));
@@ -29,25 +30,36 @@ function buildOscilloscope(rig) {
   for (let i = 0; i <= 8; i++) grid.push(-W / 2 + (i * W) / 8, -H / 2, 0, -W / 2 + (i * W) / 8, H / 2, 0);
   for (let j = 0; j <= 6; j++) grid.push(-W / 2, -H / 2 + (j * H) / 6, 0, W / 2, -H / 2 + (j * H) / 6, 0);
   const graticule = segments(rig, new Float32Array(grid), 2, true);
+  const wideGrid = [];
+  for (let i = 0; i <= 16; i++) wideGrid.push(-WIDE.w / 2 + (i * WIDE.w) / 16, -H / 2, 0, -WIDE.w / 2 + (i * WIDE.w) / 16, H / 2, 0);
+  for (let j = 0; j <= 6; j++) wideGrid.push(-WIDE.w / 2, -H / 2 + (j * H) / 6, 0, WIDE.w / 2, -H / 2 + (j * H) / 6, 0);
+  const longGraticule = segments(rig, new Float32Array(wideGrid), 2, true);
+  const longTrace = segments(rig, new Float32Array((WIDE.points - 1) * 6), 4, false);
+  longTrace.position.z = 0.03;
+  longGraticule.visible = longTrace.visible = false;
   const trace = segments(rig, new Float32Array((POINTS - 1) * 6), 4, false);
   trace.position.z = 0.03;
   rig.scopeGroup.add(frame, graticule, trace);
-  rig.scope = { trace };
+  rig.scopeGroup.add(longGraticule, longTrace);
+  rig.scope = { trace, frame, graticule, longTrace, longGraticule };
 }
 
 /** The trace's points for a moment in time: an array of x,y,z start/end pairs. */
-export function scopeTrace(t, time, energyAt) {
-  const pos = new Float32Array((POINTS - 1) * 6);
+export function scopeTrace(t, time, energyAt, wide = false) {
+  const count = wide ? WIDE.points : POINTS;
+  const width = wide ? WIDE.w : W;
+  const waves = wide ? 2 : 1; // the same wavelength on screen, so more of them
+  const pos = new Float32Array((count - 1) * 6);
   const pts = [];
-  for (let i = 0; i < POINTS; i++) {
-    const f = i / (POINTS - 1);
-    const x = -W / 2 + f * W;
+  for (let i = 0; i < count; i++) {
+    const f = i / (count - 1);
+    const x = -width / 2 + f * width;
     // the left of the screen shows older audio, the right the newest
     const amp = energyAt ? Math.min(1, energyAt(time - (1 - f) * 0.35) * 1.3) : 0.55 + 0.25 * Math.sin(t * 1.3);
-    const wave = (Math.sin(f * 22 + t * 7) + 0.5 * Math.sin(f * 47 - t * 11)) / 1.5;
+    const wave = (Math.sin(f * 22 * waves + t * 7) + 0.5 * Math.sin(f * 47 * waves - t * 11)) / 1.5;
     pts.push([x, wave * amp * (H / 2 - 0.1)]);
   }
-  for (let i = 0; i < POINTS - 1; i++) {
+  for (let i = 0; i < count - 1; i++) {
     pos.set([pts[i][0], pts[i][1], 0, pts[i + 1][0], pts[i + 1][1], 0], i * 6);
   }
   return pos;
@@ -62,7 +74,11 @@ export const entries = {
     params: [],
     update(rig, { t, time, energyAt }) {
       rig.scopeGroup.visible = true;
-      rig.scope.trace.geometry.setPositions(scopeTrace(t, time, energyAt));
+      const { trace, frame, graticule, longTrace, longGraticule } = rig.scope;
+      trace.visible = graticule.visible = !rig.wide;
+      longTrace.visible = longGraticule.visible = rig.wide;
+      frame.scale.x = rig.wide ? (WIDE.w + 0.3) / (W + 0.3) : 1;
+      (rig.wide ? longTrace : trace).geometry.setPositions(scopeTrace(t, time, energyAt, rig.wide));
     },
   },
 };

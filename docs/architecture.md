@@ -21,6 +21,7 @@ prestige-studio/
 │   │   │   ├── registry.js # ACTION_REGISTRY, collected from the rig files
 │   │   │   ├── rig.js      # ActionRig: shared stage, materials, badges, applyCue()
 │   │   │   ├── camera.js   # Each rig's camera shot
+│   │   │   ├── fat-path.js # Thick lines through points, for shapes that move
 │   │   │   └── limits.js, shapes.js, badge.js, easing.js, crown.js
 │   │   ├── audioEnergy.js  # Audio decode + deterministic loudness envelope
 │   │   ├── audioSync.js    # HTML5 Audio wrapper and clock synchronization

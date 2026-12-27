@@ -1,3 +1,4 @@
+import { fatPath } from "../fat-path.js";
 import * as THREE from "three";
 import { LIT_GLOW, SOLID_LIT } from "../../stage-constants.js";
 
@@ -11,6 +12,20 @@ const GEMS = [
   { x: 1.25, y: 0 }, // middle
   { x: 1.1, y: -1.25 }, // bottom
 ];
+
+// wide video: the prism moves left and the three notes sit on a wheel of twelve
+const WHEEL = { x: 2.0, y: 0, r: 1.5 };
+const CHOSEN = [11, 3, 7]; // the wheel places of the top, middle and bottom note
+const PRISM_X = -2.3;
+
+const onWheel = (i) => [WHEEL.x + Math.sin((i / 12) * Math.PI * 2) * WHEEL.r, WHEEL.y + Math.cos((i / 12) * Math.PI * 2) * WHEEL.r];
+
+/** Puts a beam between two points. */
+function aim(m, from, to) {
+  m.position.set(from.x, from.y, 0);
+  m.scale.x = Math.hypot(to.x - from.x, to.y - from.y);
+  m.rotation.z = Math.atan2(to.y - from.y, to.x - from.x);
+}
 
 function beam(rig, from, to) {
   const geo = new THREE.BoxGeometry(1, 0.07, 0.07);
@@ -44,7 +59,23 @@ function buildChordPrism(rig) {
     return { m, out };
   });
   rig.chordGroup.add(spin, incoming);
-  rig.chord = { spin, gems, incoming };
+  const wheel = new THREE.Group();
+  wheel.visible = false;
+  wheel.add(fatPath(rig, Array.from({ length: 73 }, (_, i) => onWheel(i / 6)), 1, true));
+  for (let i = 0; i < 12; i++) {
+    if (CHOSEN.includes(i)) continue;
+    const geo = new THREE.OctahedronGeometry(0.14, 0);
+    const m = new THREE.Mesh(geo, rig.obsidianMat);
+    m.add(rig.bodyEdges(geo));
+    m.position.set(...onWheel(i), 0);
+    wheel.add(m);
+  }
+  const shape = [...CHOSEN, CHOSEN[0]].map(onWheel);
+  const chordLit = fatPath(rig, shape, 4);
+  const chordDim = fatPath(rig, shape, 2, true);
+  wheel.add(chordLit, chordDim);
+  rig.chordGroup.add(wheel);
+  rig.chord = { spin, gems, incoming, wheel, chordLit, chordDim };
 }
 
 export const parts = [{ name: "ChordPrism", group: "chordGroup", build: buildChordPrism }];
@@ -63,6 +94,24 @@ export const entries = {
       const since = beatNo % 1;
       const gain = energyAt ? 0.7 + 0.6 * energyAt(time) : 1;
       rig.chord.spin.rotation.y = Math.sin(t * 0.7) * 0.6;
+      const { wheel, chordLit, chordDim, incoming, spin } = rig.chord;
+      wheel.visible = rig.wide;
+      chordLit.visible = step === 3; // the triangle lights when all three ring together
+      chordDim.visible = step !== 3;
+      spin.position.x = rig.wide ? PRISM_X : 0;
+      incoming.position.x = rig.wide ? -3.9 : -1.75;
+      rig.chord.gems.forEach(({ m, out }, i) => {
+        const p = GEMS[i];
+        if (rig.wide) {
+          const [x, y] = onWheel(CHOSEN[i]);
+          const from = { x: PRISM_X + 0.45, y: [0.25, 0, -0.25][i] };
+          m.position.set(x, y, 0);
+          aim(out, from, { x: x - 0.3 * Math.cos(Math.atan2(y - from.y, x - from.x)), y: y - 0.3 * Math.sin(Math.atan2(y - from.y, x - from.x)) });
+        } else {
+          m.position.set(p.x, p.y, 0);
+          aim(out, { x: 0.35, y: p.y * 0.12 }, { x: p.x - 0.3, y: p.y });
+        }
+      });
       rig.chord.gems.forEach(({ m, out }, i) => {
         const on = step === i || step === 3;
         const pulse = on ? Math.exp(-since * 2.2) * gain : 0;

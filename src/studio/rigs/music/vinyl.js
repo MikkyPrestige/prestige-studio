@@ -5,6 +5,8 @@ import { easeInOutCubic } from "../easing.js";
 // A record on a turntable. params.style "vinyl" (default) shows grooves and a
 // tonearm; "disc" shows a CD: a clear hub ring, a mirror band and a shine.
 const RADIUS = 1.5;
+const ARM_X = 1.1;
+const WIDE_SHIFT = 1.0; // wide video: the record moves right and its sleeve fills the left
 
 function flat(geo) {
   geo.rotateX(Math.PI / 2); // axis toward the camera
@@ -56,7 +58,7 @@ function buildVinylRecord(rig) {
 
   // tonearm (vinyl only)
   const arm = new THREE.Group();
-  arm.position.set(1.1, 1.75, 0.2);
+  arm.position.set(ARM_X, 1.75, 0.2);
   const rodGeo = new THREE.BoxGeometry(0.09, 2.3, 0.09);
   const rod = new THREE.Mesh(rodGeo, rig.obsidianMat);
   rod.position.y = -1.15;
@@ -70,7 +72,20 @@ function buildVinylRecord(rig) {
   arm.add(rod, head, pivot);
 
   rig.vinylGroup.add(spin, arm);
-  rig.vinyl = { spin, vinyl, disc, arm };
+  const sleeve = new THREE.Group();
+  sleeve.visible = false;
+  const coverGeo = new THREE.BoxGeometry(3.1, 3.1, 0.08);
+  const cover = new THREE.Mesh(coverGeo, rig.obsidianMat);
+  cover.add(rig.bodyEdges(coverGeo));
+  cover.position.set(-1.9, 0, -0.2);
+  const art = [0.95, 0.62, 0.3].map((r) => {
+    const diamond = rig.fatEdges(new THREE.RingGeometry(r - 0.03, r, 4), { width: 3 });
+    diamond.position.set(-2.35, 0, -0.12);
+    return diamond;
+  });
+  sleeve.add(cover, ...art);
+  rig.vinylGroup.add(sleeve);
+  rig.vinyl = { spin, vinyl, disc, arm, sleeve, art };
 }
 
 export const parts = [{ name: "VinylRecord", group: "vinylGroup", build: buildVinylRecord }];
@@ -83,13 +98,17 @@ export const entries = {
     keys: ["style"],
     update(rig, { u, t, time, energyAt, params }) {
       rig.vinylGroup.visible = true;
-      const { spin, vinyl, disc, arm } = rig.vinyl;
+      const { spin, vinyl, disc, arm, sleeve, art } = rig.vinyl;
+      sleeve.visible = rig.wide;
+      spin.position.x = rig.wide ? WIDE_SHIFT : 0;
+      arm.position.x = ARM_X + (rig.wide ? WIDE_SHIFT : 0);
       const isDisc = params.style === "disc";
       vinyl.visible = !isDisc;
       disc.visible = isDisc;
       arm.visible = !isDisc;
       const kick = energyAt ? energyAt(time) : 0;
       spin.rotation.z = -(t * 1.9 + kick * 0.35);
+      art.forEach((diamond, i) => diamond.scale.setScalar(1 + 0.12 * (energyAt ? energyAt(time - i * 0.08) : Math.max(0, Math.sin(t * 2.4 - i * 0.6)))));
       // the arm settles onto the record over the first 30% of the cue and rides the groove
       const drop = easeInOutCubic(Math.min(1, u / 0.3));
       arm.rotation.z = 0.12 - drop * 0.24 + Math.sin(t * 1.9) * 0.004;
