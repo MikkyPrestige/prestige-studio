@@ -77,7 +77,7 @@ Every setting is explained in the [cue sheet reference](docs/cue-sheet.md). You 
 
 - **MP4, 1080×1920 at 30 fps**, frame by frame, so the same sheet renders the same frames every time. Optional AAC audio from your voiceover.
 - **Wide format** switch: 1920×1080 for YouTube.
-- **Transitions** between cues: crossfade, fade through black, slide, zoom punch, wipe, cut, or Auto.
+- **Transitions** between cues: crossfade, fade through black, slide, zoom punch, wipe, flash, iris, glitch, pixelate, whip, cut, or Auto.
 - **Smaller file** switch: about a third smaller on busy clips, remembered apart for vertical and wide.
 - **Louder voice** switch (on by default): raises a quiet voiceover to about -16 LUFS in the export, never past a safe peak.
 - **Batch export** of several saved sheets, as separate files or one ZIP.

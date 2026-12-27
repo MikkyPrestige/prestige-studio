@@ -20,7 +20,7 @@ export { OUTPUT_WIDTH, OUTPUT_HEIGHT, OUTPUT_FPS };
 export const SLEEP_SIZE = 16;
 
 // shader branch for each transition style; a plain crossfade is 0, and a cut never blends
-const MIX_MODES = Object.freeze({ black: 1, slide: 2, zoom: 3, wipe: 4 });
+const MIX_MODES = Object.freeze({ black: 1, slide: 2, zoom: 3, wipe: 4, flash: 5, iris: 6, glitch: 7, pixelate: 8, whip: 9 });
 
 export class PrestigeStage {
   constructor(containerEl) {
@@ -74,6 +74,7 @@ export class PrestigeStage {
         uMix: { value: 1 },
         uMode: { value: 0 },
         uEdge: { value: new THREE.Color() },
+        uAspect: { value: 9 / 16 },
       },
       vertexShader: `
         varying vec2 vUv;
@@ -87,9 +88,14 @@ export class PrestigeStage {
         uniform float uMix;
         uniform int uMode;
         uniform vec3 uEdge;
+        uniform float uAspect;
         varying vec2 vUv;
         vec2 scaled(float s) { return (vUv - 0.5) / s + 0.5; }
+        float noise(float n) { return fract(sin(n * 91.73) * 43758.55); }
+        // a screen moving up: the old one leaves at the top, the new one follows it in
+        vec4 whipped(float y) { return y - uMix >= 0.0 ? texture2D(tOutgoing, vec2(vUv.x, y - uMix)) : texture2D(tDiffuse, vec2(vUv.x, y - uMix + 1.0)); }
         void main() {
+          float peak = sin(3.14159265 * uMix); // 0 at both ends, 1 halfway
           if (uMode == 1) { // through black
             gl_FragColor = uMix < 0.5
               ? vec4(texture2D(tOutgoing, vUv).rgb * (1.0 - 2.0 * uMix), 1.0)
@@ -103,6 +109,33 @@ export class PrestigeStage {
             vec4 c = vUv.x < uMix ? texture2D(tDiffuse, vUv) : texture2D(tOutgoing, vUv);
             float edge = 1.0 - smoothstep(0.0, 0.006, abs(vUv.x - uMix));
             gl_FragColor = vec4(c.rgb + uEdge * edge * 2.0 * sin(3.14159265 * uMix), c.a);
+          } else if (uMode == 5) { // flash: swap under a burst of light
+            vec4 c = uMix < 0.5 ? texture2D(tOutgoing, vUv) : texture2D(tDiffuse, vUv);
+            gl_FragColor = vec4(c.rgb + (uEdge * 0.6 + vec3(0.15)) * peak * peak * peak, c.a);
+          } else if (uMode == 6) { // iris: a circle opening from the middle, with a lit rim
+            vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0);
+            float d = length(p);
+            float r = uMix * 0.5 * length(vec2(uAspect, 1.0));
+            vec4 c = d < r ? texture2D(tDiffuse, vUv) : texture2D(tOutgoing, vUv);
+            float rim = 1.0 - smoothstep(0.0, 0.008, abs(d - r));
+            gl_FragColor = vec4(c.rgb + uEdge * rim * 2.0 * peak, c.a);
+          } else if (uMode == 7) { // glitch: slices jump sideways and swap one by one
+            float h = noise(floor(vUv.y * 22.0) + floor(uMix * 10.0) * 17.0);
+            vec2 uv = vUv + vec2((h - 0.5) * 0.3 * peak * step(0.4, h), 0.0);
+            vec2 split = vec2(0.02 * peak, 0.0);
+            bool next = uMix > 0.2 + 0.6 * noise(floor(vUv.y * 22.0));
+            vec4 a = next ? texture2D(tDiffuse, uv + split) : texture2D(tOutgoing, uv + split);
+            vec4 g = next ? texture2D(tDiffuse, uv) : texture2D(tOutgoing, uv);
+            vec4 b = next ? texture2D(tDiffuse, uv - split) : texture2D(tOutgoing, uv - split);
+            gl_FragColor = vec4(a.r, g.g, b.b, g.a);
+          } else if (uMode == 8) { // pixelate: into blocks, swap, out again
+            vec2 n = vec2(uAspect, 1.0) * mix(420.0, 22.0, peak);
+            vec2 uv = peak < 0.02 ? vUv : (floor(vUv * n) + 0.5) / n;
+            gl_FragColor = mix(texture2D(tOutgoing, uv), texture2D(tDiffuse, uv), smoothstep(0.35, 0.65, uMix));
+          } else if (uMode == 9) { // whip: a fast pan with motion blur
+            vec4 sum = vec4(0.0);
+            for (int i = 0; i < 9; i++) sum += whipped(vUv.y + (float(i) / 8.0 - 0.5) * 0.16 * peak);
+            gl_FragColor = sum / 9.0;
           } else {
             gl_FragColor = mix(texture2D(tOutgoing, vUv), texture2D(tDiffuse, vUv), uMix);
           }
@@ -264,6 +297,7 @@ export class PrestigeStage {
       this.mixPass.uniforms.uMix.value = blend.k;
       this.mixPass.uniforms.uMode.value = MIX_MODES[blend.style] ?? 0;
       this.mixPass.uniforms.uEdge.value.copy(this.accentColor);
+      this.mixPass.uniforms.uAspect.value = (this.format ?? VERTICAL).width / (this.format ?? VERTICAL).height;
       strength = glow(blend.from) * (1 - blend.k) + strength * blend.k;
     }
     this.mixPass.enabled = !!blend;

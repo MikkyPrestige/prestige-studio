@@ -21,8 +21,10 @@ describe("resolveStyle", () => {
     expect(resolveStyle({}, "nope")).toBe("fade");
   });
   it("auto follows song sections, and takes turns without them", () => {
-    expect(["verse", "chorus", "break", "prechorus", "bridge"].map((section) => resolveStyle({ section }, "auto"))).toEqual(["fade", "zoom", "slide", "wipe", "black"]);
-    expect([1, 2, 3, 4, 5, 6].map((i) => resolveStyle({}, "auto", i))).toEqual(["fade", "slide", "wipe", "zoom", "black", "fade"]);
+    expect(["verse", "chorus", "break", "prechorus", "bridge"].map((section) => resolveStyle({ section }, "auto"))).toEqual(["fade", "zoom", "whip", "wipe", "pixelate"]);
+    expect(["verse", "chorus", "break", "prechorus"].map((section) => resolveStyle({ section }, "auto", 1))).toEqual(["slide", "flash", "glitch", "iris"]);
+    expect([1, 2, 3, 4, 5, 6].map((i) => resolveStyle({}, "auto", i))).toEqual(["fade", "slide", "wipe", "zoom", "black", "iris"]);
+    expect(new Set(Array.from({ length: 10 }, (_, i) => resolveStyle({}, "auto", i + 1)))).toEqual(new Set(STYLE_IDS.filter((id) => id !== "cut")));
   });
 });
 
@@ -73,7 +75,7 @@ describe("wiring", () => {
     expect(file("main.js")).toMatch(/defaultStyle: sheet\.transitionStyle/);
     expect(file("studio/exporter.js")).toMatch(/defaultStyle: cueSheet\.transitionStyle/);
     const stage = file("studio/stage.js");
-    for (const [id, mode] of [["black", 1], ["slide", 2], ["zoom", 3], ["wipe", 4]]) {
+    for (const [id, mode] of [["black", 1], ["slide", 2], ["zoom", 3], ["wipe", 4], ["flash", 5], ["iris", 6], ["glitch", 7], ["pixelate", 8], ["whip", 9]]) {
       expect(stage).toContain(`${id}: ${mode}`);
       expect(stage).toContain(`uMode == ${mode}`);
     }

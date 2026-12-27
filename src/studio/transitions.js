@@ -9,6 +9,11 @@ export const TRANSITION_STYLES = Object.freeze([
   { id: "slide", label: "Slide", hint: "The new rig pushes the old one off." },
   { id: "zoom", label: "Zoom punch", hint: "A quick push in on the change." },
   { id: "wipe", label: "Wipe", hint: "A line sweeps across and reveals the next rig." },
+  { id: "flash", label: "Flash", hint: "A soft burst of accent light hides the swap." },
+  { id: "iris", label: "Iris", hint: "A circle opens on the next rig." },
+  { id: "glitch", label: "Glitch", hint: "Torn slices and split colour." },
+  { id: "pixelate", label: "Pixelate", hint: "Breaks into blocks and rebuilds." },
+  { id: "whip", label: "Whip up", hint: "A fast, blurred pan upward." },
   { id: "cut", label: "Cut", hint: "Instant, on the beat." },
 ]);
 
@@ -17,17 +22,18 @@ export const AUTO = Object.freeze({ id: "auto", label: "Auto", hint: "Follows th
 export const STYLE_IDS = Object.freeze(TRANSITION_STYLES.map((s) => s.id));
 export const SHEET_STYLE_IDS = Object.freeze([...STYLE_IDS, AUTO.id]);
 
+// Sections with two styles take turns, so a long verse does not repeat one move.
 const BY_SECTION = Object.freeze({
-  intro: "black",
-  verse: "fade",
-  prechorus: "wipe",
-  chorus: "zoom",
-  bridge: "black",
-  break: "slide",
-  outro: "black",
+  intro: ["black"],
+  verse: ["fade", "slide"],
+  prechorus: ["wipe", "iris"],
+  chorus: ["zoom", "flash"],
+  bridge: ["pixelate"],
+  break: ["whip", "glitch"],
+  outro: ["black"],
 });
 
-const ROTATION = Object.freeze(["fade", "slide", "wipe", "zoom", "black"]);
+const ROTATION = Object.freeze(["fade", "slide", "wipe", "zoom", "black", "iris", "whip", "flash", "glitch", "pixelate"]);
 
 /**
  * The style used to enter `cue`: its own choice, else the sheet's, else "fade".
@@ -36,7 +42,9 @@ const ROTATION = Object.freeze(["fade", "slide", "wipe", "zoom", "black"]);
 export function resolveStyle(cue, sheetStyle, index = 0) {
   if (STYLE_IDS.includes(cue?.transitionStyle)) return cue.transitionStyle;
   if (sheetStyle === AUTO.id) {
-    return Object.hasOwn(BY_SECTION, cue?.section) ? BY_SECTION[cue.section] : ROTATION[Math.max(0, index - 1) % ROTATION.length];
+    if (!Object.hasOwn(BY_SECTION, cue?.section)) return ROTATION[Math.max(0, index - 1) % ROTATION.length];
+    const choices = BY_SECTION[cue.section];
+    return choices[Math.max(0, index) % choices.length];
   }
   return STYLE_IDS.includes(sheetStyle) ? sheetStyle : "fade";
 }

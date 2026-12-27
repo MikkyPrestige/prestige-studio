@@ -226,7 +226,7 @@ describe("drawing with a framing", () => {
     s.composer = { render: note };
     s.renderer = { setRenderTarget() {}, render: note };
     s.bloomPass = {};
-    s.mixPass = { uniforms: { uMix: {}, uMode: {}, uEdge: { value: { copy() {} } } } };
+    s.mixPass = { uniforms: { uMix: {}, uMode: {}, uEdge: { value: { copy() {} } }, uAspect: {} } };
     return { s, badge, seen };
   }
   const cue = (action) => ({ action, start: 0, end: 4 });

@@ -14,7 +14,7 @@ function fakeStage() {
   s.drawn = 0;
   s.composer.render = () => { s.drawn++; };
   s.actionRig = { applyCue() {} };
-  s.mixPass = { uniforms: { uMix: {}, uMode: {}, uEdge: { value: { copy() {} } } } }; s.bloomPass = {};
+  s.mixPass = { uniforms: { uMix: {}, uMode: {}, uEdge: { value: { copy() {} } }, uAspect: {} } }; s.bloomPass = {};
   return s;
 }
 const all = (s) => [s.renderer, s.composer, s.outgoingTarget];
