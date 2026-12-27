@@ -111,7 +111,7 @@ const SHARED = [
   { key: "scale", label: "Size", hint: "1 is normal", step: 0.05 },
   { key: "intensity", label: "Intensity", hint: "How strong the glow and motion are", step: 0.05 },
   { key: "react", label: "Audio reaction", hint: "How much it follows a loaded song or voiceover. 0 is not at all", step: 0.05 },
-  { key: "transition", label: "Camera ease (s)", hint: "Seconds the camera takes to move into this cue. 0 is a hard cut", step: 0.1 },
+  { key: "transition", label: "Transition length (s)", hint: "Seconds the change into this cue takes, camera included. 0 is a hard cut", step: 0.1 },
 ];
 
 // The settings only some rigs read.

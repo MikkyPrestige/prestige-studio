@@ -6,6 +6,7 @@
 // Every function returns { text, message } (plus `unchanged: true` when the
 // field already had that value), or { error }.
 
+import { AUTO, SHEET_STYLE_IDS, STYLE_IDS, TRANSITION_STYLES } from "./transitions.js";
 import { VERTICAL, WIDE } from "./format.js";
 import { ACTION_REGISTRY } from "./actions.js";
 import { PARAM_LIMITS } from "./rigs/limits.js";
@@ -116,6 +117,16 @@ export function applySheetField(text, field, value) {
             ? `Background: ${pick.label}, ${pick.hint.charAt(0).toLowerCase()}${pick.hint.slice(1)}.`
             : `Background: ${value}.`;
     }
+  } else if (field === "transitionStyle") {
+    if (!SHEET_STYLE_IDS.includes(value)) return { error: "Choose one of the listed transitions." };
+    if (value === "fade") {
+      delete parsed.transitionStyle;
+      message = "Transition: crossfade.";
+    } else {
+      if (parsed.transitionStyle === undefined) parsed = insertKey(parsed, "cues", "transitionStyle", value);
+      else parsed.transitionStyle = value;
+      message = `Transition: ${[...TRANSITION_STYLES, AUTO].find((s) => s.id === value).label.toLowerCase()}.`;
+    }
   } else if (field === "captionY") {
     const L = CAPTION_Y_PERCENT;
     if (value === null) {
@@ -203,6 +214,15 @@ export function applyCueField(text, snapshot, index, field, value) {
     message = was === value
       ? `Cue ${n} already uses ${value}.`
       : `Cue ${n} is now ${value}.${dropped.length ? ` Removed settings it does not use: ${dropped.join(", ")}.` : ""} Undo replace brings the old one back.`;
+  } else if (field === "transitionStyle") {
+    if (value === "" || value === null) {
+      delete cue.transitionStyle;
+      message = `Cue ${n} follows the sheet's transition.`;
+    } else {
+      if (!STYLE_IDS.includes(value)) return { error: "Choose one of the listed transitions." };
+      cue.transitionStyle = value;
+      message = `Cue ${n} comes in with: ${TRANSITION_STYLES.find((s) => s.id === value).label.toLowerCase()}.`;
+    }
   } else if (field === "caption") {
     if (typeof value !== "string") return { error: "The caption must be text." };
     const caption = value.trim();

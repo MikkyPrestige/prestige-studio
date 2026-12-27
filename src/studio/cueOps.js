@@ -140,6 +140,7 @@ export function applyCueOp(text, plan, snapshot) {
     // A transition describes how the original cue is entered. The second half
     // is entered from its own first half, so it falls back to the sheet default.
     if (isObject(second.params)) delete second.params.transition;
+    delete second.transitionStyle;
     c.end = plan.time;
     cues.splice(plan.index + 1, 0, second);
     message = `Split cue ${plan.index + 1} at ${plan.time.toFixed(2)}s into cues ${plan.index + 1} and ${plan.index + 2}.`;

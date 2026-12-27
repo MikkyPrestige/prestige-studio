@@ -5,6 +5,7 @@
 // whatever the sheet says afterwards. Text from people or the registry is set
 // with textContent or value.
 
+import { AUTO, SHEET_STYLE_IDS, STYLE_IDS, TRANSITION_STYLES } from "../studio/transitions.js";
 import { CAPTION_Y_PERCENT, resolveCaptionY } from "../studio/captions.js";
 import { formatOf } from "../studio/format.js";
 import { btn, h } from "./dom.js";
@@ -112,6 +113,11 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
   height.addEventListener("change", () => commit(onSheet("captionY", Number(height.value))));
   const heightReset = h("button", { type: "button", class: "btn secondary small", text: "Default", onclick: () => commit(onSheet("captionY", null)) });
 
+  const styleOptions = (list) => list.map((s) => h("option", { value: s.id, text: s.label, title: s.hint }));
+  const transitionSel = h("select", { class: "name-input", "aria-label": "Transition between cues" });
+  transitionSel.append(...styleOptions([...TRANSITION_STYLES, AUTO]));
+  transitionSel.addEventListener("change", () => commit(onSheet("transitionStyle", transitionSel.value)));
+
   const logoBtns = LOGO_CHOICES.map((c) =>
     h("button", {
       type: "button", class: "btn secondary small seg", text: c.label, title: c.hint, "aria-pressed": "false", "data-logo": String(c.id),
@@ -157,6 +163,7 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
       field("Clip length (s)", duration),
       field("Logo", h("div", { class: "seg-row" }, ...logoBtns))),
     field("Prestige tag", h("div", { class: "seg-row" }, ...brandBtns)),
+    field("Transition", transitionSel),
     field("Captions", h("div", { class: "seg-row" }, ...styleBtns)),
     field("Caption position (higher to lower)", h("div", { class: "cy-row" }, height, heightReset)),
     field("Background", backdropPicker));
@@ -173,6 +180,9 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
   }
   rig.append(...groups.values());
   const rigSummary = h("p", { class: "dialog-note" });
+  const enter = h("select", { class: "name-input", "aria-label": "Transition into this cue" });
+  enter.append(h("option", { value: "", text: "Same as sheet" }), ...styleOptions(TRANSITION_STYLES));
+  enter.addEventListener("change", () => commit(onCue(active, "transitionStyle", enter.value)));
   const caption = h("textarea", { class: "name-input", rows: "2", maxlength: String(MAX_CAPTION), placeholder: "Caption (optional)", "aria-label": "Caption for this cue" });
   rig.addEventListener("change", () => commit(onCue(active, "action", rig.value)));
   caption.addEventListener("change", () => commit(onCue(active, "caption", caption.value)));
@@ -320,7 +330,7 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
     wtHint.textContent = `Move the playhead to where a word starts and press Here, or type a time. \u2212 and + move a word by ${NUDGE}s. A word cannot pass the ones next to it.`;
   }
 
-  const cueBody = h("div", { class: "panel-body" }, field("Rig", rig), rigSummary, field("Caption", caption), wtDetails, settings);
+  const cueBody = h("div", { class: "panel-body" }, field("Rig", rig), rigSummary, field("Caption", caption), field("Comes in with", enter), wtDetails, settings);
   const cueGroup = h("div", { class: "panel-group" }, cueHeading, noCue, cueBody);
 
   const noteEl = h("p", { class: "cue-panel-note", role: "alert", hidden: "" });
@@ -359,6 +369,7 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
     custom.value = /^#[0-9a-f]{6}$/i.test(sheet.accent) ? sheet.accent.toLowerCase() : "#ff2975";
     const style = sheet.captionStyle === "lyric" ? "lyric" : "box";
     styleBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(STYLES[i].id === style)));
+    setValue(transitionSel, SHEET_STYLE_IDS.includes(sheet.transitionStyle) ? sheet.transitionStyle : "fade");
     height.value = String(resolveCaptionY(sheet.captionY, style, formatOf(sheet.format)));
     heightReset.disabled = sheet.captionY === undefined || sheet.captionY === null;
     const logoOn = sheet.logo !== false;
@@ -385,6 +396,8 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
     const entry = actions.find((a) => a.id === cue.action);
     rigSummary.textContent = entry?.summary || "";
     setValue(caption, cue.caption || "");
+    enter.disabled = sheet.cues.every((c) => c.start >= cue.start); // the first cue has nothing to change from
+    setValue(enter, STYLE_IDS.includes(cue.transitionStyle) ? cue.transitionStyle : "");
     paintWordTiming(cue);
     paintSettings(cue, sheet);
   }
@@ -412,6 +425,6 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
     },
     clearNote: note.clear,
     // For tests and callers that want the pieces.
-    els: { title, duration, height, heightReset, rig, caption, swatchBtns, styleBtns, logoBtns, brandBtns, formatBtns, backdropBtns, custom, autoBtn, undoBtn, accentCard, fitNote, noteEl, cueHeading, noCue, cueBody, rigSummary, settings, settingsSummary, settingsBody, wtDetails, wtSummary, wtHint, wtList, spreadBtn },
+    els: { transitionSel, enter, title, duration, height, heightReset, rig, caption, swatchBtns, styleBtns, logoBtns, brandBtns, formatBtns, backdropBtns, custom, autoBtn, undoBtn, accentCard, fitNote, noteEl, cueHeading, noCue, cueBody, rigSummary, settings, settingsSummary, settingsBody, wtDetails, wtSummary, wtHint, wtList, spreadBtn },
   };
 }

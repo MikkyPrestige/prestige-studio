@@ -7,6 +7,7 @@
 //   warning - it applies, but something probably isn't what the author meant
 //             (overlaps, gaps, ignored or out-of-range params, ...).
 
+import { SHEET_STYLE_IDS, STYLE_IDS } from "./transitions.js";
 import { VERTICAL, WIDE } from "./format.js";
 import {
   ACTION_REGISTRY,
@@ -33,8 +34,8 @@ const EPS = 1e-6;
 const FRAME_SEC = 1 / OUTPUT_FPS;
 const LONG_CLIP_SEC = 180;
 
-const TOP_LEVEL_KEYS = ["title", "accent", "duration", "transition", "captionY", "captionHighlight", "captionStyle", "background", "logo", "brand", "format", "audioStart", "cues"];
-const CUE_KEYS = ["start", "end", "action", "caption", "wordStarts", "params"];
+const TOP_LEVEL_KEYS = ["title", "accent", "duration", "transition", "transitionStyle", "captionY", "captionHighlight", "captionStyle", "background", "logo", "brand", "format", "audioStart", "cues"];
+const CUE_KEYS = ["start", "end", "action", "caption", "wordStarts", "params", "transitionStyle", "section"];
 const SHARED_PARAM_KEYS = Object.keys(PARAM_LIMITS);
 const LABEL_KEYS = ["label", "labels"];
 const OTHER_RIG_KEYS = ["shape", "count", "style", "bpm", "freq"];
@@ -184,6 +185,9 @@ export function validateCueSheet(input) {
         add("warning", null, null, "transition", `"transition" should be between ${L.min} and ${L.max} seconds; ${data.transition} is clamped.`);
       }
     }
+  }
+  if (data.transitionStyle !== undefined && !SHEET_STYLE_IDS.includes(data.transitionStyle)) {
+    add("warning", null, null, "transitionStyle", `"transitionStyle" should be one of: ${SHEET_STYLE_IDS.join(", ")}. A crossfade is used.`);
   }
   let sheetCaptionY;
   if (data.captionY !== undefined) {
@@ -366,6 +370,10 @@ export function validateCueSheet(input) {
       }
     }
 
+    if (raw.transitionStyle !== undefined && !STYLE_IDS.includes(raw.transitionStyle)) {
+      W("transitionStyle", `"transitionStyle" should be one of: ${STYLE_IDS.join(", ")}. The sheet's choice is used.`);
+    }
+
     if (timingOk && entry) {
       cues.push({
         n,
@@ -375,6 +383,8 @@ export function validateCueSheet(input) {
         caption: typeof raw.caption === "string" ? raw.caption : "",
         wordStarts: highlightWords ? wordStarts : undefined,
         params,
+        transitionStyle: STYLE_IDS.includes(raw.transitionStyle) ? raw.transitionStyle : undefined,
+        section: typeof raw.section === "string" ? raw.section : undefined,
       });
     }
   });
@@ -457,6 +467,7 @@ export function validateCueSheet(input) {
     accent: data.accent,
     duration,
     transition: sheetTransition,
+    ...(SHEET_STYLE_IDS.includes(data.transitionStyle) ? { transitionStyle: data.transitionStyle } : {}),
     captionY: sheetCaptionY,
     captionStyle: sheetCaptionStyle,
     background: sheetBackground,
@@ -464,8 +475,9 @@ export function validateCueSheet(input) {
     audioStart,
     brand: sheetBrand,
     format: sheetFormat,
-    cues: cues.map(({ start, end, action, caption, wordStarts, params }) => ({
+    cues: cues.map(({ start, end, action, caption, wordStarts, params, transitionStyle, section }) => ({
       start, end, action, caption, ...(wordStarts ? { wordStarts } : {}), params,
+      ...(transitionStyle ? { transitionStyle } : {}), ...(section ? { section } : {}),
     })),
   };
   return result();

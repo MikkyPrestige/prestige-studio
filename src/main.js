@@ -107,7 +107,7 @@ let cueSheet = structuredClone(DEFAULT_CUE_SHEET);
 // Which cue is on screen and where the camera is, as pure functions of time.
 // Rebuilt whenever a cue sheet is applied.
 const makeTimeline = (sheet) =>
-  buildTimeline(sheet.cues, { defaultTransition: sheet.transition });
+  buildTimeline(sheet.cues, { defaultTransition: sheet.transition, defaultStyle: sheet.transitionStyle });
 let timeline = makeTimeline(cueSheet);
 let currentTime = 0;
 let isPlaying = false;

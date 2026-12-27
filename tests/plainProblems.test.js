@@ -12,7 +12,7 @@ describe("plainField", () => {
     expect(plainField("params.speed", "PORTAL_TUNNEL")).toBe("Speed");
     expect(plainField("params.scale", "PORTAL_TUNNEL")).toBe("Size");
     expect(plainField("params.react", "PORTAL_TUNNEL")).toBe("Audio reaction");
-    expect(plainField("params.transition", "PORTAL_TUNNEL")).toBe("Camera ease (s)");
+    expect(plainField("params.transition", "PORTAL_TUNNEL")).toBe("Transition length (s)");
     expect(plainField("params.label", "LUKSO_NETWORK")).toBe("Main badge");
     expect(plainField("params.bpm", "DRUM_PAD_MATRIX")).toBe("Tempo (BPM)");
   });

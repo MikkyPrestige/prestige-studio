@@ -173,6 +173,7 @@ export async function exportStudioMp4({
   // cues is identical in the exported frames.
   const timeline = buildTimeline(cueSheet.cues, {
     defaultTransition: cueSheet.transition,
+    defaultStyle: cueSheet.transitionStyle,
   });
 
   const durationSec = cueSheet.duration;

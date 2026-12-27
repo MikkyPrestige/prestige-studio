@@ -275,7 +275,7 @@ export function buildSong(base, song, times, audioSec, { sets = DEFAULT_SETS, up
     const action = set[n % set.length];
     at[slot.kind] = n + 1;
     previous = action;
-    const cue = { start: round2(slot.start), end: round2(slot.end), action };
+    const cue = { start: round2(slot.start), end: round2(slot.end), action, section: slot.kind }; // the section guides "auto" transitions
     if (slot.lines.length) {
       const text = slot.lines.map((i) => lines[i].text).join(" ");
       cue.caption = upper ? text.toUpperCase() : text;

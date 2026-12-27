@@ -21,6 +21,7 @@ import {
   easeInOutCubic,
   easeOutCubic,
 } from "./actions.js";
+import { resolveStyle } from "./transitions.js";
 
 const clamp01 = (k) => Math.max(0, Math.min(1, k));
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -101,7 +102,7 @@ export function blendPose(a, b, k) {
  */
 export function buildTimeline(
   cues,
-  { defaultTransition, poseOf = cuePose } = {},
+  { defaultTransition, defaultStyle, poseOf = cuePose } = {},
 ) {
   const list = Array.isArray(cues) ? cues : [];
 
@@ -149,7 +150,9 @@ export function buildTimeline(
       // A transition can't outlast the cue's time on screen. That way the
       // camera and the fade have always arrived by the time the next cue
       // takes over, and a short cue never hands over half-faded (a pop).
-      seg.duration = Math.min(resolveTransition(seg.cue, defaultTransition), seg.to - seg.from);
+      seg.style = resolveStyle(seg.cue, defaultStyle, i);
+      // A cut takes no time at all: camera, rig and caption change together.
+      seg.duration = seg.style === "cut" ? 0 : Math.min(resolveTransition(seg.cue, defaultTransition), seg.to - seg.from);
       held = poseInShot(seg, seg.to);
     } else {
       seg.enter = null;
@@ -186,7 +189,9 @@ export function buildTimeline(
       if (!seg.cue || !seg.hasPrev || !(seg.duration > 0)) return null;
       const into = Math.min(time, seg.to) - seg.from;
       if (into >= seg.duration - BOUNDARY_EPS) return null;
-      return { from: seg.prevCue, k: easeInOutCubic(clamp01(into / seg.duration)) };
+      const blend = { from: seg.prevCue, k: easeInOutCubic(clamp01(into / seg.duration)) };
+      if (seg.style !== "fade") blend.style = seg.style;
+      return blend;
     },
     /**
      * The captions to draw at time t: none or one (the layer list has room for

@@ -19,6 +19,9 @@ export { OUTPUT_WIDTH, OUTPUT_HEIGHT, OUTPUT_FPS };
 // Size the stage drops to while it sleeps (see sleep()).
 export const SLEEP_SIZE = 16;
 
+// shader branch for each transition style; a plain crossfade is 0, and a cut never blends
+const MIX_MODES = Object.freeze({ black: 1, slide: 2, zoom: 3, wipe: 4 });
+
 export class PrestigeStage {
   constructor(containerEl) {
     this.containerEl = containerEl;
@@ -69,6 +72,8 @@ export class PrestigeStage {
         tDiffuse: { value: null },
         tOutgoing: { value: this.outgoingTarget.texture },
         uMix: { value: 1 },
+        uMode: { value: 0 },
+        uEdge: { value: new THREE.Color() },
       },
       vertexShader: `
         varying vec2 vUv;
@@ -80,9 +85,27 @@ export class PrestigeStage {
         uniform sampler2D tDiffuse;
         uniform sampler2D tOutgoing;
         uniform float uMix;
+        uniform int uMode;
+        uniform vec3 uEdge;
         varying vec2 vUv;
+        vec2 scaled(float s) { return (vUv - 0.5) / s + 0.5; }
         void main() {
-          gl_FragColor = mix(texture2D(tOutgoing, vUv), texture2D(tDiffuse, vUv), uMix);
+          if (uMode == 1) { // through black
+            gl_FragColor = uMix < 0.5
+              ? vec4(texture2D(tOutgoing, vUv).rgb * (1.0 - 2.0 * uMix), 1.0)
+              : vec4(texture2D(tDiffuse, vUv).rgb * (2.0 * uMix - 1.0), 1.0);
+          } else if (uMode == 2) { // slide: side by side, moving left
+            float x = vUv.x + uMix;
+            gl_FragColor = x < 1.0 ? texture2D(tOutgoing, vec2(x, vUv.y)) : texture2D(tDiffuse, vec2(x - 1.0, vUv.y));
+          } else if (uMode == 3) { // zoom punch: the new rig lands from closer in
+            gl_FragColor = mix(texture2D(tOutgoing, scaled(1.0 + 0.25 * uMix)), texture2D(tDiffuse, scaled(1.0 + 0.45 * (1.0 - uMix))), smoothstep(0.0, 0.45, uMix));
+          } else if (uMode == 4) { // wipe with a lit edge
+            vec4 c = vUv.x < uMix ? texture2D(tDiffuse, vUv) : texture2D(tOutgoing, vUv);
+            float edge = 1.0 - smoothstep(0.0, 0.006, abs(vUv.x - uMix));
+            gl_FragColor = vec4(c.rgb + uEdge * edge * 2.0 * sin(3.14159265 * uMix), c.a);
+          } else {
+            gl_FragColor = mix(texture2D(tOutgoing, vUv), texture2D(tDiffuse, vUv), uMix);
+          }
         }`,
     });
     // ShaderPass clones the uniforms it is given, and a clone of a render
@@ -238,6 +261,8 @@ export class PrestigeStage {
       restore();
 
       this.mixPass.uniforms.uMix.value = blend.k;
+      this.mixPass.uniforms.uMode.value = MIX_MODES[blend.style] ?? 0;
+      this.mixPass.uniforms.uEdge.value.copy(this.accentColor);
       strength = glow(blend.from) * (1 - blend.k) + strength * blend.k;
     }
     this.mixPass.enabled = !!blend;

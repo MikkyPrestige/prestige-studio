@@ -141,6 +141,28 @@ describe("cue panel", () => {
     });
   });
 
+  describe("transition pickers", () => {
+    it("shows the choices, and the first cue has none to make", () => {
+      const { panel, state, e } = setup({ sheet: { ...baseSheet(), transitionStyle: "auto" } });
+      expect(e.transitionSel.value).toBe("auto");
+      state.sheet = baseSheet();
+      panel.setActive(0);
+      expect(e.enter.disabled).toBe(true);
+      panel.setActive(1);
+      expect(e.enter.disabled).toBe(false);
+    });
+    it("writes the sheet's and the cue's choice", () => {
+      const { panel, e, calls } = setup();
+      e.transitionSel.value = "slide";
+      e.transitionSel.fire("change");
+      panel.setActive(1);
+      e.enter.value = "wipe";
+      e.enter.fire("change");
+      expect(calls.sheet).toContainEqual(["transitionStyle", "slide"]);
+      expect(calls.cue).toContainEqual([1, "transitionStyle", "wipe"]);
+    });
+  });
+
   describe("showing the cue at the playhead", () => {
     it("starts with no cue", () => {
       const { e } = setup();
@@ -484,7 +506,7 @@ describe("cue panel", () => {
       expect(find(e.settingsBody, "Main badge").attrs.placeholder).toBe("LUKSO NETWORK");
       expect([1, 2, 3].map((i) => find(e.settingsBody, `Other badge ${i}`).attrs.placeholder)).toEqual(["LYX NATIVE", "LSP STANDARDS", "CREATIVE ECONOMY"]);
       expect(find(e.settingsBody, "Other badge 4")).toBeUndefined();
-      expect(["Speed", "Size", "Intensity", "Audio reaction", "Camera ease (s)"].every((l) => find(e.settingsBody, l))).toBe(true);
+      expect(["Speed", "Size", "Intensity", "Audio reaction", "Transition length (s)"].every((l) => find(e.settingsBody, l))).toBe(true);
     });
     it("a plain motion rig gets only the shared sliders", () => {
       const { e } = open("PORTAL_TUNNEL");
@@ -518,7 +540,7 @@ describe("cue panel", () => {
       const { e } = open("PORTAL_TUNNEL", {}, { transition: 1.5 });
       const out = walk(e.settingsBody).filter((n) => n.tag === "output");
       expect(out[4].textContent).toBe("1.5 (default)");
-      expect(find(e.settingsBody, "Camera ease (s)").value).toBe("1.5");
+      expect(find(e.settingsBody, "Transition length (s)").value).toBe("1.5");
     });
     it("dragging a slider only updates its number; letting go sends the value", () => {
       const { e, calls } = open("PORTAL_TUNNEL");

@@ -20,6 +20,8 @@ On the LUKSO rigs, customize concept card labels and node tags from `params.labe
 
 Cues no longer cut. The camera eases between shots (slow in, slow out, along an arc around the subject) while the previous rig crossfades into the next. Set `transition` (seconds) for the whole sheet or per cue in `params`; `0` is a hard cut, and a transition never outlasts its cue. Frame-exact and identical in preview and export.
 
+**Transition style.** `"transitionStyle"` picks how one cue hands over to the next: `fade` (the crossfade, used when the field is left out), `black`, `slide`, `zoom`, `wipe` or `cut`. At the top of a sheet it may also be `auto`: Song builder sheets then follow the song (verses crossfade, choruses zoom, breaks slide, pre-choruses wipe, intros, bridges and outros go through black), and other sheets take the styles in turn. The same field on a cue overrides the sheet for the change into that cue. The Sheet panel's **Transition** list and the cue's **Comes in with** list write it. `cut` ignores `transition`.
+
 ### Live Cue-Sheet Checks
 
 The editor validates as you type and lists problems under it. Errors (bad JSON with a line number, unknown action with a "did you mean", `start` not before `end`, wrong types) block Apply. Warnings (overlaps, gaps where the stage is empty, cues cut off by `duration`, clamped or useless params, misspelled `shape`) still apply. Cue times are half-open (`start` up to, not including, `end`), so back-to-back cues switch on exactly the right frame.

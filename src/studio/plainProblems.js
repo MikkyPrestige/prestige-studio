@@ -8,7 +8,8 @@ const SHEET_FIELDS = {
   title: "Title",
   accent: "Accent colour",
   duration: "Clip length",
-  transition: "Camera ease",
+  transition: "Transition length",
+  transitionStyle: "Transition",
   captionY: "Caption height",
   captionHighlight: "Word highlight",
   captionStyle: "Caption style",
@@ -35,7 +36,7 @@ export function plainField(field, action) {
   const m = /^params\.([A-Za-z]+)(.*)$/.exec(field);
   if (m) {
     const spec = paramSpecs(action)?.fields.find((f) => f.key === m[1]);
-    const name = spec?.label ?? { label: "Main badge", labels: "Other badges", transition: "Camera ease" }[m[1]] ?? m[1];
+    const name = spec?.label ?? { label: "Main badge", labels: "Other badges", transition: "Transition length" }[m[1]] ?? m[1];
     return name + m[2];
   }
   return CUE_FIELDS[field] ?? field;
