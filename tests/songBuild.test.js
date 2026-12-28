@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETS, buildSong, heardWords, parseSong, sectionKind, timeLines } from "../src/studio/songBuild.js";
+import { DEFAULT_SETS, buildSong, heardWords, parseSong, sectionKind, splitLine, timeLines } from "../src/studio/songBuild.js";
 import { validateCueSheet } from "../src/studio/validate.js";
 import { ACTION_REGISTRY } from "../src/studio/actions.js";
 
@@ -121,5 +121,36 @@ describe("building the sheet", () => {
     const out = buildSong(base, two, times, 4).sheet;
     expect(out.cues).toHaveLength(1);
     expect(out.cues[0].caption).toBe("ONE TWO THREE FOUR");
+  });
+});
+
+describe("long pasted rows", () => {
+  const paragraph = "Back when the lights were low, we wrote the first line of it, made the whole room think. Nobody came to watch, but we played it through until the morning — this is where it starts!";
+
+  it("splits at the punctuation without changing a word", () => {
+    const parts = splitLine(paragraph);
+    expect(parts.length).toBeGreaterThan(3);
+    expect(parts.join(" ")).toBe(paragraph);
+    for (const p of parts) expect(p.length).toBeLessThanOrEqual(56);
+    expect(parts.at(-1)).toBe("this is where it starts!");
+    expect(parts[0].endsWith(",")).toBe(true);
+  });
+
+  it("cuts between words when there is no punctuation", () => {
+    const row = "one two three four five six seven eight nine ten ".repeat(3).trim();
+    const parts = splitLine(row);
+    expect(parts.join(" ")).toBe(row);
+    for (const p of parts) expect(p.length).toBeLessThanOrEqual(56);
+  });
+
+  it("leaves a short row as typed", () => {
+    expect(splitLine("yeah, yeah. okay!")).toEqual(["yeah, yeah. okay!"]);
+  });
+
+  it("puts every part in the row's section and says so", () => {
+    const song = parseSong(`[Verse]\n${paragraph}\n[Chorus]\nshort one`);
+    expect(song.sections[0].lines.length).toBe(splitLine(paragraph).length);
+    expect(song.sections[1].lines).toEqual([song.lines.length - 1]);
+    expect(song.notes.join(" ")).toMatch(/split at the punctuation/);
   });
 });

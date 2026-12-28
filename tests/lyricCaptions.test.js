@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  fitLyricScale,
   CAPTION_STYLES,
   CAPTION_Y_PERCENT,
   LYRIC_CHARS_PER_LINE,
@@ -82,7 +83,7 @@ describe("drawCaptionLayers: lyric style", () => {
     expect(f[0].a[2]).toBeCloseTo((1920 * CAPTION_Y_PERCENT.lyricDefault) / 100, 9);
   });
   it("honours captionY and spreads several lines around it", () => {
-    const text = Array.from({ length: 40 }, (_, i) => `W${i}`).join(" ");
+    const text = Array.from({ length: 30 }, (_, i) => `W${i}`).join(" ");
     const f = fills(draw({ text, alpha: 1, lift: 0 }, { centerYPercent: 70 }));
     const rows = [...new Set(f.map((c) => c.a[2]))].sort((a, b) => a - b);
     expect(rows.length).toBeGreaterThan(2);
@@ -191,5 +192,19 @@ describe("preview: paintCaption marks words still to come", () => {
     expect(el.children.map((s) => s.classList.has("unsung"))).toEqual([true, true, true]);
     paintCaption(el, { text: "ONE TWO THREE", active: 2 });
     expect(el.children.map((s) => s.classList.has("unsung"))).toEqual([false, false, false]);
+  });
+});
+
+describe("long lyrics shrink to fit", () => {
+  const lines = (chars) => (scale) => Math.ceil((chars * scale) / 20);
+
+  it("keeps the full size up to three lines, then shrinks, down to half", () => {
+    expect(fitLyricScale("a", lines(60))).toBe(1);
+    expect(fitLyricScale("a", lines(80))).toBe(0.75);
+    expect(fitLyricScale("a", lines(400))).toBe(0.5);
+  });
+
+  it("allows as many lines as were typed", () => {
+    expect(fitLyricScale("a\nb\nc\nd", () => 4)).toBe(1);
   });
 });

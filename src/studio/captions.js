@@ -55,6 +55,22 @@ export const LYRIC_STYLE = {
   unsungAlpha: 0.35, // words not yet sung
 };
 export const LYRIC_CHARS_PER_LINE = 20;
+export const LYRIC_MAX_LINES = 3;
+const LYRIC_MIN_SCALE = 0.5;
+
+/**
+ * How much to shrink a lyric so it stays within three lines (or the lines typed
+ * with "\n", when there are more). `countLines(scale)` wraps it at that size.
+ */
+export function fitLyricScale(text, countLines) {
+  const most = Math.max(LYRIC_MAX_LINES, String(text).split("\n").length);
+  let scale = 1;
+  for (let step = 20; step >= LYRIC_MIN_SCALE * 20; step--) {
+    scale = step / 20;
+    if (countLines(scale) <= most) break;
+  }
+  return scale;
+}
 
 // Rough limits used by the validator. Real wrapping depends on the font, so
 // this is a guide, not a guarantee.
@@ -331,23 +347,27 @@ export function drawCaptionLayers(ctx, layers, { color = "#F4F1EA", centerYPerce
  * word in `highlight`; without `active` every word is drawn in full.
  */
 function drawLyricLayers(ctx, layers, { color, centerYPercent, highlight, frame }) {
-  const k = frame.lyricScale;
-  const S = { ...LYRIC_STYLE, fontSize: LYRIC_STYLE.fontSize * k, lineHeight: LYRIC_STYLE.lineHeight * k, strokeWidth: LYRIC_STYLE.strokeWidth * k };
+  const font = (k) => `800 ${LYRIC_STYLE.fontSize * k}px system-ui, -apple-system, sans-serif`;
   const baseY = (frame.height * resolveCaptionY(centerYPercent, "lyric", frame)) / 100;
-  const maxWidth = frame.width - S.marginX * 2;
+  const maxWidth = frame.width - LYRIC_STYLE.marginX * 2;
   for (const layer of layers || []) {
     const alpha = Math.max(0, Math.min(1, layer.alpha));
     if (!layer.text || alpha <= 0) continue;
 
     ctx.save();
-    ctx.font = `800 ${S.fontSize}px system-ui, -apple-system, sans-serif`;
+    const measure = (str) => ctx.measureText(str).width;
+    const k = frame.lyricScale * fitLyricScale(layer.text, (fit) => {
+      ctx.font = font(frame.lyricScale * fit);
+      return wrapCaptionWords(layer.text, measure, maxWidth).length;
+    });
+    const S = { ...LYRIC_STYLE, fontSize: LYRIC_STYLE.fontSize * k, lineHeight: LYRIC_STYLE.lineHeight * k, strokeWidth: LYRIC_STYLE.strokeWidth * k };
+    ctx.font = font(k);
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.lineJoin = "round";
     ctx.lineWidth = S.strokeWidth;
     ctx.strokeStyle = "rgba(5, 5, 7, 0.9)";
 
-    const measure = (str) => ctx.measureText(str).width;
     const space = measure(" ");
     const lines = wrapCaptionWords(layer.text, measure, maxWidth);
     const centerY = baseY + layer.lift * S.fontSize * CAPTION_LIFT_EM;

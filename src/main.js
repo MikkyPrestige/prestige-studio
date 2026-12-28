@@ -18,7 +18,7 @@ import { createCueTools } from "./ui/cue-tools.js";
 import { createCuePanel } from "./ui/cue-panel.js";
 import { createWideLayout } from "./ui/wide-screen.js";
 import { applyCueField, applyCueParam, applySheetField, applyWordSpread, applyWordTime } from "./studio/sheetEdit.js";
-import { paintCaption } from "./ui/caption-dom.js";
+import { fitCaption, paintCaption } from "./ui/caption-dom.js";
 import { createCaptionEditor } from "./ui/caption-edit.js";
 import { createQuickEdit } from "./ui/quick-edit.js";
 import { createTitleEditor } from "./ui/title-edit.js";
@@ -183,6 +183,7 @@ function syncOverlay(t) {
     const style = resolveCaptionStyle(cueSheet.captionStyle);
     box.classList.toggle("lyric", style === "lyric");
     box.style.top = `${resolveCaptionY(cueSheet.captionY, style, formatOf(cueSheet.format))}%`;
+    fitCaption(box, box.firstElementChild, layer.text);
     box.style.opacity = String(layer.alpha);
     box.style.transform = `translateY(calc(-50% + ${(layer.lift * CAPTION_LIFT_EM).toFixed(3)}em))`;
   });

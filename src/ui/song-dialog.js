@@ -59,7 +59,7 @@ export function createSongDialog({ getAudio, getText, replaceText, pausePlayback
   }
 
   // ---- the parts ----
-  const intro = h("p", { class: "dialog-note", text: "One sung line per row, with a header above each part: [Intro], [Verse], [Pre-chorus], [Chorus], [Bridge], [Break], [Outro]. Write a repeated chorus out again." });
+  const intro = h("p", { class: "dialog-note", text: "Put a header above each part; long rows are split at their punctuation: [Intro], [Verse], [Pre-chorus], [Chorus], [Bridge], [Break], [Outro]. Write a repeated chorus out again." });
   const fileInfo = h("p", { class: "dialog-note" });
   const lyricsBox = h("textarea", { class: "name-input tr-script sb-lyrics", rows: "10", spellcheck: "false", "aria-label": "Lyrics with section headers", placeholder: "[Intro]\n[Verse]\nfirst line\nsecond line\n[Chorus]\n..." });
   const languageSelect = h("select", { class: "name-input", "aria-label": "Language of the song" },

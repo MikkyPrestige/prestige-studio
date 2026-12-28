@@ -64,7 +64,7 @@ With a voiceover loaded, **Time to voiceover** (next to Save) treats each cue as
 
 ### Song builder
 
-For a whole music video (if a lyric crosses the rigs, move it with the **Caption position** slider in the Sheet panel). Load the song, press **Song builder** and type the lyrics, one sung line per row, with a header above each part:
+For a whole music video (if a lyric crosses the rigs, move it with the **Caption position** slider in the Sheet panel). Load the song, press **Song builder** and type the lyrics, with a header above each part (a long pasted paragraph is split at its punctuation into lines of about three rows of lyric text; a lyric that is still long shrinks to fit, down to half size):
 
 ```
 [Intro]

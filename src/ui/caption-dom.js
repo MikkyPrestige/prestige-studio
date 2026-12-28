@@ -2,7 +2,7 @@
 // `active` (the word being spoken) is built from one span per word, and only
 // the "active" class moves from frame to frame. Text is set with textContent.
 
-import { captionUnits } from "../studio/captions.js";
+import { captionUnits, fitLyricScale } from "../studio/captions.js";
 
 export function paintCaption(el, layer) {
   const highlighted = typeof layer.active === "number";
@@ -38,4 +38,24 @@ export function paintCaption(el, layer) {
       span.classList.toggle("unsung", i > layer.active);
     }
   }
+}
+
+/**
+ * Shrinks a long lyric in the preview the way the export does. `el` is the text
+ * inside the caption box `box`; the size is worked out once per text and shape.
+ */
+export function fitCaption(box, el, text) {
+  const key = box.classList.contains("lyric") ? `${box.closest("[data-format]")?.dataset.format ?? ""}|${el.clientWidth > 0}|${text}` : "";
+  if (box.dataset.fit === key) return;
+  box.dataset.fit = key;
+  box.style.fontSize = "";
+  if (!key) return;
+  const view = box.ownerDocument.defaultView;
+  const base = parseFloat(view.getComputedStyle(box).fontSize);
+  if (!base) return;
+  const scale = fitLyricScale(text, (k) => {
+    box.style.fontSize = `${base * k}px`;
+    return Math.round(el.offsetHeight / parseFloat(view.getComputedStyle(box).lineHeight));
+  });
+  box.style.fontSize = scale === 1 ? "" : `${base * scale}px`;
 }

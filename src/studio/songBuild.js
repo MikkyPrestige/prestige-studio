@@ -13,6 +13,7 @@ const HOLD_SEC = 0.6; // a line stays up this long after it is sung, before a br
 const SHORT_CUE_SEC = 2.5; // shorter than this, two lines share a cue
 const MERGE_CHARS = 40; // two lines of large lyric text
 const WORD_SEC = 0.4; // rough time per sung word, only for estimates
+export const LONG_LINE_CHARS = 56; // about three lines of lyric text; longer rows are split
 
 export const SECTION_NAMES = {
   intro: "Intro",
@@ -52,8 +53,43 @@ export function sectionKind(header) {
   return "verse";
 }
 
+// after punctuation, or after a dash that has a space after it
+const PHRASE_END = /(?<=[,.!?;:\u2026]|\s-|[\u2013\u2014])\s+|(?<=[\u3002\uff0c\uff01\uff1f\u3001])\s*/u;
+const SENTENCE_END = /[.!?\u2026\u3002\uff01\uff1f\u2013\u2014]$|\s-$/u;
+
+// a phrase with no punctuation to break at: cut between words, into even parts
+function evenParts(text) {
+  const words = text.split(" ");
+  if (captionLength(text) <= LONG_LINE_CHARS || words.length < 2) return [text];
+  const total = captionLength(text);
+  let cut = 1;
+  let best = Infinity;
+  for (let i = 1; i < words.length; i++) {
+    const off = Math.abs(captionLength(words.slice(0, i).join(" ")) - total / 2);
+    if (off < best) { best = off; cut = i; }
+  }
+  return [...evenParts(words.slice(0, cut).join(" ")), ...evenParts(words.slice(cut).join(" "))];
+}
+
 /**
- * Reads lyrics with [Section] headers, one sung line per row.
+ * A pasted paragraph as sung lines: split at its punctuation, with short
+ * phrases of one sentence kept together. The words are never changed. A row
+ * that is already short stays as typed.
+ */
+export function splitLine(row) {
+  if (captionLength(row) <= LONG_LINE_CHARS) return [row];
+  const out = [];
+  for (const phrase of row.split(PHRASE_END).filter(Boolean)) {
+    const last = out[out.length - 1];
+    const loneDash = /^[-\u2013\u2014]+$/.test(phrase);
+    if (last && (loneDash || (!SENTENCE_END.test(last) && captionLength(`${last} ${phrase}`) <= LONG_LINE_CHARS))) out[out.length - 1] = `${last} ${phrase}`;
+    else out.push(phrase);
+  }
+  return out.flatMap(evenParts);
+}
+
+/**
+ * Reads lyrics with [Section] headers, one sung line per row (long rows are split).
  * @returns {{ sections: {kind:string, lines:number[]}[], lines: {text:string, section:number}[], notes: string[] }}
  */
 export function parseSong(text) {
@@ -61,6 +97,7 @@ export function parseSong(text) {
   const lines = [];
   const notes = [];
   let dropped = 0;
+  let split = 0;
   for (const raw of String(text ?? "").split(/\r?\n/)) {
     const row = raw.replace(/\s+/g, " ").trim();
     if (!row) continue;
@@ -69,16 +106,21 @@ export function parseSong(text) {
       sections.push({ kind: sectionKind(header[1]), lines: [] });
       continue;
     }
-    if (lines.length >= MAX_SONG_LINES) { dropped += 1; continue; }
     if (sections.length === 0) sections.push({ kind: "verse", lines: [] });
-    sections[sections.length - 1].lines.push(lines.length);
-    lines.push({ text: row, section: sections.length - 1 });
+    const parts = splitLine(row);
+    if (parts.length > 1) split += 1;
+    for (const part of parts) {
+      if (lines.length >= MAX_SONG_LINES) { dropped += 1; continue; }
+      sections[sections.length - 1].lines.push(lines.length);
+      lines.push({ text: part, section: sections.length - 1 });
+    }
   }
   for (const s of sections) {
     if (s.lines.length === 0 && !INSTRUMENTAL.has(s.kind)) {
       notes.push(`[${SECTION_NAMES[s.kind]}] has no lines under it. Paste its words there, even when they repeat.`);
     }
   }
+  if (split) notes.push(`Long ${split === 1 ? "row" : "rows"} split at the punctuation into shorter lines.`);
   if (dropped) notes.push(`Only the first ${MAX_SONG_LINES} lines were used.`);
   return { sections, lines, notes };
 }
