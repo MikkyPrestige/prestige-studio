@@ -27,11 +27,11 @@ export const SECTION_NAMES = {
 
 /** The music rigs each kind of section starts with. */
 export const DEFAULT_SETS = {
-  intro: ["VINYL_RECORD", "CASSETTE_REELS", "RADIO_DIAL"],
-  verse: ["HEADPHONES", "KEYBOARD_ROLL", "DAW_TIMELINE", "MICROPHONE"],
-  prechorus: ["SYNTH_KNOBS", "STEP_RING"],
-  chorus: ["RADIAL_EQ_HALO", "EQ_LED_BARS", "OSCILLOSCOPE"],
-  bridge: ["CHORD_PRISM", "RADIO_DIAL", "SUBWOOFER_CONE"],
+  intro: ["VINYL_RECORD", "CASSETTE_REELS", "RADIO_DIAL", "LASER_HARP"],
+  verse: ["HEADPHONES", "KEYBOARD_ROLL", "DAW_TIMELINE", "MICROPHONE", "PATCH_BAY", "GUITAR_STRINGS"],
+  prechorus: ["SYNTH_KNOBS", "STEP_RING", "DRUM_KIT"],
+  chorus: ["RADIAL_EQ_HALO", "EQ_LED_BARS", "OSCILLOSCOPE", "STAGE_LIGHTS", "CROWD_LIGHTS"],
+  bridge: ["CHORD_PRISM", "RADIO_DIAL", "SUBWOOFER_CONE", "SOUND_TUNNEL"],
   break: ["DJ_DECKS", "DRUM_PAD_MATRIX", "MIXER_FADERS"],
   outro: ["VU_NEEDLE", "METRONOME", "VINYL_RECORD"],
 };

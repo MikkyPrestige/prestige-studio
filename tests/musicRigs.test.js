@@ -6,6 +6,7 @@ import { ActionRig, ACTION_REGISTRY } from "../src/studio/actions.js";
 import { validateCueSheet } from "../src/studio/validate.js";
 import { scopeTrace } from "../src/studio/rigs/music/oscilloscope.js";
 import { vuReading } from "../src/studio/rigs/music/vu-needle.js";
+import { struck } from "../src/studio/rigs/music/drum-kit.js";
 import { LIT_GLOW, SOLID_LIT, SURFACE_GLOW, TINT_CEILING, tintScale } from "../src/studio/stage-constants.js";
 import { LED_FILL } from "../src/studio/rigs/music/eq-led-bars.js";
 import { ARMED_REST } from "../src/studio/rigs/music/drum-pad-matrix.js";
@@ -53,10 +54,10 @@ function extent(scene) {
 }
 
 describe("music rigs", () => {
-  it("there are twenty, all with the music category", () => {
+  it("there are twenty-six, all with the music category", () => {
     expect(MUSIC.sort()).toEqual(
       [
-        "CASSETTE_REELS", "CHORD_PRISM", "DAW_TIMELINE", "DJ_DECKS", "DRUM_PAD_MATRIX", "EQ_LED_BARS", "GUITAR_STRINGS", "HEADPHONES", "KEYBOARD_ROLL", "METRONOME", "MICROPHONE",
+        "CASSETTE_REELS", "CHORD_PRISM", "CROWD_LIGHTS", "DAW_TIMELINE", "DRUM_KIT", "LASER_HARP", "PATCH_BAY", "SOUND_TUNNEL", "STAGE_LIGHTS", "DJ_DECKS", "DRUM_PAD_MATRIX", "EQ_LED_BARS", "GUITAR_STRINGS", "HEADPHONES", "KEYBOARD_ROLL", "METRONOME", "MICROPHONE",
         "MIXER_FADERS", "OSCILLOSCOPE", "RADIAL_EQ_HALO", "RADIO_DIAL", "STEP_RING", "SUBWOOFER_CONE", "SYNTH_KNOBS", "VINYL_RECORD", "VU_NEEDLE",
       ].sort(),
     );
@@ -540,5 +541,34 @@ describe("GUITAR_STRINGS", () => {
     expect(at(1, false).ringing).toEqual([1, 3, 4]);
     expect(at(5, false).ringing).toEqual([0, 2, 3]);
     expect(at(1, false).shape(1)).not.toEqual(at(1.2, false).shape(1));
+  });
+});
+
+describe("the two-shape rigs", () => {
+  const NEW = ["SOUND_TUNNEL", "LASER_HARP", "STAGE_LIGHTS", "CROWD_LIGHTS", "PATCH_BAY", "DRUM_KIT"];
+  const shapes = { SOUND_TUNNEL: "soundTunnel", LASER_HARP: "harp", STAGE_LIGHTS: "lights", CROWD_LIGHTS: "crowd", PATCH_BAY: "patch", DRUM_KIT: "kit" };
+  const look = (id, t, wide) => {
+    const ctx = mount(id, t);
+    ctx.rig.wide = wide;
+    ACTION_REGISTRY[id].update(ctx.rig, { u: t / 8, t, time: t, local: t, energy: 0, energyAt: null, params: {} });
+    ctx.scene.updateMatrixWorld(true);
+    return ctx;
+  };
+
+  it.each(NEW)("%s shows one layout for each shape", (id) => {
+    const own = (wide) => look(id, 1.3, wide).rig[shapes[id]];
+    expect([own(false).tall.group.visible, own(false).wide.group.visible]).toEqual([true, false]);
+    expect([own(true).tall.group.visible, own(true).wide.group.visible]).toEqual([false, true]);
+  });
+
+  it.each(NEW.filter((id) => id !== "SOUND_TUNNEL"))("%s is wider in wide and moves with the clock", (id) => {
+    for (const wide of [false, true]) expect(state(look(id, 1.3, wide)).replace(/:[0-9a-f-]{36}/g, "")).not.toBe(state(look(id, 1.55, wide)).replace(/:[0-9a-f-]{36}/g, ""));
+    const across = (wide) => { const box = extent(look(id, 1.3, wide).scene); return box.max.x - box.min.x; };
+    expect(across(true)).toBeGreaterThan(across(false));
+  });
+
+  it("the kit's drums are struck on their own steps", () => {
+    expect([struck("kick", 0), struck("snare", 4), struck("kick", 16)]).toEqual([1, 1, 1]);
+    expect(struck("snare", 3)).toBeLessThan(0.01);
   });
 });
