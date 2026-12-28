@@ -9,7 +9,7 @@ import { MAX_CAPTION, MAX_TITLE } from "../studio/sheetEdit.js";
 import { btn, h } from "./dom.js";
 
 // Taps on these belong to something else (the caption editor, the card itself).
-const OWN_TAPS = ".caption-box, .caption-hint, .caption-edit, .quick-card, .series-tag, .title-edit";
+const OWN_TAPS = ".caption-box, .caption-hint, .caption-edit, .quick-card, .series-tag, .title-edit, .label-edit";
 
 const seconds = (n) => `${(Math.round(n * 10) / 10).toFixed(1)}s`;
 
@@ -31,7 +31,7 @@ const seconds = (n) => `${(Math.round(n * 10) / 10).toFixed(1)}s`;
  * @param {() => boolean} [o.isHintSeen]          true once the card has been opened: the hint stays away
  * @param {() => void} [o.onSeen]                 called when the card is opened
  */
-export function createQuickEdit({ overlay, viewport, actions, getTarget, isPlaying, isBusy, isBlocked, pause, onCue, onParam, onMore, onNoCue, isHintSeen = () => true, onSeen = () => {}, isFullPage = () => false, getTitle = () => "", onTitle = () => true }) {
+export function createQuickEdit({ overlay, viewport, actions, getTarget, isPlaying, isBusy, isBlocked, pause, onCue, onParam, onMore, onNoCue, isHintSeen = () => true, onSeen = () => {}, isFullPage = () => false, getTitle = () => "", onTitle = () => true, labelAt = () => null, onLabel = () => false }) {
   let openIndex = null;
   let fullPage = false;
   let built = null; // { action, rows }
@@ -212,9 +212,20 @@ export function createQuickEdit({ overlay, viewport, actions, getTarget, isPlayi
   viewport.addEventListener("click", (e) => {
     if (e.target?.closest?.(OWN_TAPS)) return;
     if (blockedAtDown) { blockedAtDown = false; return; }
-    if (openIndex !== null) close();
-    else open();
+    if (openIndex !== null) { close(); return; }
+    // A tap on a label edits that label; on a wide preview the card opens on its box.
+    const hit = isBusy() ? null : labelAt(e);
+    if (hit && !isFullPage() && onLabel(hit)) return;
+    open();
+    if (hit && openIndex !== null) focusLabel(hit.slot);
   });
+
+  function focusLabel(slot) {
+    const input = fields.querySelectorAll?.("input")?.[slot];
+    input?.focus?.();
+    input?.select?.();
+    input?.scrollIntoView?.({ block: "center" });
+  }
 
   return { open, close, refresh, isOpen: () => openIndex !== null, els: { card, nameInput, captionArea, titleRow, captionRow, rig, fields, error, doneBtn, moreBtn, title, hint } };
 }

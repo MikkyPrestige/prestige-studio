@@ -363,7 +363,41 @@ export class PrestigeStage {
 
     layer(cue);
     this.composer.render();
+    this.labelBoxes = this._labelBoxes(); // while wide labels are still enlarged
     restore();
+  }
+
+  // Where the editable labels of the last frame are, as shares of the frame.
+  _labelBoxes() {
+    const boxes = [];
+    const at = new THREE.Vector3();
+    const size = new THREE.Vector3();
+    if (!this.scene?.traverseVisible) return boxes; // nothing to look through
+    this.scene.updateMatrixWorld();
+    this.camera.updateMatrixWorld();
+    this.scene.traverseVisible((o) => {
+      if (!o.isSprite || o.userData.slot === undefined) return;
+      o.getWorldPosition(at);
+      o.getWorldScale(size);
+      const depth = -at.clone().applyMatrix4(this.camera.matrixWorldInverse).z;
+      if (depth <= 0) return;
+      at.project(this.camera);
+      const p = this.camera.projectionMatrix.elements;
+      const w = (size.x * p[0]) / depth / 2;
+      const h = (size.y * p[5]) / depth / 2;
+      const x = (at.x + 1) / 2;
+      const y = (1 - at.y) / 2;
+      boxes.push({ slot: o.userData.slot, x0: x - w / 2, x1: x + w / 2, y0: y - h / 2, y1: y + h / 2 });
+    });
+    return boxes;
+  }
+
+  /** The label under a point of the frame (0 to 1 each way), or null. */
+  labelAt(x, y) {
+    const hit = (this.labelBoxes || []).filter((b) => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1);
+    // the nearest centre, when two overlap
+    hit.sort((a, b) => Math.abs((a.y0 + a.y1) / 2 - y) - Math.abs((b.y0 + b.y1) / 2 - y));
+    return hit[0] ?? null;
   }
 
   // A wide still of one moment, pulled back and moved right so a title fits on

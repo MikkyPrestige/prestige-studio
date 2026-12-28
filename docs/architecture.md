@@ -66,6 +66,7 @@ prestige-studio/
 │   │   ├── songBuild.js    # Song builder: typed lyrics with [Section] headers to a whole cue sheet (pure)
 │   │   ├── fonts.js        # Caption and thumbnail typefaces and size
 │   │   ├── thumbnail.js    # The 1280x720 YouTube thumbnail: layout and drawing
+│   │   ├── labelText.js    # Which badge text a tapped label is, and what to write
 │   │   ├── transitions.js  # Cue transition styles and the Auto choice (pure)
 │   │   ├── songDraft.js    # What the Song builder remembers: lyrics, rigs, heard words and taps
 │   │   ├── validate.js     # Pure cue-sheet validator: errors, warnings, suggestions
@@ -88,6 +89,7 @@ prestige-studio/
 │   │   ├── transcribe-dialog.js # Auto-captions dialog
 │   │   ├── song-dialog.js  # Song builder: lyrics, timing, rigs per section, build
 │   │   ├── thumbnail-dialog.js # The Thumbnail screen
+│   │   ├── label-edit.js       # Tap a label in the preview to edit it
 │   │   ├── wide-screen.js  # Laptop layout: panels beside the preview, preview fitted to the window
 │   │   ├── voiceover-timing.js # Time to voiceover dialog
 │   │   ├── cue-panel.js    # Edit panel: sheet title / accent / length / caption style, and the cue at the playhead (rig, caption, word timing, settings)

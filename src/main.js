@@ -37,6 +37,8 @@ import { btn } from "./ui/dom.js";
 import { createRecorderDialog } from "./ui/recorder-dialog.js";
 import { createTranscribeDialog } from "./ui/transcribe-dialog.js";
 import { createSongDialog } from "./ui/song-dialog.js";
+import { createLabelEditor } from "./ui/label-edit.js";
+import { labelField, labelValue } from "./studio/labelText.js";
 import { createThumbnailDialog } from "./ui/thumbnail-dialog.js";
 import { THUMB_FRAMING } from "./studio/thumbnail.js";
 import { defaultLowMemory } from "./studio/transcribe.js";
@@ -135,6 +137,7 @@ let cuePanel = null;
 let captionEditor = null;
 let quickEdit = null;
 let titleEditor = null;
+let labelEditor = null;
 
 function setStatus(message, isError = false) {
   statusBarEl.textContent = message;
@@ -209,6 +212,7 @@ function syncOverlay(t) {
   captionEditor?.refresh();
   quickEdit?.refresh();
   titleEditor?.refresh();
+  labelEditor?.refresh();
 }
 
 function renderFrameAt(t) {
@@ -242,6 +246,7 @@ function pausePlayback() {
   captionEditor?.refresh();
   quickEdit?.refresh();
   titleEditor?.refresh();
+  labelEditor?.refresh();
 }
 
 function startPlayback() {
@@ -255,6 +260,7 @@ function startPlayback() {
   captionEditor?.refresh();
   quickEdit?.refresh();
   titleEditor?.refresh();
+  labelEditor?.refresh();
 }
 
 function tick(nowMs) {
@@ -403,7 +409,19 @@ quickEdit = createQuickEdit({
   },
   isPlaying: () => isPlaying,
   isBusy: () => btnApplyCuesEl.disabled, // an export or batch export is running
-  isBlocked: () => captionEditor.isOpen() || !!titleEditor?.isOpen(), // the title editor is made just after this card
+  isBlocked: () => captionEditor.isOpen() || !!titleEditor?.isOpen() || !!labelEditor?.isOpen(), // the title editor is made just after this card
+  labelAt: (e) => {
+    const cue = getActiveCue(currentTime);
+    if (!cue) return null;
+    const box = viewportEl.getBoundingClientRect();
+    const hit = stage.labelAt((e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height);
+    return hit && labelField(cue, hit.slot) ? hit : null;
+  },
+  onLabel: (hit) => {
+    const opened = labelEditor.open(cueSheet.cues.indexOf(getActiveCue(currentTime)), hit.slot, (hit.y0 + hit.y1) / 2);
+    quickEdit.refresh();
+    return opened;
+  },
   pause: pausePlayback,
   onCue: (index, field, value) => commitEdit(applyCueField(cueEditorEl.value, cueSheet.cues, index, field, value)),
   onParam: (index, key, value) => commitEdit(applyCueParam(cueEditorEl.value, cueSheet.cues, index, key, value)),
@@ -427,9 +445,22 @@ titleEditor = createTitleEditor({
   getTitle: () => (typeof cueSheet.title === "string" ? cueSheet.title : ""),
   placeholder: "ZERO PRESTIGE", // what a sheet without a title gets (studio/schema.js)
   isBusy: () => btnApplyCuesEl.disabled, // an export or batch export is running
-  isBlocked: () => isWide() || captionEditor.isOpen() || quickEdit.isOpen(),
+  isBlocked: () => isWide() || captionEditor.isOpen() || quickEdit.isOpen() || !!labelEditor?.isOpen(),
   pause: pausePlayback,
   onEdit: (value) => commitEdit(applySheetField(cueEditorEl.value, "title", value)),
+});
+
+labelEditor = createLabelEditor({
+  overlay: document.getElementById("safe-zone-overlay"),
+  getField: (index, slot) => labelField(cueSheet.cues[index], slot),
+  isBusy: () => btnApplyCuesEl.disabled,
+  isPlaying: () => isPlaying,
+  pause: pausePlayback,
+  onEdit: (index, slot, text) => {
+    const key = labelField(cueSheet.cues[index], slot)?.key;
+    if (!key) return "That label is gone.";
+    return commitEdit(applyCueParam(cueEditorEl.value, cueSheet.cues, index, key, labelValue(cueSheet.cues[index], slot, text)));
+  },
 });
 
 // Event Listeners

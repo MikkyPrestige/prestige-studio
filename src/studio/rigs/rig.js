@@ -170,6 +170,9 @@ export class ActionRig {
       badges[0].badge.redraw(badges[0].defaultText, this.accentHex);
     }
 
+    // which text each label is, so a tap on the preview can edit it
+    badges.forEach((entry, i) => { if (entry.badge.sprite) entry.badge.sprite.userData.slot = i; });
+
     const subEntries = badges.slice(1);
     const customList = Array.isArray(params.labels) ? params.labels : [];
 
