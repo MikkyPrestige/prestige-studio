@@ -332,8 +332,9 @@ export class PrestigeStage {
     let restore = () => {};
     const layer = (c) => {
       const framing = framingFor(this.format ?? VERTICAL, c?.action);
-      if (this.camera && framing.zoom !== (this.camera.zoom ?? 1)) {
-        this.camera.zoom = framing.zoom;
+      const zoom = framing.zoom * (this.zoomTrim ?? 1);
+      if (this.camera && zoom !== (this.camera.zoom ?? 1)) {
+        this.camera.zoom = zoom;
         this.camera.updateProjectionMatrix();
       }
       this.actionRig.wide = (this.format ?? VERTICAL) === WIDE; // some rigs have a wider layout
@@ -363,6 +364,52 @@ export class PrestigeStage {
     layer(cue);
     this.composer.render();
     restore();
+  }
+
+  // A wide still of one moment, pulled back and moved right so a title fits on
+  // the left. The stage is left as it was; the caller draws the preview again.
+  captureStill({ halfWidth = Infinity, halfHeight = Infinity, shiftX = 0 }, timeSec, cue, audio = null, pose = null) {
+    if (this.asleep) return null;
+    const before = (this.format ?? VERTICAL).id;
+    this.setFormat(WIDE.id);
+    // Drawn once to see how big this rig is, then pulled back until it fits.
+    this.zoomTrim = 1;
+    this.renderAt(timeSec, cue, audio, pose, null);
+    const size = this._shownExtent();
+    const zoom = this.camera.zoom ?? 1;
+    const viewHeight = (2 * this.camera.position.length() * Math.tan((this.camera.fov * Math.PI) / 360)) / zoom;
+    const fits = Math.min(
+      1,
+      (halfWidth * viewHeight * this.camera.aspect) / size.x,
+      (halfHeight * viewHeight) / size.y,
+    );
+    this.zoomTrim = Math.max(0.5, fits || 1);
+    this.camera.setViewOffset(this.width, this.height, -shiftX * this.width, 0, this.width, this.height);
+    this.renderAt(timeSec, cue, audio, pose, null);
+    const copy = document.createElement("canvas");
+    copy.width = this.width;
+    copy.height = this.height;
+    copy.getContext("2d").drawImage(this.getCanvas(), 0, 0);
+    this.camera.clearViewOffset();
+    this.zoomTrim = 1;
+    this.camera.updateProjectionMatrix();
+    this.setFormat(before);
+    return copy;
+  }
+
+  // How far the visible rig reaches from the middle, in world units.
+  _shownExtent() {
+    const reach = { x: 0, y: 0 };
+    const box = new THREE.Box3();
+    this.scene.updateMatrixWorld();
+    this.scene.traverseVisible((o) => {
+      if (!o.geometry || o.isSprite) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+      reach.x = Math.max(reach.x, Math.abs(box.min.x), Math.abs(box.max.x));
+      reach.y = Math.max(reach.y, Math.abs(box.min.y), Math.abs(box.max.y));
+    });
+    return reach;
   }
 
   // Frees the big full-size buffers (picture, bloom, crossfade) so a heavy job

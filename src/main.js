@@ -37,6 +37,8 @@ import { btn } from "./ui/dom.js";
 import { createRecorderDialog } from "./ui/recorder-dialog.js";
 import { createTranscribeDialog } from "./ui/transcribe-dialog.js";
 import { createSongDialog } from "./ui/song-dialog.js";
+import { createThumbnailDialog } from "./ui/thumbnail-dialog.js";
+import { THUMB_FRAMING } from "./studio/thumbnail.js";
 import { defaultLowMemory } from "./studio/transcribe.js";
 import { queueJob, takeResult } from "./studio/captionsHandoff.js";
 import { INTERRUPTED_MESSAGE, takeInterrupted } from "./studio/crashGuard.js";
@@ -688,6 +690,25 @@ const songDialog = createSongDialog({
 });
 sheetBarEl.insertBefore(
   btn("Song builder", () => songDialog.open(), "secondary small"),
+  sheetBarEl.querySelector(".sheet-label"),
+);
+
+const thumbnailDialog = createThumbnailDialog({
+  capture: () => {
+    pausePlayback();
+    const frame = stage.captureStill(
+      THUMB_FRAMING, currentTime, getActiveCue(currentTime),
+      shiftEnvelope(audioEnv, cueSheet.audioStart), timeline.cameraAt(currentTime),
+    );
+    renderFrameAt(currentTime); // the preview gets its own shape back
+    return frame && { frame, title: cueSheet.title || "", accent: cueSheet.accent || "#FF2975", brand: cueSheet.brand !== false };
+  },
+  setStatus,
+  isBusy: () => btnApplyCuesEl.disabled,
+  storage,
+});
+sheetBarEl.insertBefore(
+  btn("Thumbnail", () => thumbnailDialog.open(), "secondary small"),
   sheetBarEl.querySelector(".sheet-label"),
 );
 

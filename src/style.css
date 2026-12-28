@@ -2174,3 +2174,8 @@ body {
   opacity: 0.75;
   font-weight: 400;
 }
+
+/* Thumbnail dialog (ui/thumbnail-dialog.js) */
+.thumb-canvas { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border-subtle); }
+.thumb-field { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; font-size: 12px; color: var(--muted); }
+.thumb-field .name-input { width: 100%; box-sizing: border-box; font-size: 16px; }
