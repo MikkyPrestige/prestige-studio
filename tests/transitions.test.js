@@ -24,7 +24,7 @@ describe("resolveStyle", () => {
     expect(["verse", "chorus", "break", "prechorus", "bridge"].map((section) => resolveStyle({ section }, "auto"))).toEqual(["fade", "zoom", "whip", "wipe", "pixelate"]);
     expect(["verse", "chorus", "break", "prechorus"].map((section) => resolveStyle({ section }, "auto", 1))).toEqual(["slide", "flash", "glitch", "iris"]);
     expect([1, 2, 3, 4, 5, 6].map((i) => resolveStyle({}, "auto", i))).toEqual(["fade", "slide", "wipe", "zoom", "black", "iris"]);
-    expect(new Set(Array.from({ length: 10 }, (_, i) => resolveStyle({}, "auto", i + 1)))).toEqual(new Set(STYLE_IDS.filter((id) => id !== "cut")));
+    expect(new Set(Array.from({ length: STYLE_IDS.length - 1 }, (_, i) => resolveStyle({}, "auto", i + 1)))).toEqual(new Set(STYLE_IDS.filter((id) => id !== "cut")));
   });
 });
 
@@ -47,7 +47,7 @@ describe("timeline", () => {
   });
   it("warns about an unknown style", () => {
     const fields = (text) => validateCueSheet(text).warnings.map((w) => w.field);
-    expect(fields(sheet({ transitionStyle: "spin" }))).toContain("transitionStyle");
+    expect(fields(sheet({ transitionStyle: "nope" }))).toContain("transitionStyle");
     expect(fields(sheet({}, [{ ...cues[0], transitionStyle: "auto" }]))).toContain("transitionStyle");
     for (const id of [...STYLE_IDS, "auto"]) expect(fields(sheet({ transitionStyle: id }))).not.toContain("transitionStyle");
   });
@@ -58,7 +58,7 @@ describe("editing", () => {
     const on = applySheetField(sheet(), "transitionStyle", "auto");
     expect(read(on).transitionStyle).toBe("auto");
     expect(read(applySheetField(on.text, "transitionStyle", "fade"))).not.toHaveProperty("transitionStyle");
-    expect(applySheetField(sheet(), "transitionStyle", "spin").error).toBeTruthy();
+    expect(applySheetField(sheet(), "transitionStyle", "nope").error).toBeTruthy();
   });
   it("writes a cue's choice and clears it", () => {
     const snapshot = cues.map((c) => ({ ...c, params: {} }));
@@ -75,7 +75,7 @@ describe("wiring", () => {
     expect(file("main.js")).toMatch(/defaultStyle: sheet\.transitionStyle/);
     expect(file("studio/exporter.js")).toMatch(/defaultStyle: cueSheet\.transitionStyle/);
     const stage = file("studio/stage.js");
-    for (const [id, mode] of [["black", 1], ["slide", 2], ["zoom", 3], ["wipe", 4], ["flash", 5], ["iris", 6], ["glitch", 7], ["pixelate", 8], ["whip", 9]]) {
+    for (const [id, mode] of [["black", 1], ["slide", 2], ["zoom", 3], ["wipe", 4], ["flash", 5], ["iris", 6], ["glitch", 7], ["pixelate", 8], ["whip", 9], ["blinds", 10], ["doors", 11], ["flip", 12], ["spin", 13], ["ripple", 14], ["clock", 15], ["zoomin", 16]]) {
       expect(stage).toContain(`${id}: ${mode}`);
       expect(stage).toContain(`uMode == ${mode}`);
     }

@@ -14,6 +14,13 @@ export const TRANSITION_STYLES = Object.freeze([
   { id: "glitch", label: "Glitch", hint: "Torn slices and split colour." },
   { id: "pixelate", label: "Pixelate", hint: "Breaks into blocks and rebuilds." },
   { id: "whip", label: "Whip up", hint: "A fast, blurred pan upward." },
+  { id: "zoomin", label: "Zoom in", hint: "The next rig rushes up from far away." },
+  { id: "blinds", label: "Blinds", hint: "Slats open onto the next rig." },
+  { id: "doors", label: "Split doors", hint: "The picture parts in the middle." },
+  { id: "flip", label: "Tile flip", hint: "Tiles turn over from corner to corner." },
+  { id: "spin", label: "Spin", hint: "Whirls up, swaps and settles." },
+  { id: "ripple", label: "Ripple", hint: "A ring spreads out and leaves the next rig behind." },
+  { id: "clock", label: "Clock sweep", hint: "A lit hand wipes once round." },
   { id: "cut", label: "Cut", hint: "Instant, on the beat." },
 ]);
 
@@ -29,18 +36,18 @@ export const AUTO = Object.freeze({ id: "auto", label: "Auto", hint: "Follows th
 export const STYLE_IDS = Object.freeze(TRANSITION_STYLES.map((s) => s.id));
 export const SHEET_STYLE_IDS = Object.freeze([...STYLE_IDS, AUTO.id]);
 
-// Sections with two styles take turns, so a long verse does not repeat one move.
+// Sections take turns among their styles, so a long verse does not repeat one move.
 const BY_SECTION = Object.freeze({
-  intro: ["black"],
-  verse: ["fade", "slide"],
-  prechorus: ["wipe", "iris"],
-  chorus: ["zoom", "flash"],
-  bridge: ["pixelate"],
-  break: ["whip", "glitch"],
-  outro: ["black"],
+  intro: ["black", "zoomin"],
+  verse: ["fade", "slide", "blinds"],
+  prechorus: ["wipe", "iris", "clock"],
+  chorus: ["zoom", "flash", "zoomin"],
+  bridge: ["pixelate", "ripple"],
+  break: ["whip", "glitch", "spin", "flip"],
+  outro: ["black", "doors"],
 });
 
-const ROTATION = Object.freeze(["fade", "slide", "wipe", "zoom", "black", "iris", "whip", "flash", "glitch", "pixelate"]);
+const ROTATION = Object.freeze(["fade", "slide", "wipe", "zoom", "black", "iris", "whip", "flash", "glitch", "pixelate", "zoomin", "blinds", "doors", "flip", "spin", "ripple", "clock"]);
 
 /**
  * The style used to enter `cue`: its own choice, else the sheet's, else "fade".

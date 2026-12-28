@@ -20,7 +20,7 @@ export { OUTPUT_WIDTH, OUTPUT_HEIGHT, OUTPUT_FPS };
 export const SLEEP_SIZE = 16;
 
 // shader branch for each transition style; a plain crossfade is 0, and a cut never blends
-const MIX_MODES = Object.freeze({ black: 1, slide: 2, zoom: 3, wipe: 4, flash: 5, iris: 6, glitch: 7, pixelate: 8, whip: 9 });
+const MIX_MODES = Object.freeze({ black: 1, slide: 2, zoom: 3, wipe: 4, flash: 5, iris: 6, glitch: 7, pixelate: 8, whip: 9, blinds: 10, doors: 11, flip: 12, spin: 13, ripple: 14, clock: 15, zoomin: 16 });
 
 export class PrestigeStage {
   constructor(containerEl) {
@@ -136,6 +136,63 @@ export class PrestigeStage {
             vec4 sum = vec4(0.0);
             for (int i = 0; i < 9; i++) sum += whipped(vUv.y + (float(i) / 8.0 - 0.5) * 0.16 * peak);
             gl_FragColor = sum / 9.0;
+          } else if (uMode == 10) { // blinds: twelve slats open together, each with a lit lip
+            float s = fract(vUv.y * 12.0);
+            vec4 c = s < uMix ? texture2D(tDiffuse, vUv) : texture2D(tOutgoing, vUv);
+            float lip = 1.0 - smoothstep(0.0, 0.06, abs(s - uMix));
+            gl_FragColor = vec4(c.rgb + uEdge * lip * peak, c.a);
+          } else if (uMode == 11) { // split doors: the old picture parts in the middle
+            float h = uMix * 0.5;
+            float x = vUv.x;
+            vec4 c = abs(x - 0.5) < h
+              ? texture2D(tDiffuse, scaled(0.85 + 0.15 * uMix))
+              : texture2D(tOutgoing, vec2(x < 0.5 ? x + h : x - h, vUv.y));
+            float lip = 1.0 - smoothstep(0.0, 0.007, abs(abs(x - 0.5) - h));
+            gl_FragColor = vec4(c.rgb + uEdge * lip * 2.0 * peak, c.a);
+          } else if (uMode == 12) { // tile flip: tiles turn over, corner to corner
+            vec2 n = uAspect > 1.0 ? vec2(9.0, 5.0) : vec2(5.0, 9.0);
+            vec2 id = floor(vUv * n);
+            vec2 f = fract(vUv * n);
+            float t = clamp(uMix * 1.8 - (id.x + id.y) / 12.0 * 0.8, 0.0, 1.0);
+            float w = abs(cos(t * 3.14159265));
+            vec2 g = vec2((f.x - 0.5) / max(w, 0.001) + 0.5, f.y);
+            if (g.x < 0.0 || g.x > 1.0) {
+              gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+            } else {
+              vec2 uv = (id + g) / n;
+              vec4 c = t < 0.5 ? texture2D(tOutgoing, uv) : texture2D(tDiffuse, uv);
+              float rim = 1.0 - smoothstep(0.0, 0.04, min(min(g.x, 1.0 - g.x), min(g.y, 1.0 - g.y)));
+              gl_FragColor = vec4(c.rgb + uEdge * rim * sin(t * 3.14159265) * 0.8, c.a);
+            }
+          } else if (uMode == 13) { // spin: whirls up, swaps, settles
+            vec2 q = (vUv - 0.5) * vec2(uAspect, 1.0);
+            float a = (uMix < 0.5 ? uMix : uMix - 1.0) * 3.14159265 * 1.2;
+            float zoom = 1.0 + 1.4 * peak;
+            vec2 turned = mat2(cos(a), -sin(a), sin(a), cos(a)) * q / zoom;
+            vec4 sum = vec4(0.0);
+            for (int i = 0; i < 8; i++) {
+              float b = (float(i) / 7.0 - 0.5) * 0.25 * peak;
+              vec2 u = mat2(cos(b), -sin(b), sin(b), cos(b)) * turned / vec2(uAspect, 1.0) + 0.5;
+              sum += mix(texture2D(tOutgoing, u), texture2D(tDiffuse, u), smoothstep(0.4, 0.6, uMix));
+            }
+            gl_FragColor = sum / 8.0;
+          } else if (uMode == 14) { // ripple: a ring spreads from the middle and leaves the new rig behind
+            vec2 q = (vUv - 0.5) * vec2(uAspect, 1.0);
+            float d = length(q);
+            float wave = sin(d * 42.0 - uMix * 22.0);
+            vec2 uv = vUv + normalize(q + 1e-4) * wave * 0.035 * peak;
+            float reach = 0.5 * length(vec2(uAspect, 1.0));
+            float m = smoothstep(-0.08, 0.08, uMix * (reach + 0.16) - 0.08 - d);
+            vec4 c = mix(texture2D(tOutgoing, uv), texture2D(tDiffuse, uv), m);
+            gl_FragColor = vec4(c.rgb + uEdge * max(0.0, wave) * 0.18 * peak, c.a);
+          } else if (uMode == 15) { // clock sweep: a lit hand wipes once round
+            vec2 q = (vUv - 0.5) * vec2(uAspect, 1.0);
+            float a = fract(atan(q.x, q.y) / 6.2831853 + 1.0);
+            vec4 c = a < uMix ? texture2D(tDiffuse, vUv) : texture2D(tOutgoing, vUv);
+            float hand = 1.0 - smoothstep(0.0, 0.012, abs(a - uMix) * length(q) * 6.2831853);
+            gl_FragColor = vec4(c.rgb + uEdge * hand * 2.0 * peak, c.a);
+          } else if (uMode == 16) { // zoom in: the new rig rushes up from far away
+            gl_FragColor = mix(texture2D(tOutgoing, scaled(1.0 - 0.3 * uMix)), texture2D(tDiffuse, scaled(0.5 + 0.5 * uMix)), smoothstep(0.1, 0.6, uMix));
           } else {
             gl_FragColor = mix(texture2D(tOutgoing, vUv), texture2D(tDiffuse, vUv), uMix);
           }
