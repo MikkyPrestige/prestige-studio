@@ -5,7 +5,8 @@
 // whatever the sheet says afterwards. Text from people or the registry is set
 // with textContent or value.
 
-import { AUTO, SHEET_STYLE_IDS, STYLE_IDS, TRANSITION_STYLES } from "../studio/transitions.js";
+import { AUTO, SHEET_STYLE_IDS, STYLE_IDS, STYLED_SEC, TRANSITION_STYLES } from "../studio/transitions.js";
+import { PARAM_LIMITS } from "../studio/rigs/limits.js";
 import { CAPTION_Y_PERCENT, resolveCaptionY } from "../studio/captions.js";
 import { formatOf } from "../studio/format.js";
 import { btn, h } from "./dom.js";
@@ -40,6 +41,8 @@ const STYLES = [
 
 const sameHex = (a, b) => typeof a === "string" && typeof b === "string" && a.toLowerCase() === b.toLowerCase();
 const num = (n) => String(Math.round(n * 100) / 100);
+/** How long a change takes when no length is set anywhere. "auto" is mostly styled ones. */
+const usualSeconds = (style) => (!style || style === "fade" ? PARAM_LIMITS.transition.default : STYLED_SEC);
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
 /**
@@ -118,6 +121,12 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
   transitionSel.append(...styleOptions([...TRANSITION_STYLES, AUTO]));
   transitionSel.addEventListener("change", () => commit(onSheet("transitionStyle", transitionSel.value)));
 
+  const length = h("input", { type: "range", class: "cy-range", min: "0.2", max: String(PARAM_LIMITS.transition.max), step: "0.1", "aria-label": "Transition length in seconds, for every cue" });
+  const lengthOut = h("output", { class: "setting-value" });
+  length.addEventListener("input", () => { lengthOut.textContent = `${num(Number(length.value))} s`; });
+  length.addEventListener("change", () => commit(onSheet("transition", Number(length.value))));
+  const lengthReset = h("button", { type: "button", class: "btn secondary small", text: "Default", onclick: () => commit(onSheet("transition", null)) });
+
   const logoBtns = LOGO_CHOICES.map((c) =>
     h("button", {
       type: "button", class: "btn secondary small seg", text: c.label, title: c.hint, "aria-pressed": "false", "data-logo": String(c.id),
@@ -167,6 +176,7 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
       field("Prestige tag", h("div", { class: "seg-row" }, ...brandBtns)),
       field("Captions", h("div", { class: "seg-row" }, ...styleBtns))),
     field("Transition", transitionSel),
+    field("Transition length", h("div", { class: "cy-row" }, length, lengthOut, lengthReset)),
     field("Caption position (higher to lower)", h("div", { class: "cy-row" }, height, heightReset)),
     field("Background", backdropPicker));
 
@@ -211,11 +221,12 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
       hintLine(f.hint));
     return {
       el,
-      update(params, sheet) {
+      update(params, sheet, cue) {
         const raw = params?.[f.key];
         const set = isNum(raw);
         // The sheet can set its own camera ease, which is then the default for every cue.
-        const def = f.key === "transition" && isNum(sheet.transition) ? sheet.transition : f.default;
+        const def = f.key !== "transition" ? f.default
+          : isNum(sheet.transition) ? sheet.transition : usualSeconds(cue?.transitionStyle ?? sheet.transitionStyle);
         const shown = set ? raw : def;
         setValue(range, String(shown));
         out.textContent = set ? num(shown) : `${num(shown)} (default)`;
@@ -277,7 +288,7 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
     }
     let changed = 0;
     for (const row of built.rows) {
-      row.update(cue.params, sheet);
+      row.update(cue.params, sheet, cue);
       if (row.isSet(cue.params)) changed += 1;
     }
     settingsSummary.textContent = changed ? `Settings · ${changed} changed` : "Settings";
@@ -372,6 +383,10 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
     const style = sheet.captionStyle === "lyric" ? "lyric" : "box";
     styleBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(STYLES[i].id === style)));
     setValue(transitionSel, SHEET_STYLE_IDS.includes(sheet.transitionStyle) ? sheet.transitionStyle : "fade");
+    const sec = isNum(sheet.transition) ? sheet.transition : usualSeconds(sheet.transitionStyle);
+    length.value = String(sec);
+    lengthOut.textContent = `${num(sec)} s`;
+    lengthReset.disabled = !isNum(sheet.transition);
     height.value = String(resolveCaptionY(sheet.captionY, style, formatOf(sheet.format)));
     heightReset.disabled = sheet.captionY === undefined || sheet.captionY === null;
     const logoOn = sheet.logo !== false;

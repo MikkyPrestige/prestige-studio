@@ -81,3 +81,40 @@ describe("wiring", () => {
     }
   });
 });
+
+describe("transition length", () => {
+  const two = [{ start: 0, end: 4, action: "VU_NEEDLE" }, { start: 4, end: 8, action: "METRONOME" }];
+  const run = (opts) => buildTimeline(two, opts);
+
+  it("gives styled changes longer than the crossfade unless a length is set", () => {
+    expect(run({}).segments[1].duration).toBe(0.5);
+    expect(run({ defaultStyle: "slide" }).segments[1].duration).toBe(0.8);
+    expect(run({ defaultStyle: "slide", defaultTransition: 1.5 }).segments[1].duration).toBe(1.5);
+    expect(run({ defaultStyle: "cut", defaultTransition: 1.5 }).segments[1].duration).toBe(0);
+  });
+
+  it("moves a styled change in even steps: no frame jumps far ahead", () => {
+    const tl = run({ defaultStyle: "slide" });
+    let last = 0;
+    let biggest = 0;
+    for (let f = 0; f <= 24; f++) {
+      const k = tl.blendAt(4 + f / 30)?.k ?? 1;
+      expect(k).toBeGreaterThanOrEqual(last);
+      biggest = Math.max(biggest, k - last);
+      last = k;
+    }
+    expect(biggest).toBeLessThan(0.07); // the crossfade's curve at 0.5 s peaks near 0.2
+  });
+
+  it("the sheet field is written, clamped and removed", () => {
+    const on = applySheetField(sheet(), "transition", "1.24");
+    expect(read(on).transition).toBe(1.2);
+    expect(read(applySheetField(sheet(), "transition", 9)).transition).toBe(3);
+    expect(read(applySheetField(on.text, "transition", null))).not.toHaveProperty("transition");
+    expect(applySheetField(sheet(), "transition", "slow").error).toBeTruthy();
+  });
+
+  it("the flash swaps gradually", () => {
+    expect(readFileSync(new URL("../src/studio/stage.js", import.meta.url), "utf8")).toMatch(/smoothstep\(0\.3, 0\.7, uMix\)/);
+  });
+});

@@ -127,6 +127,19 @@ export function applySheetField(text, field, value) {
       else parsed.transitionStyle = value;
       message = `Transition: ${[...TRANSITION_STYLES, AUTO].find((s) => s.id === value).label.toLowerCase()}.`;
     }
+  } else if (field === "transition") {
+    const L = PARAM_LIMITS.transition;
+    if (value === null) {
+      delete parsed.transition;
+      message = "Transition length: back to the default.";
+    } else {
+      const n = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+      if (typeof n !== "number" || !Number.isFinite(n)) return { error: "Transition length must be a number of seconds." };
+      const sec = Math.round(Math.min(L.max, Math.max(L.min, n)) * 10) / 10;
+      if (parsed.transition === undefined) parsed = insertKey(parsed, "cues", "transition", sec);
+      else parsed.transition = sec;
+      message = `Transition length is now ${sec} s for every cue without its own.`;
+    }
   } else if (field === "captionY") {
     const L = CAPTION_Y_PERCENT;
     if (value === null) {

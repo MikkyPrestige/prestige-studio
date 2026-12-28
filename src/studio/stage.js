@@ -110,7 +110,7 @@ export class PrestigeStage {
             float edge = 1.0 - smoothstep(0.0, 0.006, abs(vUv.x - uMix));
             gl_FragColor = vec4(c.rgb + uEdge * edge * 2.0 * sin(3.14159265 * uMix), c.a);
           } else if (uMode == 5) { // flash: swap under a burst of light
-            vec4 c = uMix < 0.5 ? texture2D(tOutgoing, vUv) : texture2D(tDiffuse, vUv);
+            vec4 c = mix(texture2D(tOutgoing, vUv), texture2D(tDiffuse, vUv), smoothstep(0.3, 0.7, uMix));
             gl_FragColor = vec4(c.rgb + (uEdge * 0.6 + vec3(0.15)) * peak * peak * peak, c.a);
           } else if (uMode == 6) { // iris: a circle opening from the middle, with a lit rim
             vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0);

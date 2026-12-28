@@ -21,7 +21,7 @@ import {
   easeInOutCubic,
   easeOutCubic,
 } from "./actions.js";
-import { resolveStyle } from "./transitions.js";
+import { STYLED_SEC, easeSine, resolveStyle } from "./transitions.js";
 
 const clamp01 = (k) => Math.max(0, Math.min(1, k));
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -34,11 +34,11 @@ const isFiniteNumber = (v) => typeof v === "number" && Number.isFinite(v);
  * the sheet's default, else the built-in default. 0 means a hard cut.
  * (buildTimeline further limits it to the time the cue is on screen.)
  */
-export function resolveTransition(cue, sheetDefault) {
+export function resolveTransition(cue, sheetDefault, fallback = PARAM_LIMITS.transition.default) {
   const L = PARAM_LIMITS.transition;
   const pick = (v) =>
     isFiniteNumber(v) ? Math.min(L.max, Math.max(L.min, v)) : null;
-  return pick(cue?.params?.transition) ?? pick(sheetDefault) ?? L.default;
+  return pick(cue?.params?.transition) ?? pick(sheetDefault) ?? fallback;
 }
 
 /**
@@ -152,7 +152,8 @@ export function buildTimeline(
       // takes over, and a short cue never hands over half-faded (a pop).
       seg.style = resolveStyle(seg.cue, defaultStyle, i);
       // A cut takes no time at all: camera, rig and caption change together.
-      seg.duration = seg.style === "cut" ? 0 : Math.min(resolveTransition(seg.cue, defaultTransition), seg.to - seg.from);
+      const fallback = seg.style === "fade" ? undefined : STYLED_SEC;
+      seg.duration = seg.style === "cut" ? 0 : Math.min(resolveTransition(seg.cue, defaultTransition, fallback), seg.to - seg.from);
       held = poseInShot(seg, seg.to);
     } else {
       seg.enter = null;
@@ -189,7 +190,8 @@ export function buildTimeline(
       if (!seg.cue || !seg.hasPrev || !(seg.duration > 0)) return null;
       const into = Math.min(time, seg.to) - seg.from;
       if (into >= seg.duration - BOUNDARY_EPS) return null;
-      const blend = { from: seg.prevCue, k: easeInOutCubic(clamp01(into / seg.duration)) };
+      const ease = seg.style === "fade" ? easeInOutCubic : easeSine;
+      const blend = { from: seg.prevCue, k: ease(clamp01(into / seg.duration)) };
       if (seg.style !== "fade") blend.style = seg.style;
       return blend;
     },

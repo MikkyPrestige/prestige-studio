@@ -17,6 +17,13 @@ export const TRANSITION_STYLES = Object.freeze([
   { id: "cut", label: "Cut", hint: "Instant, on the beat." },
 ]);
 
+// A crossfade keeps the usual half second. The other styles move something
+// across the frame, so they get longer unless a length is set.
+export const STYLED_SEC = 0.8;
+
+/** Progress through a styled transition: a gentle start and end, never much faster than average in between. */
+export const easeSine = (k) => 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, k)));
+
 export const AUTO = Object.freeze({ id: "auto", label: "Auto", hint: "Follows the song's sections, or takes turns if there are none." });
 
 export const STYLE_IDS = Object.freeze(TRANSITION_STYLES.map((s) => s.id));
