@@ -64,6 +64,7 @@ prestige-studio/
 │   │   ├── voiceoverRemove.js # Remove audio: the steps and their order (pure)
 │   │   ├── transcript.js   # Recognised words to phrases, captions and cue times (pure)
 │   │   ├── songBuild.js    # Song builder: typed lyrics with [Section] headers to a whole cue sheet (pure)
+│   │   ├── fonts.js        # Caption and thumbnail typefaces and size
 │   │   ├── transitions.js  # Cue transition styles and the Auto choice (pure)
 │   │   ├── songDraft.js    # What the Song builder remembers: lyrics, rigs, heard words and taps
 │   │   ├── validate.js     # Pure cue-sheet validator: errors, warnings, suggestions

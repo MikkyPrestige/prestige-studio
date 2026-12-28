@@ -14,6 +14,7 @@ import { VERTICAL } from './format.js';
 import { HEADER_Y } from './stage-constants.js';
 import { buildTimeline } from './timeline.js';
 import { drawCaptionLayers } from './captions.js';
+import { captionScale, loadFont } from './fonts.js';
 import { BRAND_PALETTE } from './schema.js';
 import { LOGO_GAP, LOGO_SIZE, loadBrandLogo } from './brandLogo.js';
 import { bitrateFor } from './exportSize.js';
@@ -22,7 +23,7 @@ import { applyGain, measureBuffer, planVoiceGain } from './loudness.js';
 // Draws the header and captions onto a 2D context the size of `frame`
 // `captions` are the layers from timeline.captionsAt; a plain `caption` string
 // is still accepted and drawn at full opacity.
-export function drawSafeZoneOverlay(ctx, { title, accent, caption, captions, captionY = null, captionStyle = "box", logo = null, showLogo = true, showBrand = true, frame = VERTICAL }) {
+export function drawSafeZoneOverlay(ctx, { title, accent, caption, captions, captionY = null, captionStyle = "box", logo = null, showLogo = true, showBrand = true, font = null, scale = 1, frame = VERTICAL }) {
   ctx.save();
 
   // Top Header (see HEADER_Y)
@@ -61,7 +62,7 @@ export function drawSafeZoneOverlay(ctx, { title, accent, caption, captions, cap
   drawCaptionLayers(
     ctx,
     captions ?? (caption ? [{ text: caption, alpha: 1, lift: 0 }] : []),
-    { color: BRAND_PALETTE.ivory, centerYPercent: captionY, highlight: accent || BRAND_PALETTE.pink, style: captionStyle, frame },
+    { color: BRAND_PALETTE.ivory, centerYPercent: captionY, highlight: accent || BRAND_PALETTE.pink, style: captionStyle, frame, font, scale },
   );
 
   ctx.restore();
@@ -168,6 +169,8 @@ export async function exportStudioMp4({
   // Make sure web fonts are loaded before anything is drawn to the canvas,
   // otherwise the first frames can silently use a fallback font.
   if (document.fonts?.ready) await document.fonts.ready;
+  // A font nothing on screen has used yet is not loaded by "ready".
+  await loadFont(cueSheet.captionFont, (cueSheet.cues || []).map((c) => c.caption || '').join(' '));
 
   // The same pure timeline the preview uses, so the camera easing between
   // cues is identical in the exported frames.
@@ -255,6 +258,8 @@ export async function exportStudioMp4({
         logo,
         showLogo,
         showBrand,
+        font: cueSheet.captionFont,
+        scale: captionScale(cueSheet.captionSize),
         frame: frameFormat,
       });
 

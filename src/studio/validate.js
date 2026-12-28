@@ -7,6 +7,7 @@
 //   warning - it applies, but something probably isn't what the author meant
 //             (overlaps, gaps, ignored or out-of-range params, ...).
 
+import { CAPTION_SIZE, FONT_IDS } from "./fonts.js";
 import { SHEET_STYLE_IDS, STYLE_IDS } from "./transitions.js";
 import { VERTICAL, WIDE } from "./format.js";
 import {
@@ -34,7 +35,7 @@ const EPS = 1e-6;
 const FRAME_SEC = 1 / OUTPUT_FPS;
 const LONG_CLIP_SEC = 180;
 
-const TOP_LEVEL_KEYS = ["title", "accent", "duration", "transition", "transitionStyle", "captionY", "captionHighlight", "captionStyle", "background", "logo", "brand", "format", "audioStart", "cues"];
+const TOP_LEVEL_KEYS = ["title", "accent", "duration", "transition", "transitionStyle", "captionY", "captionHighlight", "captionStyle", "captionFont", "captionSize", "background", "logo", "brand", "format", "audioStart", "cues"];
 const CUE_KEYS = ["start", "end", "action", "caption", "wordStarts", "params", "transitionStyle", "section"];
 const SHARED_PARAM_KEYS = Object.keys(PARAM_LIMITS);
 const LABEL_KEYS = ["label", "labels"];
@@ -216,6 +217,25 @@ export function validateCueSheet(input) {
   if (data.audioStart !== undefined) {
     if (isNumber(data.audioStart) && data.audioStart >= 0) audioStart = data.audioStart;
     else add("warning", null, null, "audioStart", `"audioStart" must be a number of seconds, 0 or more; the audio plays from the start.`);
+  }
+
+  let sheetFont, sheetSize;
+  if (data.captionFont !== undefined) {
+    if (FONT_IDS.includes(data.captionFont)) {
+      if (data.captionFont !== "standard") sheetFont = data.captionFont;
+    } else {
+      add("warning", null, null, "captionFont", `Unknown captionFont ${JSON.stringify(data.captionFont)}; the standard font is used.${typeof data.captionFont === "string" ? didYouMean(data.captionFont, FONT_IDS) : ""} Valid: ${FONT_IDS.join(", ")}.`);
+    }
+  }
+  if (data.captionSize !== undefined) {
+    if (isNumber(data.captionSize)) {
+      sheetSize = data.captionSize;
+      if (data.captionSize < CAPTION_SIZE.min || data.captionSize > CAPTION_SIZE.max) {
+        add("warning", null, null, "captionSize", `"captionSize" should be between ${CAPTION_SIZE.min} and ${CAPTION_SIZE.max}; ${data.captionSize} is clamped.`);
+      }
+    } else {
+      add("warning", null, null, "captionSize", '"captionSize" must be a number: a percentage of the usual size.');
+    }
   }
 
   // "logo": false takes the P logo out of the header; true or leaving it out keeps it.
@@ -470,6 +490,8 @@ export function validateCueSheet(input) {
     ...(SHEET_STYLE_IDS.includes(data.transitionStyle) ? { transitionStyle: data.transitionStyle } : {}),
     captionY: sheetCaptionY,
     captionStyle: sheetCaptionStyle,
+    ...(sheetFont ? { captionFont: sheetFont } : {}),
+    ...(sheetSize !== undefined ? { captionSize: sheetSize } : {}),
     background: sheetBackground,
     logo: sheetLogo,
     audioStart,

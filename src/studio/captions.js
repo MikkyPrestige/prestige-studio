@@ -2,6 +2,7 @@
 // export, so both show the same thing.
 
 import { VERTICAL } from "./format.js";
+import { fontOf } from "./fonts.js";
 
 // A caption fades for at most this many seconds when it changes (and never
 // longer than the transition between the two cues). 0 transition = hard cut.
@@ -286,12 +287,13 @@ export function wrapCaptionWords(text, measure, maxWidth) {
  * `highlight`; without a `highlight` colour, or without `active`, the caption
  * is drawn plain, exactly as before.
  */
-export function drawCaptionLayers(ctx, layers, { color = "#F4F1EA", centerYPercent = null, highlight = null, style = "box", frame = VERTICAL } = {}) {
+export function drawCaptionLayers(ctx, layers, { color = "#F4F1EA", centerYPercent = null, highlight = null, style = "box", frame = VERTICAL, font = null, scale = 1 } = {}) {
   if (resolveCaptionStyle(style) === "lyric") {
-    drawLyricLayers(ctx, layers, { color, centerYPercent, highlight, frame });
+    drawLyricLayers(ctx, layers, { color, centerYPercent, highlight, frame, font, scale });
     return;
   }
-  const S = CAPTION_STYLE;
+  const face = fontOf(font);
+  const S = { ...CAPTION_STYLE, fontSize: CAPTION_STYLE.fontSize * scale, lineHeight: CAPTION_STYLE.lineHeight * scale };
   const baseY = centerYPercent === null
     ? Math.round((frame.height * frame.captionY.box) / 100)
     : (frame.height * resolveCaptionY(centerYPercent, "box", frame)) / 100;
@@ -302,7 +304,7 @@ export function drawCaptionLayers(ctx, layers, { color = "#F4F1EA", centerYPerce
 
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.font = `700 ${S.fontSize}px system-ui, -apple-system, sans-serif`;
+    ctx.font = `${face.box} ${S.fontSize}px ${face.family}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
@@ -346,8 +348,9 @@ export function drawCaptionLayers(ctx, layers, { color = "#F4F1EA", centerYPerce
  * with `active` dims the words after it (not sung yet) and draws the active
  * word in `highlight`; without `active` every word is drawn in full.
  */
-function drawLyricLayers(ctx, layers, { color, centerYPercent, highlight, frame }) {
-  const font = (k) => `800 ${LYRIC_STYLE.fontSize * k}px system-ui, -apple-system, sans-serif`;
+function drawLyricLayers(ctx, layers, { color, centerYPercent, highlight, frame, font: fontId, scale }) {
+  const face = fontOf(fontId);
+  const font = (k) => `${face.lyric} ${LYRIC_STYLE.fontSize * k}px ${face.family}`;
   const baseY = (frame.height * resolveCaptionY(centerYPercent, "lyric", frame)) / 100;
   const maxWidth = frame.width - LYRIC_STYLE.marginX * 2;
   for (const layer of layers || []) {
@@ -356,7 +359,8 @@ function drawLyricLayers(ctx, layers, { color, centerYPercent, highlight, frame 
 
     ctx.save();
     const measure = (str) => ctx.measureText(str).width;
-    const k = frame.lyricScale * fitLyricScale(layer.text, (fit) => {
+    // Long paragraphs are judged at the usual size, so a chosen size always shows.
+    const k = scale * frame.lyricScale * fitLyricScale(layer.text, (fit) => {
       ctx.font = font(frame.lyricScale * fit);
       return wrapCaptionWords(layer.text, measure, maxWidth).length;
     });

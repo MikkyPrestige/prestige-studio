@@ -6,6 +6,7 @@
 // Every function returns { text, message } (plus `unchanged: true` when the
 // field already had that value), or { error }.
 
+import { CAPTION_SIZE, FONT_IDS, fontOf } from "./fonts.js";
 import { AUTO, SHEET_STYLE_IDS, STYLE_IDS, TRANSITION_STYLES } from "./transitions.js";
 import { VERTICAL, WIDE } from "./format.js";
 import { ACTION_REGISTRY } from "./actions.js";
@@ -140,6 +141,20 @@ export function applySheetField(text, field, value) {
       else parsed.transition = sec;
       message = `Transition length is now ${sec} s for every cue without its own.`;
     }
+  } else if (field === "captionFont") {
+    if (!FONT_IDS.includes(value)) return { error: "Unknown font." };
+    if (value === "standard") delete parsed.captionFont;
+    else if (parsed.captionFont === undefined) parsed = insertKey(parsed, "cues", "captionFont", value);
+    else parsed.captionFont = value;
+    message = `Caption font: ${fontOf(value).label}.`;
+  } else if (field === "captionSize") {
+    const n = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+    if (value !== null && (typeof n !== "number" || !Number.isFinite(n))) return { error: "Caption size must be a number." };
+    const size = value === null ? CAPTION_SIZE.default : Math.round(Math.min(CAPTION_SIZE.max, Math.max(CAPTION_SIZE.min, n)));
+    if (size === CAPTION_SIZE.default) delete parsed.captionSize;
+    else if (parsed.captionSize === undefined) parsed = insertKey(parsed, "cues", "captionSize", size);
+    else parsed.captionSize = size;
+    message = `Caption size is now ${size}%.`;
   } else if (field === "captionY") {
     const L = CAPTION_Y_PERCENT;
     if (value === null) {

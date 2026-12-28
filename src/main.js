@@ -19,6 +19,15 @@ import { createCuePanel } from "./ui/cue-panel.js";
 import { createWideLayout } from "./ui/wide-screen.js";
 import { applyCueField, applyCueParam, applySheetField, applyWordSpread, applyWordTime } from "./studio/sheetEdit.js";
 import { fitCaption, paintCaption } from "./ui/caption-dom.js";
+import { captionScale, loadFont } from "./studio/fonts.js";
+import "@fontsource/montserrat/700.css";
+import "@fontsource/montserrat/800.css";
+import "@fontsource/montserrat/900.css";
+import "@fontsource/anton/400.css";
+import "@fontsource/bebas-neue/400.css";
+import "@fontsource/space-grotesk/700.css";
+import "@fontsource/playfair-display/700.css";
+import "@fontsource/playfair-display/800.css";
 import { createCaptionEditor } from "./ui/caption-edit.js";
 import { createQuickEdit } from "./ui/quick-edit.js";
 import { createTitleEditor } from "./ui/title-edit.js";
@@ -163,6 +172,7 @@ function syncFormat() {
   btnExportEl.title = exportBtnTitle.replace("1080×1920", `${format.width}×${format.height}`);
 }
 
+let shownFont = "";
 function syncOverlay(t) {
   const accent = cueSheet.accent || "#FF2975";
   document.documentElement.style.setProperty("--accent", accent);
@@ -172,6 +182,13 @@ function syncOverlay(t) {
   seriesTagEl.textContent = (
     cueSheet.title || "ZERO PRESTIGE STUDIO"
   ).toUpperCase();
+
+  // A font seen for the first time is fitted again once its file has arrived.
+  const fontKey = `${cueSheet.captionFont || ""}|${(timeline.captionsAt(t)[0] || {}).text || ""}`;
+  if (cueSheet.captionFont && fontKey !== shownFont) {
+    shownFont = fontKey;
+    loadFont(cueSheet.captionFont, fontKey).then(() => syncOverlay(currentTime));
+  }
 
   // Up to two captions at once while one fades out and the next fades in.
   const layers = timeline.captionsAt(t);
@@ -183,7 +200,7 @@ function syncOverlay(t) {
     const style = resolveCaptionStyle(cueSheet.captionStyle);
     box.classList.toggle("lyric", style === "lyric");
     box.style.top = `${resolveCaptionY(cueSheet.captionY, style, formatOf(cueSheet.format))}%`;
-    fitCaption(box, box.firstElementChild, layer.text);
+    fitCaption(box, box.firstElementChild, layer.text, { font: cueSheet.captionFont, scale: captionScale(cueSheet.captionSize) });
     box.style.opacity = String(layer.alpha);
     box.style.transform = `translateY(calc(-50% + ${(layer.lift * CAPTION_LIFT_EM).toFixed(3)}em))`;
   });

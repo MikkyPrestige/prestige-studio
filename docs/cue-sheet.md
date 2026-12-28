@@ -34,6 +34,8 @@ A cue can carry `"wordStarts"`: when each word of its caption begins, in clip se
 
 ### Lyric caption style
 
+`"captionFont"` picks the typeface for captions and lyrics: `standard` (the device's own, the default), `montserrat`, `anton`, `bebas`, `grotesk` (Space Grotesk) or `playfair` (Playfair Display). `"captionSize"` is a percentage of the usual size, 60 to 160. The Sheet panel has both, in preview and MP4 alike. Letters a face does not have (Chinese, Japanese, Korean) use the device's font. Large sizes make more lines, so check that they stay clear of the rigs.
+
 Set `"captionStyle": "lyric"` at the top level of a sheet for song videos: big text, no dark box, a dark outline so it reads over the rigs, in both the preview and the MP4. When a cue has `wordStarts`, the words wait dimmed until they are sung, the word being sung takes the accent colour, and sung words stay bright; without word times every word shows in full. It shares the 86% default; a three-line lyric there reaches low enough that the apps' own text can sit close to it, so move it with `captionY` if it does, and the validator counts about 20 characters to a line instead of 38. `"box"` (or leaving it out) is the old look. Anything else warns and uses the box.
 
 ## Look

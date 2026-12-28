@@ -9,6 +9,7 @@ import { AUTO, SHEET_STYLE_IDS, STYLE_IDS, STYLED_SEC, TRANSITION_STYLES } from 
 import { PARAM_LIMITS } from "../studio/rigs/limits.js";
 import { CAPTION_Y_PERCENT, resolveCaptionY } from "../studio/captions.js";
 import { formatOf } from "../studio/format.js";
+import { CAPTION_FONTS, CAPTION_SIZE, fontOf } from "../studio/fonts.js";
 import { btn, h } from "./dom.js";
 import { createInlineNote } from "./inline-note.js";
 import { ACCENT_GROUPS, ACCENT_GROUP_LABEL, ACCENT_SWATCHES, accentNote, accentStatus, autoAccent } from "../studio/looks.js";
@@ -116,6 +117,15 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
   height.addEventListener("change", () => commit(onSheet("captionY", Number(height.value))));
   const heightReset = h("button", { type: "button", class: "btn secondary small", text: "Default", onclick: () => commit(onSheet("captionY", null)) });
 
+  const fontSel = h("select", { class: "name-input", "aria-label": "Font for captions and lyrics" });
+  fontSel.append(...CAPTION_FONTS.map((f) => h("option", { value: f.id, text: f.label })));
+  fontSel.addEventListener("change", () => commit(onSheet("captionFont", fontSel.value)));
+  const size = h("input", { type: "range", class: "cy-range", min: String(CAPTION_SIZE.min), max: String(CAPTION_SIZE.max), step: "5", "aria-label": "Caption and lyric size, percent" });
+  const sizeOut = h("output", { class: "setting-value" });
+  size.addEventListener("input", () => { sizeOut.textContent = `${size.value}%`; });
+  size.addEventListener("change", () => commit(onSheet("captionSize", Number(size.value))));
+  const sizeReset = h("button", { type: "button", class: "btn secondary small", text: "Default", onclick: () => commit(onSheet("captionSize", null)) });
+
   const styleOptions = (list) => list.map((s) => h("option", { value: s.id, text: s.label, title: s.hint }));
   const transitionSel = h("select", { class: "name-input", "aria-label": "Transition between cues" });
   transitionSel.append(...styleOptions([...TRANSITION_STYLES, AUTO]));
@@ -175,6 +185,8 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
       field("Logo", h("div", { class: "seg-row" }, ...logoBtns)),
       field("Prestige tag", h("div", { class: "seg-row" }, ...brandBtns)),
       field("Captions", h("div", { class: "seg-row" }, ...styleBtns))),
+    field("Caption and lyric font", fontSel),
+    field("Caption and lyric size", h("div", { class: "cy-row" }, size, sizeOut, sizeReset)),
     field("Transition", transitionSel),
     field("Transition length", h("div", { class: "cy-row" }, length, lengthOut, lengthReset)),
     field("Caption position (higher to lower)", h("div", { class: "cy-row" }, height, heightReset)),
@@ -387,6 +399,11 @@ export function createCuePanel({ container, actions, getState, onSheet, onCue, o
     length.value = String(sec);
     lengthOut.textContent = `${num(sec)} s`;
     lengthReset.disabled = !isNum(sheet.transition);
+    setValue(fontSel, fontOf(sheet.captionFont).id);
+    const percent = isNum(sheet.captionSize) ? sheet.captionSize : CAPTION_SIZE.default;
+    size.value = String(percent);
+    sizeOut.textContent = `${percent}%`;
+    sizeReset.disabled = !isNum(sheet.captionSize);
     height.value = String(resolveCaptionY(sheet.captionY, style, formatOf(sheet.format)));
     heightReset.disabled = sheet.captionY === undefined || sheet.captionY === null;
     const logoOn = sheet.logo !== false;
