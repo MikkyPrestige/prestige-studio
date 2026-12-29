@@ -20,7 +20,7 @@ export { OUTPUT_WIDTH, OUTPUT_HEIGHT, OUTPUT_FPS };
 export const SLEEP_SIZE = 16;
 
 // shader branch for each transition style; a plain crossfade is 0, and a cut never blends
-const MIX_MODES = Object.freeze({ black: 1, slide: 2, zoom: 3, wipe: 4, flash: 5, iris: 6, glitch: 7, pixelate: 8, whip: 9, blinds: 10, doors: 11, flip: 12, spin: 13, ripple: 14, clock: 15, zoomin: 16 });
+const MIX_MODES = Object.freeze({ black: 1, slide: 2, zoom: 3, wipe: 4, flash: 5, iris: 6, glitch: 7, pixelate: 8, whip: 9, blinds: 10, doors: 11, flip: 12, spin: 13, ripple: 14, clock: 15, zoomin: 16, confetti: 17 });
 
 // A palette has its own colours, so the accent is not part of its key.
 const backgroundKey = (m, accentHex) => (m === "void" || isPalette(m) ? m : `${m}|${String(accentHex).toUpperCase()}`);
@@ -196,6 +196,21 @@ export class PrestigeStage {
             gl_FragColor = vec4(c.rgb + uEdge * hand * 2.0 * peak, c.a);
           } else if (uMode == 16) { // zoom in: the new rig rushes up from far away
             gl_FragColor = mix(texture2D(tOutgoing, scaled(1.0 - 0.3 * uMix)), texture2D(tDiffuse, scaled(0.5 + 0.5 * uMix)), smoothstep(0.1, 0.6, uMix));
+          } else if (uMode == 17) { // confetti drop: the new picture comes down with a ragged edge under falling paper
+            float column = floor(vUv.x * 16.0);
+            float line = 1.18 - uMix * 1.36 + (noise(column) - 0.5) * 0.16;
+            vec4 c = vUv.y > line ? texture2D(tDiffuse, vUv) : texture2D(tOutgoing, vUv);
+            vec2 grid = vec2(uAspect, 1.0) * 24.0;
+            vec2 p = vec2(vUv.x, vUv.y + uMix * 0.9) * grid;
+            vec2 cell = floor(p);
+            float pick = noise(cell.x * 7.0 + cell.y * 131.0);
+            vec2 f = fract(p) - 0.5;
+            float turn = pick * 6.2831853 + uMix * 9.0;
+            f = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)) * f;
+            float near = 1.0 - smoothstep(0.08, 0.34, abs(vUv.y - line));
+            float paper = step(abs(f.x), 0.13) * step(abs(f.y), 0.3) * step(0.45, pick) * near * step(0.001, peak);
+            vec3 tone = pick > 0.75 ? uEdge * 1.3 : vec3(0.66, 0.64, 0.6);
+            gl_FragColor = vec4(mix(c.rgb, tone, paper), c.a);
           } else {
             gl_FragColor = mix(texture2D(tOutgoing, vUv), texture2D(tDiffuse, vUv), uMix);
           }

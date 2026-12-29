@@ -38,7 +38,7 @@ const grid = (id, fn) => {
 // Neon club stay for sheets that already use them.
 const LUKSO = ["dusk", "nightfall", "lagoon", "ember", "aurora", "royal", "velvet", "rosewood", "neonclub"];
 const LUKSO_TEMPLATES = ["dusk", "nightfall", "lagoon", "ember", "aurora", "royal"];
-const MUSIC = ["cobalt", "emerald", "azure", "ocean", "forest", "copper"];
+const MUSIC = ["cobalt", "emerald", "azure", "ocean", "forest", "copper", "midnight"];
 
 describe("the palette registry", () => {
   it("has the LUKSO and the Music palettes, in picker order, after the three basic modes", () => {
@@ -167,6 +167,7 @@ describe("every palette, measured", () => {
   });
   it("sample colours are the ones the designs were approved on, so a palette change is a deliberate edit", () => {
     const want = {
+      midnight: [[23,65,135],[15,23,74],[173,146,53]],
       dusk: [[74, 31, 163], [173, 23, 92], [216, 89, 100]],
       nightfall: [[75, 44, 207], [19, 7, 75], [237, 114, 94]],
       lagoon: [[13, 128, 145], [4, 39, 60], [10, 102, 113]],

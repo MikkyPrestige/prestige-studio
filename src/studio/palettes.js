@@ -126,6 +126,15 @@ export const PALETTES = {
     ],
     vig: 0.2,
   },
+  midnight: {
+    label: "Midnight", group: "Music", hint: "A navy night with a golden glow rising from below",
+    stops: [[0, "#10184E"], [0.55, "#0E2A5E"], [1, "#17504F"]],
+    spots: [
+      { x: 0.5, y: 0.44, r: 0.65, k: 0.45, hex: "#1F55AC" },
+      { x: 0.5, y: 1.04, r: 0.75, k: 0.75, hex: "#CFAA2C" },
+    ],
+    vig: 0.2,
+  },
 };
 
 // A song's chorus can wear a brighter copy of its background: every colour

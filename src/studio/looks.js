@@ -57,7 +57,7 @@ export const HARD_ON = {
   mint: ["bright", "lagoon", "aurora", "emerald", "ocean", "forest"],
   sky: ["bright", "lagoon", "royal", "cobalt", "azure", "ocean"],
   cyan: ["lagoon", "ocean"],
-  ivory: ["bright", "lagoon", "royal", "cobalt", "emerald", "azure", "ocean", "forest", "copper"],
+  ivory: ["bright", "lagoon", "royal", "cobalt", "emerald", "azure", "ocean", "forest", "copper", "midnight"],
 };
 
 /** A short fingerprint of a background's colours, to notice when a palette changes. */
@@ -95,6 +95,7 @@ export const CHECKED_PALETTES = {
   ocean: "18qhoct",
   forest: "ipizcm",
   copper: "1xub8js",
+  midnight: "hmjojg",
 };
 
 const sameHex = (a, b) => typeof a === "string" && typeof b === "string" && a.toLowerCase() === b.toLowerCase();

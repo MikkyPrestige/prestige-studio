@@ -126,6 +126,13 @@ import * as stageLights from "./music/stage-lights.js";
 import * as crowdLights from "./music/crowd-lights.js";
 import * as patchBay from "./music/patch-bay.js";
 import * as drumKit from "./music/drum-kit.js";
+import * as closingBell from "./music/closing-bell.js";
+import * as chatBubbles from "./music/chat-bubbles.js";
+import * as longPost from "./music/long-post.js";
+import * as victoryLap from "./music/victory-lap.js";
+import * as weekLoop from "./music/week-loop.js";
+import * as tasteGem from "./music/taste-gem.js";
+import * as yearCalendar from "./music/year-calendar.js";
 
 export const RIG_MODULES = [
   monolith,
@@ -242,6 +249,7 @@ export const RIG_MODULES = [
   dawTimeline,
   radioDial,
   djDecks, guitarStrings, soundTunnel, laserHarp, stageLights, crowdLights, patchBay, drumKit,
+  closingBell, chatBubbles, longPost, victoryLap, weekLoop, tasteGem, yearCalendar,
 ];
 
 // Construction order for ActionRig: every part of every module.

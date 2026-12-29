@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **124 action rigs** (20 motion, 78 LUKSO / Universal Profile, 26 music) accepted in a cue sheet.
+All **131 action rigs** (20 motion, 78 LUKSO / Universal Profile, 33 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 78 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 26 music rigs have no text, so `label` and `labels` do nothing there.
+The 78 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 33 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -166,7 +166,7 @@ Text is uppercased automatically.
 | `ISSUED_LIST` | A creator profile with a trunk and elbow branches to three issued token blocks of three different shapes. For each asset a branch grows, the block appears, then an entry with the same shape mark joins the creator's list on the right. | label, labels. label: "ISSUED ASSETS"; labels: "LSP12 LIST" |
 | `CROSS_LINK` | A token (octahedron) sends a packet to its creator profile, which pulses; a second packet runs on to the creator's list of three chips. The chip with the same shape mark lights with a frame and a tick. A second, dim token of a different shape sits unlinked and never lights. | label, labels. label: "TOKEN > CREATOR > LIST"; labels: "CHECK THE CROSS-LINK" |
 
-## Music rigs (26)
+## Music rigs (33)
 
 Built to sit under a song. With a track loaded in the voiceover slot they follow its loudness (`react` sets how much; `react: 0` uses the built-in pattern). Without audio they still move.
 
@@ -198,6 +198,13 @@ Built to sit under a song. With a track loaded in the voiceover slot they follow
 | `CROWD_LIGHTS` | Rows of a crowd in front of a stage, jumping on the beat and waving lit phones while spotlights swing above. With audio loaded, louder passages make them jump higher. | bpm: 40 to 200 (default 96) |
 | `PATCH_BAY` | A patch bay: cables hang between sockets, a signal runs down each one and kicks the socket it reaches, and the patch is rewired every eight beats. With audio loaded, louder passages swell the signals. | bpm: 40 to 200 (default 96) |
 | `DRUM_KIT` | A drum kit seen from the front playing a trap pattern: each drum jumps and each cymbal shakes when it is hit. With audio loaded, louder passages hit harder. | bpm: 40 to 200 (default 96) |
+| `CLOSING_BELL` | A big bell swinging from its bar, with sound spreading from both sides of it and paper falling around it. It swings harder when the song is loud. For an ending, a launch or the close of a year. | none |
+| `CHAT_BUBBLES` | A group chat: two short messages pop in, then one very long message whose lines write themselves, while someone else starts typing. For lines about a chat, a post or word getting round. | none |
+| `LONG_POST` | One long post being typed: line after line appears behind a blinking cursor and the page scrolls to keep up. For lines about writing, reading or a story that would not end. | none |
+| `VICTORY_LAP` | A bright trail runs one lap of a track while a cup rises in the middle, and paper falls when the lap is done. For a win, a milestone or a finished year. | none |
+| `WEEK_LOOP` | Seven days in a ring light up one by one while an arrow sweeps round and comes back to the start, then it all goes again. For a week passing, a comeback or a habit. | none |
+| `TASTE_GEM` | Question marks circle a turning gem and drop away one by one, then the gem throws light. For being doubted and being right about it. | none |
+| `YEAR_CALENDAR` | A calendar page of twelve months that light up and get ticked one after another until the year is full, then paper falls. For a year in review. | none |
 
 ---
 

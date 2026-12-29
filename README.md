@@ -51,7 +51,7 @@ Every setting is explained in the [cue sheet reference](docs/cue-sheet.md). You 
 
 **Rigs and templates**
 
-- **124 rigs** (20 motion, 78 LUKSO / Universal Profile, 26 music). Each is one 3D scene driven by a cue; the music rigs follow the loudness of a loaded track. The full list with settings is in [rigs_and_shapes_reference.md](rigs_and_shapes_reference.md).
+- **131 rigs** (20 motion, 78 LUKSO / Universal Profile, 33 music). Each is one 3D scene driven by a cue; the music rigs follow the loudness of a loaded track. The full list with settings is in [rigs_and_shapes_reference.md](rigs_and_shapes_reference.md).
 - **19 built-in templates** (13 LUKSO, 3 music, 3 general). The LUKSO ones are 30-second explainers written from the LUKSO docs. See [the templates](docs/templates.md).
 - Your own templates and saved sheets live in the browser, with export and import as `.cuesheet.json`. [Details](docs/features.md#templates-and-saved-sheets).
 
@@ -70,7 +70,7 @@ Every setting is explained in the [cue sheet reference](docs/cue-sheet.md). You 
 
 **Look**
 
-- **18 backgrounds.** Dark, Lift and Bright, plus 15 fixed-colour palettes (9 for LUKSO, 6 for music). Every built-in template opens with its own. [Cue sheet reference](docs/cue-sheet.md#background).
+- **19 backgrounds.** Dark, Lift and Bright, plus 16 fixed-colour palettes (9 for LUKSO, 7 for music). Every built-in template opens with its own. [Cue sheet reference](docs/cue-sheet.md#background).
 - **Readable by design.** Rig labels stay inside the frame and clear of the caption, and gold stays gold instead of clipping to white. Tests hold this in place. [Rendering notes](docs/notes/rendering.md).
 
 **Export**

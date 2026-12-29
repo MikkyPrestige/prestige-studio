@@ -21,6 +21,7 @@ export const TRANSITION_STYLES = Object.freeze([
   { id: "spin", label: "Spin", hint: "Whirls up, swaps and settles." },
   { id: "ripple", label: "Ripple", hint: "A ring spreads out and leaves the next rig behind." },
   { id: "clock", label: "Clock sweep", hint: "A lit hand wipes once round." },
+  { id: "confetti", label: "Confetti drop", hint: "The next rig falls in under a shower of paper." },
   { id: "cut", label: "Cut", hint: "Instant, on the beat." },
 ]);
 
@@ -44,10 +45,10 @@ const BY_SECTION = Object.freeze({
   chorus: ["zoom", "flash", "zoomin"],
   bridge: ["pixelate", "ripple"],
   break: ["whip", "glitch", "spin", "flip"],
-  outro: ["black", "doors"],
+  outro: ["black", "doors", "confetti"],
 });
 
-const ROTATION = Object.freeze(["fade", "slide", "wipe", "zoom", "black", "iris", "whip", "flash", "glitch", "pixelate", "zoomin", "blinds", "doors", "flip", "spin", "ripple", "clock"]);
+const ROTATION = Object.freeze(["fade", "slide", "wipe", "zoom", "black", "iris", "whip", "flash", "glitch", "pixelate", "zoomin", "blinds", "doors", "flip", "spin", "ripple", "clock", "confetti"]);
 
 /**
  * The style used to enter `cue`: its own choice, else the sheet's, else "fade".
