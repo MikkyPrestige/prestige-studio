@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { LOOK_GROUPS, SONG_LOOKS, applyLook, lookById, orderSets, pickLook } from "../src/studio/songLooks.js";
 import { createSongDraft } from "../src/studio/songDraft.js";
+import * as THREE from "three";
 import { DEFAULT_SETS, buildSong, parseSong, timeLines } from "../src/studio/songBuild.js";
 import { accentStatus } from "../src/studio/looks.js";
-import { PALETTES } from "../src/studio/palettes.js";
+import { CHORUS_PALETTES, PALETTES } from "../src/studio/palettes.js";
+import { BACKGROUNDS, accentBlend, isPalette, luminance, paletteAt, resolveBackground } from "../src/studio/background.js";
+import { PrestigeStage } from "../src/studio/stage.js";
+import { applySheetField } from "../src/studio/sheetEdit.js";
 import { FONT_IDS } from "../src/studio/fonts.js";
 import { STYLE_IDS } from "../src/studio/transitions.js";
 import { validateCueSheet } from "../src/studio/validate.js";
@@ -133,5 +137,90 @@ describe("the draft's look", () => {
     expect(d.sets.chorus[0]).toBe("METRONOME");
     d.shuffle();
     expect(d.sets.chorus[0]).toBe("METRONOME");
+  });
+});
+
+describe("chorus backgrounds", () => {
+  it("every look has one that differs from its background and keeps the accent readable", () => {
+    for (const l of SONG_LOOKS) {
+      expect(isPalette(l.chorus), l.id).toBe(true);
+      expect(l.chorus, l.id).not.toBe(l.background);
+      expect(accentBlend(l.chorus, l.accent).blends, l.id).toBe(false);
+    }
+  });
+  it("a swapped chorus stays in the look's own group", () => {
+    for (const l of SONG_LOOKS.filter((x) => !x.chorus.endsWith("-lift"))) expect(PALETTES[l.chorus].group, l.id).toBe(l.group);
+  });
+  it("a lifted chorus is lighter than its background, and stays out of the picker", () => {
+    const mean = (id) => [0.1, 0.5, 0.9].reduce((sum, v) => sum + luminance(paletteAt(id, 0.5, v)), 0);
+    for (const [id, pal] of Object.entries(CHORUS_PALETTES)) {
+      expect(mean(id), id).toBeGreaterThan(mean(id.replace("-lift", "")));
+      expect(pal.group, id).toBe(PALETTES[id.replace("-lift", "")].group);
+      expect(BACKGROUNDS, id).not.toContain(id);
+      expect(resolveBackground(id), id).toBe(id);
+    }
+  });
+  const song = parseSong("[Verse]\none\n[Chorus]\ntwo\nthree\n[Verse]\nfour");
+  const times = [1, 6, 14, 22].map((start) => ({ start, end: start + 2, source: "tap" }));
+  const built = () => buildSong({ accent: "#D4AF37", background: "forest" }, song, times, 30, { chorusBackground: "copper" });
+  it("goes on the chorus lines and the pause inside the chorus, and nowhere else", () => {
+    const { cues } = built().sheet;
+    const on = cues.filter((c) => c.background === "copper");
+    expect(on.filter((c) => c.caption).map((c) => c.caption)).toEqual(["TWO", "THREE"]);
+    expect(on.some((c) => !c.caption)).toBe(true);
+    expect(cues.filter((c) => c.section === "verse" && c.background)).toEqual([]);
+    for (const c of on) expect(c.start >= 5 && c.end <= 18, `${c.start}-${c.end}`).toBe(true);
+  });
+  it("survives validation, and a made-up one is dropped with a warning", () => {
+    const { sheet } = built();
+    const ok = validateCueSheet(JSON.stringify(sheet));
+    expect([...ok.errors, ...ok.warnings]).toEqual([]);
+    expect(ok.sheet.cues.filter((c) => c.background === "copper").length).toBeGreaterThan(1);
+    sheet.cues[0].background = "coper";
+    const bad = validateCueSheet(JSON.stringify(sheet));
+    expect(bad.warnings.map((p) => p.field)).toEqual(["background"]);
+    expect(bad.sheet.cues[0].background).toBeUndefined();
+  });
+  it("a background picked for the sheet replaces the cues' own", () => {
+    const out = applySheetField(JSON.stringify(built().sheet), "background", "ocean");
+    const sheet = JSON.parse(out.text);
+    expect(sheet.background).toBe("ocean");
+    expect(sheet.cues.filter((c) => c.background)).toEqual([]);
+  });
+});
+
+describe("the stage behind a cue with its own background", () => {
+  const stage = () => {
+    const s = Object.create(PrestigeStage.prototype);
+    s.scene = { background: new THREE.Color("#050507"), fog: new THREE.FogExp2("#050507", 0.03) };
+    s.camera = { zoom: 1, updateProjectionMatrix() {} };
+    s.renderer = { setRenderTarget() {}, render: () => s.seen.push(s.scene.background) };
+    s.composer = { render: () => s.seen.push(s.scene.background) };
+    s.actionRig = { applyCue() {} };
+    s.mixPass = { uniforms: { uMix: {}, uMode: {}, uEdge: { value: { copy() {} } }, uAspect: {} } };
+    s.bloomPass = {};
+    s.seen = [];
+    return s;
+  };
+  const plain = { start: 0, end: 4, action: "HEADPHONES" };
+  const own = { ...plain, background: "copper" };
+  it("wears it for that cue, returns to the sheet's, and reuses the textures", () => {
+    const s = stage();
+    s.setBackground("forest", "#D4AF37");
+    const forest = s.scene.background;
+    s.renderAt(1, own);
+    s.renderAt(1, plain);
+    s.renderAt(1, own);
+    expect(s.seen[0]).not.toBe(forest);
+    expect(s.seen[1]).toBe(forest);
+    expect(s.seen[2]).toBe(s.seen[0]);
+  });
+  it("draws each side of a crossfade on its own background", () => {
+    const s = stage();
+    s.setBackground("forest", "#D4AF37");
+    const forest = s.scene.background;
+    s.renderAt(1, own, null, null, { from: plain, k: 0.5 });
+    expect(s.seen[0]).toBe(forest);
+    expect(s.seen[1]).not.toBe(forest);
   });
 });

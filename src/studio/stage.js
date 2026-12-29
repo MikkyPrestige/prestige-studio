@@ -22,6 +22,9 @@ export const SLEEP_SIZE = 16;
 // shader branch for each transition style; a plain crossfade is 0, and a cut never blends
 const MIX_MODES = Object.freeze({ black: 1, slide: 2, zoom: 3, wipe: 4, flash: 5, iris: 6, glitch: 7, pixelate: 8, whip: 9, blinds: 10, doors: 11, flip: 12, spin: 13, ripple: 14, clock: 15, zoomin: 16 });
 
+// A palette has its own colours, so the accent is not part of its key.
+const backgroundKey = (m, accentHex) => (m === "void" || isPalette(m) ? m : `${m}|${String(accentHex).toUpperCase()}`);
+
 export class PrestigeStage {
   constructor(containerEl) {
     this.containerEl = containerEl;
@@ -249,29 +252,44 @@ export class PrestigeStage {
   // accent colour ("lift", "bright") or one of the fixed palettes ("dusk", "ember", ...). Called every frame like setAccentColor, so
   // it does nothing unless the mode or the accent changed.
   setBackground(mode, accentHex) {
+    this._sheetBackground = { mode, accentHex };
+    const sheetKey = backgroundKey(resolveBackground(mode), accentHex);
+    if (sheetKey !== this._sheetKey) {
+      // another backdrop for the sheet: the kept textures are no use any more
+      this._sheetKey = sheetKey;
+      this._backgroundKey = null;
+      for (const { texture } of this._backgrounds?.values() ?? []) texture.dispose();
+      this._backgrounds?.clear();
+    }
+    this._useBackground(mode, accentHex);
+  }
+
+  // What is behind the next draw. A cue can have its own background, and during
+  // a crossfade the two sides differ, so textures are kept rather than rebuilt.
+  _useBackground(mode, accentHex) {
     const m = resolveBackground(mode);
-    // A palette has its own colours, so the accent is not part of its key.
-    const key = m === "void" || isPalette(m) ? m : `${m}|${String(accentHex).toUpperCase()}`;
+    const key = backgroundKey(m, accentHex);
     if (key === this._backgroundKey) return;
     this._backgroundKey = key;
-    if (this._backgroundTexture) {
-      this._backgroundTexture.dispose();
-      this._backgroundTexture = null;
-    }
     if (m === "void") {
       this.scene.background = new THREE.Color(BRAND_PALETTE.void);
       this.scene.fog.color.set(BRAND_PALETTE.void);
       return;
     }
-    const W = 32, H = 64; // stretched to fit, so a wide frame gets the same colours, wider
-    const tex = new THREE.DataTexture(backgroundPixels(m, accentHex, W, H), W, H, THREE.RGBAFormat);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.magFilter = THREE.LinearFilter;
-    tex.minFilter = THREE.LinearFilter;
-    tex.needsUpdate = true;
-    this._backgroundTexture = tex;
-    this.scene.background = tex;
-    const [r, g, b] = fogColour(m, accentHex);
+    const kept = (this._backgrounds ??= new Map());
+    let made = kept.get(key);
+    if (!made) {
+      const W = 32, H = 64; // stretched to fit, so a wide frame gets the same colours, wider
+      const texture = new THREE.DataTexture(backgroundPixels(m, accentHex, W, H), W, H, THREE.RGBAFormat);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.magFilter = THREE.LinearFilter;
+      texture.minFilter = THREE.LinearFilter;
+      texture.needsUpdate = true;
+      made = { texture, fog: fogColour(m, accentHex) };
+      kept.set(key, made);
+    }
+    this.scene.background = made.texture;
+    const [r, g, b] = made.fog;
     this.scene.fog.color.setRGB(r, g, b, THREE.SRGBColorSpace);
   }
 
@@ -337,6 +355,8 @@ export class PrestigeStage {
         this.camera.zoom = zoom;
         this.camera.updateProjectionMatrix();
       }
+      const sheet = this._sheetBackground;
+      if (sheet) this._useBackground(c?.background ?? sheet.mode, sheet.accentHex);
       this.actionRig.wide = (this.format ?? VERTICAL) === WIDE; // some rigs have a wider layout
       this.actionRig.applyCue(c, cueProgress(c, timeSec), timeSec, this.camera, audio, pose);
       restore = this._scaleBadges(framing.badgeScale);

@@ -103,6 +103,14 @@ export function applySheetField(text, field, value) {
     }
   } else if (field === "background") {
     if (!BACKGROUNDS.includes(value)) return { error: `Background must be one of: ${BACKGROUNDS.join(", ")}.` };
+    // picking a background sets the whole video, so cues lose their own
+    if (Array.isArray(parsed.cues) && parsed.cues.some((c) => c?.background !== undefined)) {
+      parsed = { ...parsed, cues: parsed.cues.map((c) => {
+        if (c?.background === undefined) return c;
+        const { background, ...rest } = c;
+        return rest;
+      }) };
+    }
     if (value === DEFAULT_BACKGROUND) {
       delete parsed.background;
       message = "Background: dark, the original near-black.";

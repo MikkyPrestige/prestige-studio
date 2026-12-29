@@ -188,7 +188,7 @@ export function createSongDialog({ getAudio, getText, replaceText, pausePlayback
     }
     lookName.textContent = look ? look.name : "Your own look";
     lookDetail.textContent = look
-      ? `${PALETTES[look.background].label}, ${fontOf(look.font).label}, ${TRANSITION_STYLES.find((t) => t.id === look.transition).label}`
+      ? `${PALETTES[look.background].label}, ${fontOf(look.font).label}, ${TRANSITION_STYLES.find((t) => t.id === look.transition).label}, chorus ${look.chorus === `${look.background}-lift` ? "brighter" : `in ${PALETTES[look.chorus].label}`}`
       : "Shuffle still changes the rig order.";
   }
   lyricsBox.addEventListener("input", () => { draft.setLyrics(lyricsBox.value); render(); });
@@ -274,7 +274,7 @@ export function createSongDialog({ getAudio, getText, replaceText, pausePlayback
   }
   function fresh(base) {
     const { song, times } = draft.timed(audio.buffer.duration);
-    return buildSong(applyLook(base, draft.look), song, times, audio.buffer.duration, { sets: draft.sets, upper: upperBox.checked && isCased(languageSelect.value) });
+    return buildSong(applyLook(base, draft.look), song, times, audio.buffer.duration, { sets: draft.sets, upper: upperBox.checked && isCased(languageSelect.value), chorusBackground: draft.look?.chorus });
   }
   function makeShort() {
     const base = current();

@@ -127,3 +127,21 @@ export const PALETTES = {
     vig: 0.2,
   },
 };
+
+// A song's chorus can wear a brighter copy of its background: every colour
+// scaled up and the corners darkened less. They are set on single cues by the
+// Song builder and are not in the picker. The number is how much brighter.
+const brighter = (id, by) => {
+  const p = PALETTES[id];
+  const up = (hex) => `#${[1, 3, 5].map((i) => Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * by)).toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+  return {
+    ...p, label: `${p.label}, brighter`, hint: `${p.label} lifted for a chorus`, vig: p.vig / 2,
+    stops: p.stops.map(([at, hex]) => [at, up(hex)]),
+    spots: p.spots.map((spot) => ({ ...spot, hex: up(spot.hex) })),
+  };
+};
+
+export const CHORUS_PALETTES = Object.fromEntries(Object.entries({
+  cobalt: 1.5, azure: 1.25, copper: 1.3, ocean: 1.3, emerald: 1.3,
+  nightfall: 1.3, aurora: 1.5, royal: 1.3,
+}).map(([id, by]) => [`${id}-lift`, brighter(id, by)]));

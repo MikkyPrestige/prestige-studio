@@ -29,14 +29,14 @@ import {
   estimateCaptionLines,
   readWordStarts,
 } from "./captions.js";
-import { BACKGROUNDS, DEFAULT_ACCENT, DEFAULT_BACKGROUND, accentBlend } from "./background.js";
+import { BACKGROUNDS, DEFAULT_ACCENT, DEFAULT_BACKGROUND, accentBlend, isPalette } from "./background.js";
 
 const EPS = 1e-6;
 const FRAME_SEC = 1 / OUTPUT_FPS;
 const LONG_CLIP_SEC = 180;
 
 const TOP_LEVEL_KEYS = ["title", "accent", "duration", "transition", "transitionStyle", "captionY", "captionHighlight", "captionStyle", "captionFont", "captionSize", "background", "logo", "brand", "format", "audioStart", "cues"];
-const CUE_KEYS = ["start", "end", "action", "caption", "wordStarts", "params", "transitionStyle", "section"];
+const CUE_KEYS = ["start", "end", "action", "caption", "wordStarts", "params", "transitionStyle", "section", "background"];
 const SHARED_PARAM_KEYS = Object.keys(PARAM_LIMITS);
 const LABEL_KEYS = ["label", "labels"];
 const OTHER_RIG_KEYS = ["shape", "count", "style", "bpm", "freq"];
@@ -394,6 +394,17 @@ export function validateCueSheet(input) {
       W("transitionStyle", `"transitionStyle" should be one of: ${STYLE_IDS.join(", ")}. The sheet's choice is used.`);
     }
 
+    // a cue's own background, behind this cue only
+    let background;
+    if (raw.background !== undefined) {
+      if (typeof raw.background === "string" && (BACKGROUNDS.includes(raw.background) || isPalette(raw.background))) {
+        background = raw.background;
+        if (accentBlend(background, data.accent ?? DEFAULT_ACCENT)?.blends) W("background", `The accent colour is very close to the "${background}" background, so thin lines in the accent may be hard to see.`);
+      } else {
+        W("background", `Unknown background ${JSON.stringify(raw.background)}; the sheet's is used.${typeof raw.background === "string" ? didYouMean(raw.background, BACKGROUNDS) : ""}`);
+      }
+    }
+
     if (timingOk && entry) {
       cues.push({
         n,
@@ -405,6 +416,7 @@ export function validateCueSheet(input) {
         params,
         transitionStyle: STYLE_IDS.includes(raw.transitionStyle) ? raw.transitionStyle : undefined,
         section: typeof raw.section === "string" ? raw.section : undefined,
+        background,
       });
     }
   });
@@ -497,9 +509,9 @@ export function validateCueSheet(input) {
     audioStart,
     brand: sheetBrand,
     format: sheetFormat,
-    cues: cues.map(({ start, end, action, caption, wordStarts, params, transitionStyle, section }) => ({
+    cues: cues.map(({ start, end, action, caption, wordStarts, params, transitionStyle, section, background }) => ({
       start, end, action, caption, ...(wordStarts ? { wordStarts } : {}), params,
-      ...(transitionStyle ? { transitionStyle } : {}), ...(section ? { section } : {}),
+      ...(transitionStyle ? { transitionStyle } : {}), ...(section ? { section } : {}), ...(background ? { background } : {}),
     })),
   };
   return result();

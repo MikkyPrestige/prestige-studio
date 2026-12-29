@@ -11,7 +11,10 @@
 // white all give the same lift. A white accent gives a neutral grey, not a
 // glare that the ivory captions would disappear into.
 
-import { PALETTES } from "./palettes.js";
+import { CHORUS_PALETTES, PALETTES } from "./palettes.js";
+
+// the picker's palettes plus the brighter copies a chorus cue can wear
+const ALL_PALETTES = { ...PALETTES, ...CHORUS_PALETTES };
 
 export const DEFAULT_BACKGROUND = "void";
 
@@ -32,7 +35,7 @@ export const BACKGROUND_CHOICES = [
 export const BACKGROUND_GROUPS = ["Basic", "LUKSO", "Music"];
 
 /** True for the fixed-colour palettes. */
-export const isPalette = (mode) => Object.hasOwn(PALETTES, mode);
+export const isPalette = (mode) => Object.hasOwn(ALL_PALETTES, mode);
 
 // Relative luminance (linear light, 0..1) at the middle of the spotlight and
 // at the frame edge. Tuned on rendered frames: the stage's tone mapping lifts
@@ -62,7 +65,7 @@ export function parseHex(hex) {
 
 /** The mode a sheet asks for; anything unknown is the default. */
 export function resolveBackground(mode) {
-  return BACKGROUNDS.includes(mode) ? mode : DEFAULT_BACKGROUND;
+  return BACKGROUNDS.includes(mode) || isPalette(mode) ? mode : DEFAULT_BACKGROUND;
 }
 
 /** Relative luminance of an sRGB colour given as 0..1 channels. */
@@ -100,7 +103,7 @@ const prepared = new Map();
 function prepare(id) {
   let p = prepared.get(id);
   if (!p) {
-    const pal = PALETTES[id];
+    const pal = ALL_PALETTES[id];
     p = {
       vig: pal.vig,
       stops: pal.stops.map(([at, hex]) => [at, parseHex(hex).map(toLinear)]),
@@ -180,7 +183,7 @@ export function swatchCss(mode) {
   if (id === "void") return "#050507";
   if (id === "lift") return "radial-gradient(ellipse at 50% 44%, #4a3f46 0%, #14101a 85%)";
   if (id === "bright") return "radial-gradient(ellipse at 50% 44%, #8a6f7a 0%, #2a2030 85%)";
-  const pal = PALETTES[id];
+  const pal = ALL_PALETTES[id];
   const rgba = (hex, a) => {
     const [r, g, b] = parseHex(hex).map((x) => Math.round(x * 255));
     return `rgba(${r},${g},${b},${a})`;
