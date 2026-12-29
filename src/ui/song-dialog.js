@@ -1,6 +1,6 @@
 // "Song builder": type the lyrics with [Section] headers, get the timing by
-// listening (on a laptop) or tapping along, pick rigs per section, and build
-// the whole cue sheet. All text is set with textContent.
+// listening (on a laptop) or tapping along, choose a look and the rigs per
+// section, and build the whole cue sheet. All text is set with textContent.
 
 import { btn, h, makeDialog } from "./dom.js";
 import { LIB_URL, MAX_SECONDS, transcribe } from "../studio/transcribe.js";
@@ -8,6 +8,10 @@ import { LANGUAGES, isCased, isScriptLanguage, loadLanguage, modelChoices } from
 import { toPieces } from "../studio/transcript.js";
 import { SECTION_NAMES, buildSong, cutClip, heardWords, parseSong } from "../studio/songBuild.js";
 import { createSongDraft } from "../studio/songDraft.js";
+import { applyLook } from "../studio/songLooks.js";
+import { PALETTES } from "../studio/palettes.js";
+import { fontOf } from "../studio/fonts.js";
+import { TRANSITION_STYLES } from "../studio/transitions.js";
 import { durationFor } from "../studio/voTiming.js";
 
 const TAP_LAG_SEC = 0.15; // people tap a little after they hear the line start
@@ -89,6 +93,18 @@ export function createSongDialog({ getAudio, getText, replaceText, pausePlayback
   const summary = h("p", { class: "dialog-note", role: "status" });
   const listEl = h("ol", { class: "tr-list sb-lines" });
   const rigsEl = h("div", { class: "sb-rigs" });
+  const lookSelect = h("select", { class: "name-input", "aria-label": "Look set" },
+    h("option", { value: "Music", text: "Music looks" }),
+    h("option", { value: "LUKSO", text: "LUKSO looks" }),
+    h("option", { value: "keep", text: "Keep the sheet's look" }));
+  const chip = h("span", { class: "sb-chip", "aria-hidden": "true" });
+  const lookName = h("strong", {});
+  const lookDetail = h("span", {});
+  const lookText = h("p", { class: "sb-look-text", role: "status" }, lookName, lookDetail);
+  const shuffleBtn = btn("Shuffle", () => { draft.shuffle(); render(); }, "secondary small");
+  const lookRow = h("div", { class: "sb-look" }, lookSelect,
+    h("div", { class: "sb-look-now" }, chip, lookText, shuffleBtn));
+  lookSelect.addEventListener("change", () => { draft.setLookSet(lookSelect.value); render(); });
   const upperBox = h("input", { type: "checkbox", id: "sb-upper" });
   upperBox.checked = true;
   const upperLabel = h("label", { class: "vo-check", for: "sb-upper" }, upperBox, h("span", { text: "UPPERCASE lyrics" }));
@@ -103,7 +119,7 @@ export function createSongDialog({ getAudio, getText, replaceText, pausePlayback
   const main = h("div", { class: "sb-main" },
     intro, fileInfo, lyricsBox, listenRow, listenNote,
     h("div", { class: "dialog-actions" }, listenBtn, tapAllBtn),
-    summary, listEl, rigsEl, upperLabel,
+    summary, listEl, lookRow, rigsEl, upperLabel,
     h("div", { class: "dialog-actions" }, buildBtn),
     shortRow);
   const dlg = makeDialog("Song builder", main, working, tapPanel, errorEl);
@@ -140,9 +156,12 @@ export function createSongDialog({ getAudio, getText, replaceText, pausePlayback
       // silences get visuals even when no header names them
       for (const k of ["intro", "break", "outro"]) if (!kinds.includes(k)) kinds.push(k);
     }
-    rigsEl.replaceChildren(...kinds.map((kind) => h("details", {},
+    showLook();
+    const sets = draft.sets;
+    const open = new Set([...rigsEl.children].filter((d) => d.open).map((d) => d.dataset.kind));
+    rigsEl.replaceChildren(...kinds.map((kind) => h("details", { "data-kind": kind, ...(open.has(kind) ? { open: "" } : {}) },
       h("summary", { text: `${SECTION_NAMES[kind]} rigs` }),
-      ...draft.sets[kind].map((id, i) => {
+      ...sets[kind].map((id, i) => {
         const select = h("select", { class: "name-input", "aria-label": `${SECTION_NAMES[kind]} rig ${i + 1}` },
           ...rigs.map((r) => h("option", { value: r.id, text: r.id })));
         select.value = id;
@@ -158,6 +177,19 @@ export function createSongDialog({ getAudio, getText, replaceText, pausePlayback
     const picked = chorusSelect.selectedIndex;
     chorusSelect.replaceChildren(...choruses.map((s, i) => h("option", { value: String(i), text: `Chorus ${i + 1} at ${clock(s.start)}, ${Math.round(s.end - s.start)}s` })));
     chorusSelect.selectedIndex = picked >= 0 && picked < choruses.length ? picked : 0;
+  }
+  function showLook() {
+    const look = draft.look;
+    lookSelect.value = draft.lookSet;
+    chip.hidden = !look;
+    if (look) {
+      chip.style.background = `linear-gradient(${PALETTES[look.background].stops.map(([at, hex]) => `${hex} ${at * 100}%`).join(", ")})`;
+      chip.style.borderColor = look.accent;
+    }
+    lookName.textContent = look ? look.name : "Your own look";
+    lookDetail.textContent = look
+      ? `${PALETTES[look.background].label}, ${fontOf(look.font).label}, ${TRANSITION_STYLES.find((t) => t.id === look.transition).label}`
+      : "Shuffle still changes the rig order.";
   }
   lyricsBox.addEventListener("input", () => { draft.setLyrics(lyricsBox.value); render(); });
 
@@ -242,7 +274,7 @@ export function createSongDialog({ getAudio, getText, replaceText, pausePlayback
   }
   function fresh(base) {
     const { song, times } = draft.timed(audio.buffer.duration);
-    return buildSong(base, song, times, audio.buffer.duration, { sets: draft.sets, upper: upperBox.checked && isCased(languageSelect.value) });
+    return buildSong(applyLook(base, draft.look), song, times, audio.buffer.duration, { sets: draft.sets, upper: upperBox.checked && isCased(languageSelect.value) });
   }
   function makeShort() {
     const base = current();
@@ -254,6 +286,7 @@ export function createSongDialog({ getAudio, getText, replaceText, pausePlayback
     const own = base.captionStyle === "lyric" && !base.audioStart && base.duration === durationFor(audio.buffer.duration);
     const clip = cutClip(own ? base : built.sheet, span.start, span.end);
     if (!clip) { setError("That chorus has no cues in the sheet."); return; }
+    if (!own) draft.markBuilt();
     dlg.close();
     replaceText(
       JSON.stringify(clip, null, 2),
@@ -265,10 +298,12 @@ export function createSongDialog({ getAudio, getText, replaceText, pausePlayback
     if (!base) { setError("The cue sheet is not valid JSON. Fix it in the editor first."); return; }
     const built = fresh(base);
     if (!built.sheet) { setError(built.notes.join(" ")); return; }
+    const look = draft.look;
+    draft.markBuilt();
     dlg.close();
     replaceText(
       JSON.stringify(built.sheet, null, 2),
-      `Built ${built.sheet.cues.length} cues from ${audio.name || "the song"}. ${built.notes.join(" ")} Undo replace brings back the old sheet.`,
+      `Built ${built.sheet.cues.length} cues from ${audio.name || "the song"}${look ? ` in the ${look.name} look` : ""}. ${built.notes.join(" ")} Undo replace brings back the old sheet.`,
     );
   }
 

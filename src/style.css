@@ -1522,6 +1522,44 @@ body {
   margin-bottom: 8px;
 }
 
+.sb-look,
+.sb-look-now {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.sb-look {
+  flex-direction: column;
+  margin: 0.6rem 0;
+}
+
+.sb-look-now {
+  align-items: center;
+}
+
+.sb-chip {
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 3.2rem;
+  border: 3px solid;
+  border-radius: 6px;
+}
+
+.sb-look-text {
+  flex: 1;
+  margin: 0;
+}
+
+.sb-look-text strong,
+.sb-look-text span {
+  display: block;
+}
+
+.sb-look-text span {
+  opacity: 0.7;
+  font-size: 0.85em;
+}
+
 .sb-rigs {
   margin-bottom: 8px;
 }

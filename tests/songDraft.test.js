@@ -20,7 +20,8 @@ describe("the Song builder draft", () => {
     expect(b.lyrics).toContain("two line");
     expect(b.timed(60).times[1]).toMatchObject({ start: 12.35, source: "tap" });
     expect(b.sets.chorus[0]).toBe("METRONOME");
-    expect(b.sets.verse).toEqual(DEFAULT_SETS.verse);
+    expect([...b.sets.verse].sort()).toEqual([...DEFAULT_SETS.verse].sort());
+    expect(b.sets).toEqual(a.sets);
   });
   it("drops the times for another recording but keeps the lyrics", () => {
     const d = createSongDraft(store());

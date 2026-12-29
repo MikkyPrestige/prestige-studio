@@ -68,7 +68,8 @@ prestige-studio/
 │   │   ├── thumbnail.js    # The 1280x720 YouTube thumbnail: layout and drawing
 │   │   ├── labelText.js    # Which badge text a tapped label is, and what to write
 │   │   ├── transitions.js  # Cue transition styles and the Auto choice (pure)
-│   │   ├── songDraft.js    # What the Song builder remembers: lyrics, rigs, heard words and taps
+│   │   ├── songDraft.js    # What the Song builder remembers: lyrics, rigs, looks, heard words and taps
+│   │   ├── songLooks.js    # Song builder looks and the rig order for each song (pure)
 │   │   ├── validate.js     # Pure cue-sheet validator: errors, warnings, suggestions
 │   │   ├── timeline.js     # Camera timeline: eases between cues' shots, pure in time
 │   │   ├── cues.js         # Pure cue maths: progress, active cue (half-open intervals)
