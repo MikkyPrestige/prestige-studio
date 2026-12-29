@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { vi, describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { ActionRig, ACTION_REGISTRY } from "../src/studio/actions.js";
 
@@ -36,9 +36,12 @@ const FAKE_AUDIO = {
   energyAt: (t) => (Number.isFinite(t) && t >= 0 ? (Math.sin(t * 7) + 1) / 2 : 0),
 };
 
+// every rig is built for each case, so this grows with the library
+vi.setConfig({ testTimeout: 30000 });
+
 describe("rig determinism", () => {
   it("registers all 124 rigs", () => {
-    expect(IDS).toHaveLength(131);
+    expect(IDS).toHaveLength(140);
   });
 
   // The core guarantee: a frame depends only on (cue, time), never on what was

@@ -151,6 +151,6 @@ const brighter = (id, by) => {
 };
 
 export const CHORUS_PALETTES = Object.fromEntries(Object.entries({
-  cobalt: 1.5, azure: 1.25, copper: 1.3, ocean: 1.3, emerald: 1.3,
+  midnight: 1.3, cobalt: 1.5, azure: 1.25, copper: 1.3, ocean: 1.3, emerald: 1.3,
   nightfall: 1.3, aurora: 1.5, royal: 1.3,
 }).map(([id, by]) => [`${id}-lift`, brighter(id, by)]));

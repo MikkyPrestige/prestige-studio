@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **131 action rigs** (20 motion, 78 LUKSO / Universal Profile, 33 music) accepted in a cue sheet.
+All **140 action rigs** (20 motion, 78 LUKSO / Universal Profile, 42 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 78 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 33 music rigs have no text, so `label` and `labels` do nothing there.
+The 78 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 42 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -166,7 +166,7 @@ Text is uppercased automatically.
 | `ISSUED_LIST` | A creator profile with a trunk and elbow branches to three issued token blocks of three different shapes. For each asset a branch grows, the block appears, then an entry with the same shape mark joins the creator's list on the right. | label, labels. label: "ISSUED ASSETS"; labels: "LSP12 LIST" |
 | `CROSS_LINK` | A token (octahedron) sends a packet to its creator profile, which pulses; a second packet runs on to the creator's list of three chips. The chip with the same shape mark lights with a frame and a tick. A second, dim token of a different shape sits unlinked and never lights. | label, labels. label: "TOKEN > CREATOR > LIST"; labels: "CHECK THE CROSS-LINK" |
 
-## Music rigs (33)
+## Music rigs (42)
 
 Built to sit under a song. With a track loaded in the voiceover slot they follow its loudness (`react` sets how much; `react: 0` uses the built-in pattern). Without audio they still move.
 
@@ -205,6 +205,15 @@ Built to sit under a song. With a track loaded in the voiceover slot they follow
 | `WEEK_LOOP` | Seven days in a ring light up one by one while an arrow sweeps round and comes back to the start, then it all goes again. For a week passing, a comeback or a habit. | none |
 | `TASTE_GEM` | Question marks circle a turning gem and drop away one by one, then the gem throws light. For being doubted and being right about it. | none |
 | `YEAR_CALENDAR` | A calendar page of twelve months that light up and get ticked one after another until the year is full, then paper falls. For a year in review. | none |
+| `TOAST_GLASSES` | Two glasses swing together and clink on the beat, with a splash of light and drops flying off the rim. For cheers, thanks and celebrations. | none |
+| `FIREWORKS` | Rockets climb and burst one after another, bigger when the song is louder. For New Year, a finale or a big announcement. | none |
+| `PHONE_CROWD` | A phone whose screen fills with faces one by one while hearts float up off it. For community, followers, comments or a group online. | none |
+| `GM_SUNRISE` | The sun rises over the horizon with its rays out, and a big GM drops in above it. For good mornings and new beginnings. | none |
+| `DIP_CLIMB` | A candle chart that drops hard, sits at the bottom and then climbs past where it started. For a rough patch that turned around. | none |
+| `BLOCK_TOWER` | Blocks drop one by one and stack into a tower, then a flag goes up on top. For builders, progress and putting something together. | none |
+| `PEOPLE_CIRCLE` | People appear one at a time round a circle and link up with each other and the light in the middle. For friends, a team or a whole community. | none |
+| `CHAIN_RESCUE` | A chain drops to a block that has sunk under the waves and hauls it back up into the light. For a rescue, a recovery or something that held. | none |
+| `COIN_STACK` | Coins drop one at a time onto three stacks that grow taller. For saving, building up and stacking what you can. | none |
 
 ---
 

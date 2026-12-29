@@ -133,6 +133,15 @@ import * as victoryLap from "./music/victory-lap.js";
 import * as weekLoop from "./music/week-loop.js";
 import * as tasteGem from "./music/taste-gem.js";
 import * as yearCalendar from "./music/year-calendar.js";
+import * as toastGlasses from "./music/toast-glasses.js";
+import * as fireworks from "./music/fireworks.js";
+import * as phoneCrowd from "./music/phone-crowd.js";
+import * as gmSunrise from "./music/gm-sunrise.js";
+import * as dipClimb from "./music/dip-climb.js";
+import * as blockTower from "./music/block-tower.js";
+import * as peopleCircle from "./music/people-circle.js";
+import * as chainRescue from "./music/chain-rescue.js";
+import * as coinStack from "./music/coin-stack.js";
 
 export const RIG_MODULES = [
   monolith,
@@ -250,6 +259,7 @@ export const RIG_MODULES = [
   radioDial,
   djDecks, guitarStrings, soundTunnel, laserHarp, stageLights, crowdLights, patchBay, drumKit,
   closingBell, chatBubbles, longPost, victoryLap, weekLoop, tasteGem, yearCalendar,
+  toastGlasses, fireworks, phoneCrowd, gmSunrise, dipClimb, blockTower, peopleCircle, chainRescue, coinStack,
 ];
 
 // Construction order for ActionRig: every part of every module.
