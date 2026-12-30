@@ -12,6 +12,7 @@ const BASE = -1.3;
 function buildCoinStack(rig) {
   rig.coinGroup.visible = false;
   rig.coins = twoShapes(rig.coinGroup, (g, wide) => {
+    g.position.y = wide ? 0.22 : 0; // clear of the caption
   const coins = [];
   (wide ? WIDE_STACKS : STACKS).forEach(([x, count]) => {
     for (let i = 0; i < count; i++) {

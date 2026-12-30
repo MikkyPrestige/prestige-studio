@@ -13,6 +13,7 @@ const WIDE_PLACES = [0, 1, 2, 3].flatMap((row) => SKYLINE.flatMap((tall, i) => (
 function buildBlockTower(rig) {
   rig.towerGroup.visible = false;
   rig.tower = twoShapes(rig.towerGroup, (g, wide) => {
+    g.position.y = wide ? 0.32 : 0.2; // clear of the caption
   const places = wide ? WIDE_PLACES : PLACES;
   const blocks = places.map(([x, row]) => {
     const block = new THREE.Group();

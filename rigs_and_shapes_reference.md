@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **140 action rigs** (20 motion, 78 LUKSO / Universal Profile, 42 music) accepted in a cue sheet.
+All **153 action rigs** (20 motion, 78 LUKSO / Universal Profile, 55 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 78 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 42 music rigs have no text, so `label` and `labels` do nothing there.
+The 78 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 55 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -166,7 +166,7 @@ Text is uppercased automatically.
 | `ISSUED_LIST` | A creator profile with a trunk and elbow branches to three issued token blocks of three different shapes. For each asset a branch grows, the block appears, then an entry with the same shape mark joins the creator's list on the right. | label, labels. label: "ISSUED ASSETS"; labels: "LSP12 LIST" |
 | `CROSS_LINK` | A token (octahedron) sends a packet to its creator profile, which pulses; a second packet runs on to the creator's list of three chips. The chip with the same shape mark lights with a frame and a tick. A second, dim token of a different shape sits unlinked and never lights. | label, labels. label: "TOKEN > CREATOR > LIST"; labels: "CHECK THE CROSS-LINK" |
 
-## Music rigs (42)
+## Music rigs (55)
 
 Built to sit under a song. With a track loaded in the voiceover slot they follow its loudness (`react` sets how much; `react: 0` uses the built-in pattern). Without audio they still move.
 
@@ -214,6 +214,19 @@ Built to sit under a song. With a track loaded in the voiceover slot they follow
 | `PEOPLE_CIRCLE` | People appear one at a time round a circle and link up with each other and the light in the middle. For friends, a team or a whole community. | none |
 | `CHAIN_RESCUE` | A chain drops to a block that has sunk under the waves and hauls it back up into the light. For a rescue, a recovery or something that held. | none |
 | `COIN_STACK` | Coins drop one at a time onto three stacks that grow taller. For saving, building up and stacking what you can. | none |
+| `CHEER_CLAP` | Two open hands clap together and light bursts from where they meet. Wide video has three pairs. For applause, cheers and hype. | none |
+| `FIRM_GRIP` | Two jaws close on a coin and hold it still while arrows fall past. For holding on, not selling and keeping your nerve. | none |
+| `HEAD_QUESTIONS` | A head in the middle while question marks pop up in bubbles all round it and it shakes off the noise. For doubters, questions and overthinking. | none |
+| `HUSH_AND_ROAR` | Sound bars that sit low under a moon and then jump high under a sun, taking turns. For quiet days and loud days, or any steady routine with highs and lows. | none |
+| `WAKE_UP_CALL` | An alarm clock rings and shakes while a phone beside it lights up with new messages. For mornings, routines and showing up every day. | none |
+| `LOW_POINT_RIDE` | A roller coaster car drops to the bottom of the track and climbs again, with the rider still in it. For hard times sat through. | none |
+| `HAND_SHAKE` | A price tag falls out of the way and two arms come in from the sides to shake hands, with hearts rising. For people over money and meeting your crowd. | none |
+| `RAIN_TOAST` | A single glass is raised while it rains from a cloud above, then the rain stops and light breaks out. For the hard days worth a toast too. | none |
+| `BAG_AND_PLAN` | A bag of money flies away while a pinned plan stays put and draws its route again. For losing money but not the idea. | none |
+| `CORK_POP` | A bottle shakes, the cork shoots out and fizz sprays after it. Wide video has a bottle from each side. For celebrations and the countdown moment. | none |
+| `SPARKLER_TRAILS` | Sparklers trace loops of light across the frame and throw sparks from their tips. For new year, night parties and outros. | none |
+| `LONG_TABLE` | A long table seen from above fills with plates, glasses and people round it. For dinners, gatherings and good people near. | none |
+| `MARQUEE_SIGN` | A theatre sign with bulbs chasing round its edge and a big play button in the middle. For out now, premieres and links. | none |
 
 ---
 

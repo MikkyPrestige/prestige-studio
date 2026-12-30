@@ -16,7 +16,7 @@ prestige-studio/
 │   │   ├── rigs/           # The rigs, one file each, plus the shared stage
 │   │   │   ├── motion/     # 17 files: scene builder + registry entries per rig (20 motion rigs)
 │   │   │   ├── lukso/      # 78 files, same pattern (78 LUKSO / Universal Profile rigs)
-│   │   │   ├── music/      # 42 files, same pattern (42 music rigs)
+│   │   │   ├── music/      # 55 files, same pattern (55 music rigs)
 │   │   │   ├── modules.js  # The ordered list of rig files (order = construction order)
 │   │   │   ├── registry.js # ACTION_REGISTRY, collected from the rig files
 │   │   │   ├── rig.js      # ActionRig: shared stage, materials, badges, applyCue()

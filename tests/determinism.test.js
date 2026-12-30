@@ -40,8 +40,8 @@ const FAKE_AUDIO = {
 vi.setConfig({ testTimeout: 30000 });
 
 describe("rig determinism", () => {
-  it("registers all 124 rigs", () => {
-    expect(IDS).toHaveLength(140);
+  it("registers every rig", () => {
+    expect(IDS).toHaveLength(153);
   });
 
   // The core guarantee: a frame depends only on (cue, time), never on what was

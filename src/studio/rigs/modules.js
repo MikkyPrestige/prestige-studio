@@ -142,6 +142,19 @@ import * as blockTower from "./music/block-tower.js";
 import * as peopleCircle from "./music/people-circle.js";
 import * as chainRescue from "./music/chain-rescue.js";
 import * as coinStack from "./music/coin-stack.js";
+import * as cheerClap from "./music/cheer-clap.js";
+import * as firmGrip from "./music/firm-grip.js";
+import * as headQuestions from "./music/head-questions.js";
+import * as hushAndRoar from "./music/hush-and-roar.js";
+import * as wakeUpCall from "./music/wake-up-call.js";
+import * as lowPointRide from "./music/low-point-ride.js";
+import * as handShake from "./music/hand-shake.js";
+import * as rainToast from "./music/rain-toast.js";
+import * as bagAndPlan from "./music/bag-and-plan.js";
+import * as corkPop from "./music/cork-pop.js";
+import * as sparklerTrails from "./music/sparkler-trails.js";
+import * as longTable from "./music/long-table.js";
+import * as marqueeSign from "./music/marquee-sign.js";
 
 export const RIG_MODULES = [
   monolith,
@@ -260,6 +273,7 @@ export const RIG_MODULES = [
   djDecks, guitarStrings, soundTunnel, laserHarp, stageLights, crowdLights, patchBay, drumKit,
   closingBell, chatBubbles, longPost, victoryLap, weekLoop, tasteGem, yearCalendar,
   toastGlasses, fireworks, phoneCrowd, gmSunrise, dipClimb, blockTower, peopleCircle, chainRescue, coinStack,
+  cheerClap, firmGrip, headQuestions, hushAndRoar, wakeUpCall, lowPointRide, handShake, rainToast, bagAndPlan, corkPop, sparklerTrails, longTable, marqueeSign,
 ];
 
 // Construction order for ActionRig: every part of every module.
