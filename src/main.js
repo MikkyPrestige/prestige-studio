@@ -41,6 +41,7 @@ import { createSongDialog } from "./ui/song-dialog.js";
 import { createLabelEditor } from "./ui/label-edit.js";
 import { labelField, labelValue } from "./studio/labelText.js";
 import { createThumbnailDialog } from "./ui/thumbnail-dialog.js";
+import { createTightenDialog } from "./ui/tighten-dialog.js";
 import { THUMB_FRAMING } from "./studio/thumbnail.js";
 import { defaultLowMemory } from "./studio/transcribe.js";
 import { queueJob, takeResult } from "./studio/captionsHandoff.js";
@@ -713,6 +714,17 @@ const songDialog = createSongDialog({
 });
 sheetBarEl.insertBefore(
   btn("Song builder", () => songDialog.open(), "secondary small"),
+  sheetBarEl.querySelector(".sheet-label"),
+);
+
+// Tighten to the beat: cuts onto the beat, transitions to the loudness.
+const tightenDialog = createTightenDialog({
+  getAudio: () => (audioBuffer ? { buffer: audioBuffer } : null),
+  getText: () => cueEditorEl.value,
+  apply: (text, message) => commitEdit({ text, message }),
+});
+sheetBarEl.insertBefore(
+  btn("Tighten to the beat", () => { if (!btnApplyCuesEl.disabled) tightenDialog.open(); }, "secondary small"),
   sheetBarEl.querySelector(".sheet-label"),
 );
 

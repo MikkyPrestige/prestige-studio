@@ -815,6 +815,20 @@ button.problem-cue,
   overflow-wrap: anywhere;
 }
 
+.tighten-choices label {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 8px 0;
+}
+
+.tighten-list {
+  max-height: 200px;
+  overflow-y: auto;
+  margin: 8px 0;
+  padding-left: 18px;
+}
+
 .cue-editor.invalid {
   border-color: #ef4444;
 }
