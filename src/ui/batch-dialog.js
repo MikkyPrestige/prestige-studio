@@ -25,6 +25,7 @@ export function createBatchDialog({ listSheets, getSheet, parse, getVoiceover, e
 
   const note = h("p", { class: "dialog-note", text: "Renders each selected sheet to its own MP4 (1080×1920, or 1920×1080 for wide sheets), one after another. Keep this tab open and in front while it runs." });
   const sizeNote = h("p", { class: "dialog-note" });
+  const filesNote = h("p", { class: "dialog-note", text: "Only want the sheets as files, without video? Close this and use My sheets, then Export all." });
   const listEl = h("div", { class: "sheet-list" });
   const audioBox = h("input", { type: "checkbox", id: "batch-audio" });
   const audioRow = h("label", { class: "dialog-note" }, audioBox, " ");
@@ -38,7 +39,7 @@ export function createBatchDialog({ listSheets, getSheet, parse, getVoiceover, e
   const startBtn = btn("Export selected", () => start(), "primary small");
   const cancelBtn = btn("Cancel", () => { abort?.abort(); cancelBtn.disabled = true; say("Canceling…"); }, "secondary small", { hidden: "" });
   const zipBtn = btn("Download all as ZIP", () => zip(), "primary small", { hidden: "" });
-  const dlg = makeDialog("Batch export", note, h("div", { class: "sheet-actions" }, selectAll, selectNone), listEl, sizeNote, audioRow, h("div", { class: "sheet-actions" }, startBtn, cancelBtn), bar, msg, outEl, zipBtn);
+  const dlg = makeDialog("Batch export", note, filesNote, h("div", { class: "sheet-actions" }, selectAll, selectNone), listEl, sizeNote, audioRow, h("div", { class: "sheet-actions" }, startBtn, cancelBtn), bar, msg, outEl, zipBtn);
 
   const boxes = () => [...listEl.querySelectorAll("input[type=checkbox]")];
   const say = (m, isError = false) => { msg.textContent = m; msg.className = isError ? "dialog-error" : "dialog-note"; };

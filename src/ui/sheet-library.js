@@ -6,7 +6,7 @@ import { TEMPLATES, templateText } from "../studio/templates.js";
 import { isStarterText, loadedNote } from "../studio/loadNote.js";
 import { newTemplateText } from "../studio/newSheet.js";
 import { DEFAULT_CUE_SHEET } from "../studio/schema.js";
-import { cleanName, createLibrary, formatAgo, pickStorage, previewCues } from "../studio/library.js";
+import { cleanName, createLibrary, formatAgo, pickStorage, previewCues, buildExport } from "../studio/library.js";
 import {
   GROUP_CHIPS, PAGE_SIZE, TABS, emptyNote, filterTemplates, moreLabel, pageOf, resolveTab, showMore,
 } from "../studio/templateList.js";
@@ -57,6 +57,7 @@ export function createSheetUI({ editor, bar, apply, setStatus, storage }) {
     btn("My sheets", () => openLibrary(), "secondary small"),
     saveBtn,
     btn("Save as…", () => saveAs(), "secondary small"),
+    btn("Download sheet", () => downloadSheet(), "secondary small", { title: "Save the sheet in the editor as a file (the cue sheet only, no video)" }),
     h("span", { class: "sheet-label" }, nameEl, stateEl),
     undoBtn,
   );
@@ -66,6 +67,17 @@ export function createSheetUI({ editor, bar, apply, setStatus, storage }) {
     stateEl.textContent = !current.id ? "Not saved" : isDirty() ? "Unsaved changes" : "Saved";
     stateEl.dataset.state = !current.id ? "new" : isDirty() ? "dirty" : "saved";
     undoBtn.hidden = !undoState;
+  }
+
+  // The sheet in the editor as a file, saved or not. "Import…" reads it back.
+  function downloadSheet() {
+    const text = editor.value;
+    if (!text.trim()) return setStatus("There is no sheet to download.", true);
+    let title = null;
+    try { title = JSON.parse(text)?.title; } catch { /* kept as text in the file */ }
+    const file = buildExport([{ name: current.name || cleanName(title) || "sheet", text }]);
+    download(file);
+    setStatus(`Downloaded ${file.fileName} (the sheet only, no video).`);
   }
 
   // ---- autosave of the draft ----
