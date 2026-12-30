@@ -572,3 +572,37 @@ describe("the two-shape rigs", () => {
     expect(struck("snare", 3)).toBeLessThan(0.01);
   });
 });
+
+// Like extent, but counting the thick lines too (their ends are per instance).
+function drawnWidth(scene) {
+  const v = new THREE.Vector3();
+  let lo = Infinity, hi = -Infinity;
+  scene.traverseVisible((o) => {
+    if (!o.isMesh) return;
+    const { position, instanceStart, instanceEnd } = o.geometry.attributes;
+    for (const attr of o instanceof LineSegments2 ? [instanceStart, instanceEnd] : [position]) {
+      for (let i = 0; i < attr.count; i++) {
+        v.fromBufferAttribute(attr, i).applyMatrix4(o.matrixWorld);
+        lo = Math.min(lo, v.x);
+        hi = Math.max(hi, v.x);
+      }
+    }
+  });
+  return hi - lo;
+}
+
+describe("every music rig has a wide layout", () => {
+  // A 16:9 frame is about 9 units across at z = 0; a rig left in its tall shape
+  // is under 3.15 and leaves both sides empty.
+  it.each(MUSIC)("%s spreads past the tall frame's width in wide", (id) => {
+    let widest = 0;
+    for (const t of [1, 2, 3.4]) {
+      const { scene, rig, camera } = mount(id, t);
+      rig.wide = true;
+      rig.applyCue({ action: id, start: 0, end: 4, params: {} }, t / 4, t, camera, null);
+      scene.updateMatrixWorld(true);
+      widest = Math.max(widest, drawnWidth(scene));
+    }
+    expect(widest, id).toBeGreaterThan(4.3);
+  });
+});

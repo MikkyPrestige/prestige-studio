@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { shapeFor, twoShapes } from "../stage-kit.js";
 import { addPath, beatLevel, clamp01, makeConfetti, roundRect } from "../party-kit.js";
 import { fatPath, pathPositions } from "../fat-path.js";
 import { LIT_GLOW, SURFACE_GLOW } from "../../stage-constants.js";
@@ -6,11 +7,10 @@ import { LIT_GLOW, SURFACE_GLOW } from "../../stage-constants.js";
 // A runner's lap: a bright trail goes once round a track, and a cup rises in the
 // middle as the lap is completed.
 const W = 2.7;
-const H = 3.5;
 const TRAIL = 40;
 
 // a point on the track, s from 0 to 1, starting at the bottom middle
-function onTrack(s) {
+function onTrack(s, H = 3.5) {
   const r = W / 2;
   const straight = H - W;
   const arc = Math.PI * r;
@@ -26,13 +26,16 @@ function onTrack(s) {
   return [-r, cy + straight / 2 - d];
 }
 
-const trail = (head) => Array.from({ length: TRAIL + 1 }, (_, i) => onTrack(head - 0.22 + (i / TRAIL) * 0.22));
+// wide: the same track laid on its side
+const lying = (s) => { const [x, y] = onTrack(s, 6.6); return [y - 0.1, x + 0.2]; };
+const trail = (head, path) => Array.from({ length: TRAIL + 1 }, (_, i) => path(head - 0.22 + (i / TRAIL) * 0.22));
 
 function buildVictoryLap(rig) {
   rig.lapGroup.visible = false;
-  const g = rig.lapGroup;
-  addPath(rig, g, Array.from({ length: 121 }, (_, i) => onTrack(i / 120)), 3, true);
-  const tail = fatPath(rig, trail(0), 11);
+  rig.lap = twoShapes(rig.lapGroup, (g, wide) => {
+  const path = wide ? lying : (s) => onTrack(s);
+  addPath(rig, g, Array.from({ length: 121 }, (_, i) => path(i / 120)), 3, true);
+  const tail = fatPath(rig, trail(0, path), 11);
   g.add(tail);
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 20, 12), rig.tintMat(LIT_GLOW));
   g.add(head);
@@ -44,7 +47,8 @@ function buildVictoryLap(rig) {
   shine.position.set(0, 0.2, 0.02);
   cup.add(shine);
   g.add(cup);
-  rig.lap = { tail, head, cup, shine, confetti: makeConfetti(rig, g, 34, 1.2) };
+  return { tail, head, cup, shine, confetti: makeConfetti(rig, g, wide ? 70 : 34, wide ? 3.4 : 1.2), path };
+  });
 }
 
 export const parts = [{ name: "VictoryLap", group: "lapGroup", build: buildVictoryLap }];
@@ -58,10 +62,10 @@ export const entries = {
       const { u, t } = ctx;
       rig.lapGroup.visible = true;
       const level = beatLevel(ctx);
-      const { tail, head, cup, shine, confetti } = rig.lap;
+      const { tail, head, cup, shine, confetti, path } = shapeFor(rig, rig.lap);
       const s = clamp01(u / 0.72);
-      tail.geometry.setPositions(pathPositions(trail(s)));
-      head.position.set(...onTrack(s), 0.05);
+      tail.geometry.setPositions(pathPositions(trail(s, path)));
+      head.position.set(...path(s), 0.05);
       head.scale.setScalar(0.85 + 0.5 * level);
       const up = clamp01((u - 0.15) / 0.55);
       cup.position.y = -0.45 + 0.55 * up;

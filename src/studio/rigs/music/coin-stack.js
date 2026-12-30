@@ -1,18 +1,19 @@
 import * as THREE from "three";
 import { addPath, beatLevel, clamp01 } from "../party-kit.js";
-import { ellipse } from "../stage-kit.js";
+import { ellipse, shapeFor, twoShapes } from "../stage-kit.js";
 import { LIT_GLOW, SURFACE_GLOW } from "../../stage-constants.js";
 
 // Coins fall one at a time onto three stacks that keep getting taller.
 const STACKS = [[-0.88, 5], [0, 9], [0.88, 7]];
+const WIDE_STACKS = [[-2.85, 3], [-1.9, 5], [-0.95, 7], [0, 9], [0.95, 8], [1.9, 6], [2.85, 4]];
 const STEP = 0.24;
 const BASE = -1.3;
 
 function buildCoinStack(rig) {
   rig.coinGroup.visible = false;
-  const g = rig.coinGroup;
+  rig.coins = twoShapes(rig.coinGroup, (g, wide) => {
   const coins = [];
-  STACKS.forEach(([x, count]) => {
+  (wide ? WIDE_STACKS : STACKS).forEach(([x, count]) => {
     for (let i = 0; i < count; i++) {
       const coin = new THREE.Group();
       const top = new THREE.Mesh(new THREE.CircleGeometry(0.34, 32), rig.tintMat(i === count - 1 ? SURFACE_GLOW : 0.55));
@@ -29,10 +30,11 @@ function buildCoinStack(rig) {
     }
   });
   coins.sort((a, b) => a.order - b.order);
-  addPath(rig, g, [[-1.45, -1.62], [1.45, -1.62]], 6, true);
+  addPath(rig, g, [[wide ? -3.7 : -1.45, -1.62], [wide ? 3.7 : 1.45, -1.62]], 6, true);
   const spark = new THREE.Mesh(new THREE.CircleGeometry(0.13, 4), rig.tintMat(LIT_GLOW));
   g.add(spark);
-  rig.coins = { coins, spark };
+  return { coins, spark };
+  });
 }
 
 export const parts = [{ name: "CoinStack", group: "coinGroup", build: buildCoinStack }];
@@ -46,7 +48,7 @@ export const entries = {
       const { u, t } = ctx;
       rig.coinGroup.visible = true;
       const level = beatLevel(ctx);
-      const { coins, spark } = rig.coins;
+      const { coins, spark } = shapeFor(rig, rig.coins);
       const landed = 3 + clamp01(u / 0.85) * (coins.length - 3);
       let last = coins[0];
       coins.forEach((c, i) => {

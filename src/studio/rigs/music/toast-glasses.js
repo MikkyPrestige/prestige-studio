@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { shapeFor, twoShapes } from "../stage-kit.js";
 import { addPath, beatLevel, clamp01, makeConfetti } from "../party-kit.js";
 import { LIT_GLOW, SURFACE_GLOW } from "../../stage-constants.js";
 
@@ -7,7 +8,7 @@ const BOWL = [[-0.36, 1.25], [-0.3, 0.45], [-0.12, 0.2], [-0.04, 0.14], [-0.04, 
 
 function buildToast(rig) {
   rig.toastGroup.visible = false;
-  const g = rig.toastGroup;
+  rig.toast = twoShapes(rig.toastGroup, (g, wide) => {
   const glasses = [-1, 1].map((side) => {
     const glass = new THREE.Group();
     addPath(rig, glass, BOWL, 7);
@@ -39,7 +40,15 @@ function buildToast(rig) {
   const star = new THREE.Mesh(new THREE.CircleGeometry(0.14, 4), rig.tintMat(SURFACE_GLOW));
   star.position.set(0, 1.35, 0.1);
   g.add(star);
-  rig.toast = { glasses, rays, drops, star, confetti: makeConfetti(rig, g, 30) };
+  // wide: friends raising theirs on both sides
+  const friends = !wide ? [] : [-2.9, -1.9, 1.9, 2.9].map((x, i) => {
+    const copy = glasses[x < 0 ? 0 : 1].glass.clone();
+    copy.scale.setScalar(Math.abs(x) > 2.5 ? 0.6 : 0.75);
+    g.add(copy);
+    return { copy, x, i };
+  });
+  return { glasses, rays, drops, star, friends, confetti: makeConfetti(rig, g, wide ? 70 : 30, wide ? 3.8 : 1.45) };
+  });
 }
 
 export const parts = [{ name: "ToastGlasses", group: "toastGroup", build: buildToast }];
@@ -53,7 +62,7 @@ export const entries = {
       const { t, local } = ctx;
       rig.toastGroup.visible = true;
       const level = beatLevel(ctx);
-      const { glasses, rays, drops, star, confetti } = rig.toast;
+      const { glasses, rays, drops, star, friends, confetti } = shapeFor(rig, rig.toast);
       // one clink every 1.1 s: apart, together, a small bounce
       const f = (local % 1.12) / 1.12;
       const apart = f < 0.3 ? 1 - f / 0.3 : Math.min(1, (f - 0.3) / 0.7);
@@ -66,6 +75,10 @@ export const entries = {
           b.position.x = 0.11 * Math.sin(i * 2.4 + t * 2);
           b.position.y = 0.3 + p * 0.5;
         });
+      });
+      friends.forEach(({ copy, x, i }) => {
+        copy.position.set(x, -0.35 + 0.22 * Math.abs(Math.sin(local * 2.8 + i * 1.3)) + 0.1 * level, -0.1);
+        copy.rotation.z = (x < 0 ? -1 : 1) * 0.22;
       });
       const hit = clamp01(1 - Math.abs(f - 0.36) / 0.24);
       rays.forEach((ray) => {

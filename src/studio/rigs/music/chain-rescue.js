@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { shapeFor, twoShapes } from "../stage-kit.js";
 import { addPath, beatLevel, clamp01, roundRect } from "../party-kit.js";
 import { LIT_GLOW, SURFACE_GLOW } from "../../stage-constants.js";
 
@@ -7,7 +8,7 @@ const LINKS = 6;
 
 function buildChainRescue(rig) {
   rig.chainGroup.visible = false;
-  const g = rig.chainGroup;
+  rig.chain = twoShapes(rig.chainGroup, (g, wide) => {
   const chain = new THREE.Group();
   const links = Array.from({ length: LINKS }, (_, i) => {
     const link = new THREE.Group();
@@ -26,16 +27,26 @@ function buildChainRescue(rig) {
   load.add(box, gem);
   load.position.y = -0.62;
   chain.add(load);
+  // wide: a long load, hauled up by a chain at each end
+  if (wide) {
+    box.scale.x = 3.2;
+    chain.children.filter((c) => c !== load).forEach((link) => {
+      for (const x of [-1.5, 1.5]) { const copy = link.clone(); copy.position.x = x; chain.add(copy); }
+      link.visible = false;
+    });
+    for (const x of [-1.1, 1.1]) { const copy = gem.clone(); copy.position.x = x; load.add(copy); }
+  }
   g.add(chain);
   const waves = [0, 1, 2].map((k) => {
-    const points = Array.from({ length: 49 }, (_, i) => [-1.45 + (i / 48) * 2.9, Math.sin((i / 48) * Math.PI * 6 + k) * 0.09]);
+    const points = Array.from({ length: 49 }, (_, i) => [(wide ? 3.8 : 1.45) * (i / 24 - 1), Math.sin((i / 48) * Math.PI * (wide ? 14 : 6) + k) * 0.09]);
     const wave = addPath(rig, g, points, 6 - k * 1.5, k > 0, 0.3);
     wave.position.y = -0.75 - k * 0.3;
     return wave;
   });
   const flash = new THREE.Mesh(new THREE.CircleGeometry(0.12, 4), rig.tintMat(LIT_GLOW));
   g.add(flash);
-  rig.chain = { chain, links, load, gem, waves, flash };
+  return { chain, links, load, gem, waves, flash, reach: wide ? 2.0 : 0.75 };
+  });
 }
 
 export const parts = [{ name: "ChainRescue", group: "chainGroup", build: buildChainRescue }];
@@ -49,19 +60,19 @@ export const entries = {
       const { u, t } = ctx;
       rig.chainGroup.visible = true;
       const level = beatLevel(ctx);
-      const { chain, gem, waves, flash } = rig.chain;
+      const { chain, gem, waves, flash, load, reach } = shapeFor(rig, rig.chain);
       const down = clamp01(u / 0.3);
       const pull = clamp01((u - 0.38) / 0.4);
       const ease = pull * pull * (3 - 2 * pull);
       // the chain's foot goes down to the block, then both come up
       const foot = 0.7 - 1.3 * down + 1.0 * ease;
       chain.position.set(0.04 * Math.sin(t * 3), foot, 0);
-      rig.chain.load.position.y = pull > 0 || down >= 1 ? -0.62 : -0.62 - (foot + 0.6);
+      load.position.y = pull > 0 || down >= 1 ? -0.62 : -0.62 - (foot + 0.6);
       gem.rotation.z = t;
       gem.scale.setScalar(0.8 + 0.5 * level);
       waves.forEach((wave, k) => { wave.position.x = 0.12 * Math.sin(t * 2 + k * 2); });
       flash.visible = pull > 0;
-      flash.position.set(0.75, foot - 0.2, 0.4);
+      flash.position.set(reach, foot - 0.2, 0.4);
       flash.rotation.z = t * 3;
       flash.scale.setScalar(0.6 + level);
     },

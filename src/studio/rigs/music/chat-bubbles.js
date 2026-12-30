@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { shapeFor, twoShapes } from "../stage-kit.js";
 import { addPath, beatLevel, clamp01, roundRect } from "../party-kit.js";
 import { SURFACE_GLOW } from "../../stage-constants.js";
 
@@ -10,11 +11,19 @@ const BUBBLES = [
   [-1, -0.2, 2.3, 1.75, 6],
 ];
 
+// wide: the short ones stack on the left and the long one fills the right
+const WIDE_BUBBLES = [
+  [-1, 1.45, 2.6, 0.55, 1],
+  [-1, 0.6, 2.0, 0.55, 1],
+  [1, 0.3, 3.7, 2.2, 6],
+];
+
 function buildChatBubbles(rig) {
   rig.chatGroup.visible = false;
-  const bubbles = BUBBLES.map(([side, y, w, h, count]) => {
+  rig.chat = twoShapes(rig.chatGroup, (root, wide) => {
+  const bubbles = (wide ? WIDE_BUBBLES : BUBBLES).map(([side, y, w, h, count]) => {
     const g = new THREE.Group();
-    g.position.set(side * (1.4 - w / 2), y, 0);
+    g.position.set(side * ((wide ? 3.6 : 1.4) - w / 2), y, 0);
     const back = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.06, h - 0.06), rig.obsidianMat);
     back.position.z = -0.03;
     g.add(back);
@@ -28,16 +37,17 @@ function buildChatBubbles(rig) {
       g.add(bar);
       return { bar, len };
     });
-    rig.chatGroup.add(g);
+    root.add(g);
     return { g, lines, at: g.position.clone() };
   });
   const dots = Array.from({ length: 3 }, (_, i) => {
     const dot = new THREE.Mesh(new THREE.CircleGeometry(0.08, 20), rig.tintMat(1.6));
-    dot.position.set(0.5 + i * 0.25, -1.55, 0);
-    rig.chatGroup.add(dot);
+    dot.position.set((wide ? -2.9 : 0.5) + i * 0.25, wide ? -0.55 : -1.55, 0);
+    root.add(dot);
     return dot;
   });
-  rig.chat = { bubbles, dots };
+  return { bubbles, dots, dotY: wide ? -0.55 : -1.55 };
+  });
 }
 
 export const parts = [{ name: "ChatBubbles", group: "chatGroup", build: buildChatBubbles }];
@@ -51,7 +61,7 @@ export const entries = {
       const { u, local } = ctx;
       rig.chatGroup.visible = true;
       const level = beatLevel(ctx);
-      const { bubbles, dots } = rig.chat;
+      const { bubbles, dots, dotY } = shapeFor(rig, rig.chat);
       const starts = [0, 0.12, 0.26];
       bubbles.forEach(({ g, lines, at }, i) => {
         const p = clamp01((u - starts[i]) / 0.14);
@@ -67,7 +77,7 @@ export const entries = {
       });
       dots.forEach((dot, i) => {
         dot.visible = u > 0.45;
-        dot.position.y = -1.55 + 0.12 * Math.max(0, Math.sin(local * 6 - i * 0.9));
+        dot.position.y = dotY + 0.12 * Math.max(0, Math.sin(local * 6 - i * 0.9));
       });
     },
   },

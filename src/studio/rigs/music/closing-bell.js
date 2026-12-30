@@ -1,13 +1,13 @@
 import * as THREE from "three";
 import { addPath, beatLevel, makeConfetti } from "../party-kit.js";
-import { ellipse } from "../stage-kit.js";
+import { ellipse, shapeFor, twoShapes } from "../stage-kit.js";
 import { LIT_GLOW, SURFACE_GLOW } from "../../stage-constants.js";
 
 // The bell that closes the day, or the year: it swings, rings spread from it on
 // the beat and paper falls around it.
 function buildClosingBell(rig) {
   rig.bellGroup.visible = false;
-  const g = rig.bellGroup;
+  rig.bell = twoShapes(rig.bellGroup, (g, wide) => {
   const swing = new THREE.Group();
   swing.position.y = 1.55;
   g.add(swing);
@@ -38,7 +38,16 @@ function buildClosingBell(rig) {
       const a = -0.62 + (i / 16) * 1.24;
       return [side * Math.cos(a), Math.sin(a)];
     }), 4)));
-  rig.bell = { swing, clapper, rings, confetti: makeConfetti(rig, g, 46) };
+  const sides = !wide ? [] : [-1, 1].map((side) => {
+    const copy = swing.clone();
+    copy.position.set(side * 2.75, 1.25, -0.2);
+    copy.scale.setScalar(0.62);
+    g.add(copy);
+    addPath(rig, g, [[side * 2.75 - 0.45, 1.25], [side * 2.75 + 0.45, 1.25]], 6);
+    return { copy, side };
+  });
+  return { swing, clapper, rings, sides, wide, confetti: makeConfetti(rig, g, wide ? 90 : 46, wide ? 3.8 : 1.45) };
+  });
 }
 
 export const parts = [{ name: "ClosingBell", group: "bellGroup", build: buildClosingBell }];
@@ -52,14 +61,15 @@ export const entries = {
       const { t, local } = ctx;
       rig.bellGroup.visible = true;
       const level = beatLevel(ctx);
-      const { swing, clapper, rings, confetti } = rig.bell;
+      const { swing, clapper, rings, sides, wide, confetti } = shapeFor(rig, rig.bell);
       const angle = Math.sin(local * 4.4) * (0.16 + 0.16 * level);
       swing.rotation.z = angle;
       clapper.rotation.z = -angle * 1.3;
+      sides.forEach(({ copy, side }) => { copy.rotation.z = -angle * 1.2 * side; });
       rings.forEach((pair, i) => {
         const phase = (local * 0.9 + i / 3) % 1;
         pair.forEach((arc) => {
-          arc.scale.set(0.95 + 0.5 * phase, 0.8 + 0.6 * phase, 1);
+          arc.scale.set(wide ? 1.1 + 0.9 * phase : 0.95 + 0.5 * phase, 0.8 + 0.6 * phase, 1);
           arc.position.y = -0.3;
           arc.visible = phase < 0.85;
         });

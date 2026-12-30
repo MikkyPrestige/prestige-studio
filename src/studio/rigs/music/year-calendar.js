@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { shapeFor, twoShapes } from "../stage-kit.js";
 import { addPath, beatLevel, clamp01, makeConfetti, roundRect } from "../party-kit.js";
 import { SOLID_LIT } from "../../stage-constants.js";
 
@@ -6,13 +7,15 @@ import { SOLID_LIT } from "../../stage-constants.js";
 // left empty.
 function buildYearCalendar(rig) {
   rig.yearGroup.visible = false;
-  const g = rig.yearGroup;
-  addPath(rig, g, roundRect(0, 0.1, 2.8, 3.6, 0.2), 6);
-  addPath(rig, g, [[-1.4, 1.35], [1.4, 1.35]], 5);
-  for (const x of [-0.8, 0.8]) addPath(rig, g, [[x, 2.12], [x, 1.68]], 9);
+  rig.year = twoShapes(rig.yearGroup, (g, wide) => {
+  // wide: two rows of six
+  const [w, h, y, rule, pegs, cols] = wide ? [6.3, 2.8, 0.2, 1.05, 2.2, 6] : [2.8, 3.6, 0.1, 1.35, 0.8, 3];
+  addPath(rig, g, roundRect(0, y, w, h, 0.2), 6);
+  addPath(rig, g, [[-w / 2, rule], [w / 2, rule]], 5);
+  for (const x of [-pegs, pegs]) addPath(rig, g, wide ? [[x, 1.82], [x, 1.42]] : [[x, 2.12], [x, 1.68]], 9);
   const months = Array.from({ length: 12 }, (_, i) => {
     const month = new THREE.Group();
-    month.position.set(-0.86 + (i % 3) * 0.86, 0.86 - Math.floor(i / 3) * 0.66, 0);
+    month.position.set((i % cols - (cols - 1) / 2) * (wide ? 0.98 : 0.86), (wide ? 0.5 : 0.86) - Math.floor(i / cols) * (wide ? 0.82 : 0.66), 0);
     const fill = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.5), rig.obsidianMat);
     month.add(fill);
     addPath(rig, month, roundRect(0, 0, 0.72, 0.56, 0.08), 3, false, 0.02);
@@ -23,7 +26,8 @@ function buildYearCalendar(rig) {
     g.add(month);
     return { month, fill, tick };
   });
-  rig.year = { months, confetti: makeConfetti(rig, g, 30) };
+  return { months, confetti: makeConfetti(rig, g, wide ? 70 : 30, wide ? 3.8 : 1.45) };
+  });
 }
 
 export const parts = [{ name: "YearCalendar", group: "yearGroup", build: buildYearCalendar }];
@@ -37,7 +41,7 @@ export const entries = {
       const { u, t } = ctx;
       rig.yearGroup.visible = true;
       const level = beatLevel(ctx);
-      const { months, confetti } = rig.year;
+      const { months, confetti } = shapeFor(rig, rig.year);
       const done = clamp01(u / 0.75) * 12;
       months.forEach(({ month, fill, tick }, i) => {
         const p = clamp01(done - i);
