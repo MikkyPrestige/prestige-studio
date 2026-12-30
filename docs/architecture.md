@@ -38,6 +38,7 @@ prestige-studio/
 │   │   ├── sheetEdit.js    # Change one sheet field, or one cue's rig / caption / setting / word time, as a safe edit of the JSON (pure)
 │   │   ├── paramSpecs.js   # What can be set on each rig (fields, ranges, choices, default badge text), built from the registry (pure)
 │   │   ├── loadNote.js     # Wording of the "Loaded…" and start-up status lines; what counts as untouched starter text (pure)
+│   │   ├── problemGroups.js # One entry per kind of problem; typo renames and finding a cue in the text (pure)
 │   │   ├── plainProblems.js # Problem lines with everyday names for the Simple view (pure)
 │   │   ├── rigFilter.js    # Grouping and searching the rig list (pure)
 │   │   ├── newSheet.js     # The small sheet "Add template" opens (pure)
@@ -85,6 +86,7 @@ prestige-studio/
 │   │   ├── dom.js          # Small DOM helpers shared by the dialogs
 │   │   ├── quick-edit.js   # Tap the preview for a card with the cue's rig and badge texts
 │   │   ├── title-edit.js   # Tap the title in the preview header to rename the clip
+│   │   ├── problem-list.js # Errors and warnings under the editor, with cue jumps and one-tap fixes
 │   │   ├── cue-strip.js    # The cue strip under the stage: blocks, playhead, scrub, edge drag
 │   │   ├── batch-dialog.js # Batch export dialog
 │   │   ├── recorder-dialog.js # Record dialog

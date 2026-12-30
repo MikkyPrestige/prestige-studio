@@ -93,6 +93,9 @@ export function suggest(input, candidates, max = 3) {
     .map((x) => x.c);
 }
 
+// Close enough to change with one tap: wrong case, or a letter or two off.
+const isTypo = (input, name) => levenshtein(input.toUpperCase(), name.toUpperCase()) <= 2;
+
 const didYouMean = (input, candidates) => {
   const hits = suggest(input, candidates);
   return hits.length ? ` Did you mean ${hits.map((h) => `"${h}"`).join(" or ")}?` : "";
@@ -130,13 +133,14 @@ export function describeJsonError(err, text) {
 export function validateCueSheet(input) {
   const errors = [];
   const warnings = [];
-  const add = (level, cue, action, field, message) =>
+  const add = (level, cue, action, field, message, extra) =>
     (level === "error" ? errors : warnings).push({
       level,
       cue,
       action: action ?? null,
       field,
       message,
+      ...extra,
     });
   const result = () => ({
     errors,
@@ -309,7 +313,7 @@ export function validateCueSheet(input) {
       return;
     }
     const action = typeof raw.action === "string" ? raw.action : null;
-    const E = (field, msg) => add("error", n, action, field, msg);
+    const E = (field, msg, extra) => add("error", n, action, field, msg, extra);
     const W = (field, msg) => add("warning", n, action, field, msg);
 
     for (const key of Object.keys(raw)) {
@@ -323,10 +327,13 @@ export function validateCueSheet(input) {
     if (action === null) {
       E("action", 'Missing or non-text "action".');
     } else if (!Object.hasOwn(ACTION_REGISTRY, action)) {
-      E(
-        "action",
-        `Unknown action: "${action}".${didYouMean(action, Object.keys(ACTION_REGISTRY)) || ` Valid actions: ${Object.keys(ACTION_REGISTRY).join(", ")}`}`,
-      );
+      // the full list of rigs is not repeated per cue; the problem list offers it once
+      const near = suggest(action, Object.keys(ACTION_REGISTRY), 1)[0];
+      E("action", `Unknown action: "${action}".${didYouMean(action, Object.keys(ACTION_REGISTRY))}`, {
+        kind: "action",
+        value: action,
+        fix: near && isTypo(action, near) ? near : null,
+      });
     } else {
       entry = ACTION_REGISTRY[action];
     }
@@ -405,7 +412,8 @@ export function validateCueSheet(input) {
       }
     }
 
-    if (timingOk && entry) {
+    // a misnamed rig still holds its place, so it does not also report an empty stage
+    if (timingOk && action !== null) {
       cues.push({
         n,
         start: raw.start,

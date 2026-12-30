@@ -4,6 +4,7 @@ import { DEFAULT_CUE_SHEET, loadCueSheet } from "./studio/schema.js";
 import { buildTimeline } from "./studio/timeline.js";
 import { CAPTION_LIFT_EM, resolveCaptionStyle, resolveCaptionY } from "./studio/captions.js";
 import { formatProblem } from "./studio/validate.js";
+import { renderProblemList } from "./ui/problem-list.js";
 import { plainProblem } from "./studio/plainProblems.js";
 import { createModeSwitch } from "./ui/mode.js";
 import { PrestigeStage } from "./studio/stage.js";
@@ -551,27 +552,18 @@ audioInputEl.addEventListener("change", (e) => {
 const recorderDialog = createRecorderDialog({ onUse: loadVoiceoverFile, pausePlayback });
 document.getElementById("btn-record").addEventListener("click", () => recorderDialog.open());
 
-// Lists errors and warnings under the editor. Built with textContent, never
-// innerHTML: the messages contain text the user typed.
+// Lists errors and warnings under the editor, one box per kind (ui/problem-list.js).
 function renderProblems(problems) {
-  const { errors, warnings } = problems;
+  const { errors } = problems;
   lastProblems = problems;
-  const say = modeSwitch.mode === "simple" ? plainProblem : formatProblem;
-  cueProblemsEl.replaceChildren();
-  const rows = [
-    ...errors.map((p) => ["error", "ERROR", p]),
-    ...warnings.map((p) => ["warning", "WARNING", p]),
-  ];
-  for (const [level, tag, problem] of rows) {
-    const li = document.createElement("li");
-    li.className = level;
-    const tagEl = document.createElement("span");
-    tagEl.className = "tag";
-    tagEl.textContent = tag;
-    li.append(tagEl, say(problem));
-    cueProblemsEl.append(li);
-  }
-  cueProblemsEl.hidden = rows.length === 0;
+  const simple = modeSwitch.mode === "simple";
+  renderProblemList(cueProblemsEl, problems, {
+    editor: cueEditorEl,
+    rigs: RIG_CHOICES,
+    say: modeSwitch.mode === "simple" ? plainProblem : formatProblem,
+    canJump: !simple,
+    onFixed: (message) => setStatus(`${message} Press Apply Cue Sheet.`),
+  });
   cueEditorEl.classList.toggle("invalid", errors.length > 0);
   modeSwitch.setErrors(errors.length);
 }

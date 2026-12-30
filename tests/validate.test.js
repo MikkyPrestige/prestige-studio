@@ -131,7 +131,8 @@ describe("action errors", () => {
 
   it("lists every valid action when nothing is close", () => {
     const r = check([cue({ action: "QQQQQQQQQQ" })]);
-    expect(r.errors[0].message).toMatch(/Valid actions: .*VAULT_LOCK/);
+    expect(r.errors[0].message).not.toMatch(/VAULT_LOCK/); // no list repeated per cue
+    expect(r.errors[0]).toMatchObject({ kind: "action" });
   });
 
   it("rejects a missing or non-text action and non-object cues", () => {

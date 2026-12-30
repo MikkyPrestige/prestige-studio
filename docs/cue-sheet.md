@@ -26,7 +26,7 @@ Cues no longer cut. The camera eases between shots (slow in, slow out, along an 
 
 ### Live Cue-Sheet Checks
 
-The editor validates as you type and lists problems under it. Errors (bad JSON with a line number, unknown action with a "did you mean", `start` not before `end`, wrong types) block Apply. Warnings (overlaps, gaps where the stage is empty, cues cut off by `duration`, clamped or useless params, misspelled `shape`) still apply. Cue times are half-open (`start` up to, not including, `end`), so back-to-back cues switch on exactly the right frame.
+The editor validates as you type and lists problems under it. Errors (bad JSON with a line number, unknown action with a "did you mean", `start` not before `end`, wrong types) block Apply. The same problem on many cues is listed once with the cue numbers, which jump to their line in *Code*; a rig name that is a letter or two off gets a one-tap *Fix*, and the full list of rig names is shown only when you ask for it. Warnings (overlaps, gaps where the stage is empty, cues cut off by `duration`, clamped or useless params, misspelled `shape`) still apply. Cue times are half-open (`start` up to, not including, `end`), so back-to-back cues switch on exactly the right frame.
 
 ## Captions
 

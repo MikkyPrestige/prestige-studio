@@ -734,7 +734,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-height: 220px;
+  max-height: 360px;
   overflow-y: auto;
 }
 
@@ -773,6 +773,46 @@ body {
 
 .cue-problems li.warning .tag {
   color: #fcd34d;
+}
+
+.problem-cues,
+.problem-fixes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.problem-cue,
+.problem-more,
+.problem-fix {
+  font: inherit;
+  color: var(--ivory);
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+
+button.problem-cue,
+.problem-more,
+.problem-fix {
+  cursor: pointer;
+}
+
+.problem-fix {
+  border-color: var(--ivory);
+  font-weight: 600;
+}
+
+.problem-hint,
+.problem-rigs {
+  margin: 8px 0 0;
+}
+
+.problem-rigs p {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
 }
 
 .cue-editor.invalid {
