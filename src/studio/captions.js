@@ -53,7 +53,7 @@ export const LYRIC_STYLE = {
   lineHeight: 92,
   marginX: 84,
   strokeWidth: 12, // dark outline under the letters, in place of the box
-  unsungAlpha: 0.35, // words not yet sung
+  unsungAlpha: 0.62, // words not yet sung
 };
 export const LYRIC_CHARS_PER_LINE = 20;
 export const LYRIC_MAX_LINES = 3;

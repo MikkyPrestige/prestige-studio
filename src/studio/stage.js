@@ -9,7 +9,8 @@ import { ActionRig, PARAM_LIMITS, clampParam, clampRange } from "./actions.js";
 import { cueProgress } from "./cues.js";
 import { EXPOSURE, GLOW_BASE, glowStrength } from "./glow.js";
 import { VERTICAL, formatOf, framingFor, WIDE } from "./format.js";
-import { shotAt, shotLift } from "./shot.js";
+import { fitShot, shotAt } from "./shot.js";
+import { extentOf } from "./rigExtent.js";
 import { backgroundPixels, fogColour, isPalette, resolveBackground } from "./background.js";
 
 import { OUTPUT_WIDTH, OUTPUT_HEIGHT, OUTPUT_FPS } from "./stage-constants.js";
@@ -400,7 +401,9 @@ export class PrestigeStage {
       const shot = shotAt(whole, timeSec);
       const c = shot.cue;
       const framing = framingFor(this.format ?? VERTICAL, c?.action);
-      const zoom = framing.zoom * shot.zoom * (this.zoomTrim ?? 1);
+      // a still being framed has its own room to fit into
+      const fit = fitShot(this.viewShift ? null : extentOf((this.format ?? VERTICAL).id, c?.action), shot.zoom, framing.lift);
+      const zoom = framing.zoom * fit.zoom * (this.zoomTrim ?? 1);
       if (this.camera && zoom !== (this.camera.zoom ?? 1)) {
         this.camera.zoom = zoom;
         this.camera.updateProjectionMatrix();
@@ -408,7 +411,7 @@ export class PrestigeStage {
       // A still being framed brings its own shift; otherwise a rig may be lifted clear of the lyrics.
       const still = this.viewShift;
       const x = still ? -still.x : 0;
-      const y = still ? -still.y : shotLift(shot.zoom, framing.lift);
+      const y = still ? -still.y : fit.lift;
       if (x || y) this.camera?.setViewOffset(this.width, this.height, x * this.width, y * this.height, this.width, this.height);
       else if (this.camera?.view?.enabled) this.camera.clearViewOffset();
       const sheet = this._sheetBackground;

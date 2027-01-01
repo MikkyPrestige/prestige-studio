@@ -24,3 +24,29 @@ export function shotAt(cue, timeSec) {
 
 /** How far up the frame is shifted so a zoom grows away from the lyrics. */
 export const shotLift = (zoom, lift = 0) => (zoom - 1) * ZOOM_ANCHOR + lift * zoom;
+
+// How high and how low a shot may put a rig, as shares of the frame's height:
+// under the title strip, and no lower than where the lyrics begin.
+export const HEADER_CLEAR = 0.095;
+export const LOW_LIMIT = 0.78;
+// a rig taller than this fills the frame on purpose
+const FULL_FRAME = 0.8;
+
+/**
+ * Keeps a zoomed rig out of the title. `extent` is [top, bottom] of the rig as
+ * it is normally framed. Returns the zoom to use and how far to lift the frame
+ * (share of its height; negative moves the picture down).
+ */
+export function fitShot(extent, zoom = 1, lift = 0) {
+  const plain = { zoom, lift: shotLift(zoom, lift) };
+  if (!extent) return plain;
+  const [top, bottom] = extent;
+  if (bottom - top > FULL_FRAME) return plain;
+  const floor = Math.max(bottom, LOW_LIMIT);
+  const z = Math.min(zoom, (floor - HEADER_CLEAR) / (bottom - top));
+  const anchor = 0.5 + ZOOM_ANCHOR;
+  const newTop = anchor - (anchor - top) * z;
+  const newBottom = anchor - (anchor - bottom) * z;
+  const down = newTop < HEADER_CLEAR ? HEADER_CLEAR - newTop : newBottom > floor ? floor - newBottom : 0;
+  return { zoom: z, lift: shotLift(z, lift) - down };
+}

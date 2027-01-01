@@ -449,7 +449,7 @@ body {
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
 }
 .caption-box.lyric .cap-word.unsung {
-  opacity: 0.35;
+  opacity: 0.62;
 }
 
 /* Wide (16:9) sheets. The overlay is a third of 1920x1080, scaled by main.js. */
