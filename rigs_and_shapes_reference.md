@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **163 action rigs** (20 motion, 78 LUKSO / Universal Profile, 65 music) accepted in a cue sheet.
+All **173 action rigs** (20 motion, 78 LUKSO / Universal Profile, 75 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 78 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 65 music rigs have no text, so `label` and `labels` do nothing there.
+The 78 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 75 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -166,7 +166,7 @@ Text is uppercased automatically.
 | `ISSUED_LIST` | A creator profile with a trunk and elbow branches to three issued token blocks of three different shapes. For each asset a branch grows, the block appears, then an entry with the same shape mark joins the creator's list on the right. | label, labels. label: "ISSUED ASSETS"; labels: "LSP12 LIST" |
 | `CROSS_LINK` | A token (octahedron) sends a packet to its creator profile, which pulses; a second packet runs on to the creator's list of three chips. The chip with the same shape mark lights with a frame and a tick. A second, dim token of a different shape sits unlinked and never lights. | label, labels. label: "TOKEN > CREATOR > LIST"; labels: "CHECK THE CROSS-LINK" |
 
-## Music rigs (65)
+## Music rigs (75)
 
 Built to sit under a song. With a track loaded in the voiceover slot they follow its loudness (`react` sets how much; `react: 0` uses the built-in pattern). Without audio they still move.
 
@@ -237,6 +237,16 @@ Built to sit under a song. With a track loaded in the voiceover slot they follow
 | `MOON_WATER` | A moon over still water, with rings opening below it and its broken reflection. | none |
 | `OPEN_ROAD` | A road running to a sun on the horizon, its centre line rushing towards you. | none |
 | `HANDS_UP` | Raised hands swaying together and jumping higher in loud parts. For a chorus everyone sings. | none |
+| `HEART_PULSE` | A heart beating inside hearts that spread outwards, with a pulse line running through. | none |
+| `OPENING_DOORS` | Doorways one behind another, the nearest swinging open onto rising sparks. For a new path or a first step. | none |
+| `BOWED_CELLO` | A cello played by a moving bow, its sound spreading to both sides. For strings, piano and slow feeling. | none |
+| `MORNING_WINDOW` | A window as the morning comes: the sun climbs behind it and light falls across the room. | none |
+| `WARM_CUP` | A warm cup with steam curling up from it. For a morning, a pause or something small and good. | none |
+| `SPROUT` | A seedling coming up and opening its leaves, roots spreading under it. For growth and starting again. | none |
+| `VOICES_JOINING` | Many separate voices running together into one strong wave. For community, a choir or a shared chorus. | none |
+| `LINKED_GLOBE` | A turning globe with points on it joining up. For a worldwide release or a community reaching out. | none |
+| `MOSAIC_TILES` | Scattered tiles flying in to make one picture, then shimmering with the song. For many people making one thing. | none |
+| `PROFILE_ASSEMBLE` | A profile card putting itself together: picture, name, then its pieces. For saying this is yours. | none |
 
 ---
 

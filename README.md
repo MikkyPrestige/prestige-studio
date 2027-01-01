@@ -51,7 +51,7 @@ Every setting is explained in the [cue sheet reference](docs/cue-sheet.md). You 
 
 **Rigs and templates**
 
-- **163 rigs** (20 motion, 78 LUKSO / Universal Profile, 65 music). Each is one 3D scene driven by a cue; the music rigs follow the loudness of a loaded track. The full list with settings is in [rigs_and_shapes_reference.md](rigs_and_shapes_reference.md).
+- **173 rigs** (20 motion, 78 LUKSO / Universal Profile, 75 music). Each is one 3D scene driven by a cue; the music rigs follow the loudness of a loaded track. The full list with settings is in [rigs_and_shapes_reference.md](rigs_and_shapes_reference.md).
 - **19 built-in templates** (13 LUKSO, 3 music, 3 general). The LUKSO ones are 30-second explainers written from the LUKSO docs. See [the templates](docs/templates.md).
 - Your own templates and saved sheets live in the browser, with export and import as `.cuesheet.json`. [Details](docs/features.md#templates-and-saved-sheets).
 

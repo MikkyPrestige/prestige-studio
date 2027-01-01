@@ -41,7 +41,7 @@ vi.setConfig({ testTimeout: 30000 });
 
 describe("rig determinism", () => {
   it("registers every rig", () => {
-    expect(IDS).toHaveLength(163);
+    expect(IDS).toHaveLength(173);
   });
 
   // The core guarantee: a frame depends only on (cue, time), never on what was

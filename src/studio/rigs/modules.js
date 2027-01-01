@@ -165,6 +165,16 @@ import * as risingLanterns from "./music/rising-lanterns.js";
 import * as moonWater from "./music/moon-water.js";
 import * as openRoad from "./music/open-road.js";
 import * as handsUp from "./music/hands-up.js";
+import * as heartPulse from "./music/heart-pulse.js";
+import * as openingDoors from "./music/opening-doors.js";
+import * as bowedCello from "./music/bowed-cello.js";
+import * as morningWindow from "./music/morning-window.js";
+import * as warmCup from "./music/warm-cup.js";
+import * as sprout from "./music/sprout.js";
+import * as voicesJoining from "./music/voices-joining.js";
+import * as linkedGlobe from "./music/linked-globe.js";
+import * as mosaicTiles from "./music/mosaic-tiles.js";
+import * as profileAssemble from "./music/profile-assemble.js";
 
 export const RIG_MODULES = [
   monolith,
@@ -285,6 +295,7 @@ export const RIG_MODULES = [
   toastGlasses, fireworks, phoneCrowd, gmSunrise, dipClimb, blockTower, peopleCircle, chainRescue, coinStack,
   cheerClap, firmGrip, headQuestions, hushAndRoar, wakeUpCall, lowPointRide, handShake, rainToast, bagAndPlan, corkPop, sparklerTrails, longTable, marqueeSign,
   tiltingRoom, fracturedGrid, strobeBeams, offbeatFigure, silkCurrent, zitherStrings, risingLanterns, moonWater, openRoad, handsUp,
+  heartPulse, openingDoors, bowedCello, morningWindow, warmCup, sprout, voicesJoining, linkedGlobe, mosaicTiles, profileAssemble,
 ];
 
 // Construction order for ActionRig: every part of every module.
