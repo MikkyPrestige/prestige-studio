@@ -1,6 +1,6 @@
 // The "Tighten to the beat" dialog: says what would change, then changes it.
 
-import { analyseSong, monoSamples } from "../studio/beatGrid.js";
+import { analyseSong, halfBeatLater, monoSamples } from "../studio/beatGrid.js";
 import { tighten } from "../studio/tighten.js";
 import { pace } from "../studio/pace.js";
 import { TRANSITION_STYLES } from "../studio/transitions.js";
@@ -24,11 +24,13 @@ export function createTightenDialog({ getAudio, getText, apply }) {
   const paceText = h("span");
   const rigBox = h("input", { type: "checkbox", checked: true });
   const rigText = h("span");
+  const halfBox = h("input", { type: "checkbox" });
   const choices = h("div", { class: "tighten-choices" },
     h("label", {}, cutsBox, cutsText),
     h("label", {}, styleBox, styleText),
     h("label", {}, paceBox, paceText),
-    h("label", {}, rigBox, rigText));
+    h("label", {}, rigBox, rigText),
+    h("label", {}, halfBox, h("span", { text: "Cuts sound off the beat? Move the beat by half" })));
   const list = h("ul", { class: "tighten-list" });
   const details = h("details", {}, h("summary", { text: "Show each change" }), list);
   const go = btn("Apply", () => run());
@@ -49,16 +51,17 @@ export function createTightenDialog({ getAudio, getText, apply }) {
     } catch { return null; }
   };
 
+  const heard = () => (halfBox.checked ? halfBeatLater(song) : song);
   // cuts and transitions first, so the punches are placed inside the final cues
   const plan = () => {
-    const tight = tighten(parse(), song, { cuts: cutsBox.checked, transitions: styleBox.checked });
-    const paced = pace(tight.sheet, song, { punches: paceBox.checked, secondRig: rigBox.checked });
+    const tight = tighten(parse(), heard(), { cuts: cutsBox.checked, transitions: styleBox.checked });
+    const paced = pace(tight.sheet, heard(), { punches: paceBox.checked, secondRig: rigBox.checked });
     return { ...tight, ...paced };
   };
 
   function show() {
     const sheet = parse();
-    const all = tighten(sheet, song);
+    const all = tighten(sheet, heard());
     const largest = Math.max(0, ...all.moved.map((m) => Math.abs(m.to - m.from)));
     cutsText.textContent = all.moved.length
       ? `Move ${plural(all.moved.length, "cut")} onto the beat (at most ${largest.toFixed(2)} s)`
@@ -70,7 +73,7 @@ export function createTightenDialog({ getAudio, getText, apply }) {
     const clear = song.clear.map(([a, b]) => `${clock(a)} to ${clock(b)}`).join(", ");
     summary.textContent = `${Math.round(song.bpm)} BPM. ${clear ? `Beat clear from ${clear}.` : "No clear beat found, so cuts stay where they are."}`
       + (all.unclear && clear ? ` ${plural(all.unclear, "cut")} outside that ${all.unclear === 1 ? "is" : "are"} left alone.` : "");
-    const full = pace(all.sheet, song);
+    const full = pace(all.sheet, heard());
     paceText.textContent = full.punched.length || full.drifted.length
       ? `Pace by loudness: ${plural(full.punched.length, "punch-in")} on chorus and loud lines, ${plural(full.drifted.length, "slow move")} on quiet ones`
       : "No line stands out enough to change the pace";
@@ -92,6 +95,7 @@ export function createTightenDialog({ getAudio, getText, apply }) {
   styleBox.addEventListener("change", show);
   paceBox.addEventListener("change", show);
   rigBox.addEventListener("change", show);
+  halfBox.addEventListener("change", show);
 
   function run() {
     const before = getText();
@@ -119,6 +123,7 @@ export function createTightenDialog({ getAudio, getText, apply }) {
           const { samples, sampleRate } = monoSamples(audio.buffer);
           song = analyseSong(samples, sampleRate);
           analysed = audio.buffer;
+          halfBox.checked = false;
         }
         for (const node of [choices, actions]) node.hidden = false;
         show();

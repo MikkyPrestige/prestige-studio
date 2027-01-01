@@ -11,6 +11,7 @@ const LOUD = 1.1; // against the middle cue
 const QUIET = 0.8;
 const MIN_PUNCH_CUE_SEC = 2.2;
 const MIN_HALF_SEC = 0.9;
+const SECOND_RIG_LINES = 8; // a chorus or so, at the very end of the last one
 // where a second rig is looked for, the liveliest kind of section first
 const SPARE_FROM = ["chorus", "break", "prechorus", "bridge", "verse"];
 
@@ -43,17 +44,20 @@ export function pace(sheet, song, { punches = true, secondRig = true } = {}) {
   }
 
   // A produced song keeps its tempo, so the beat is held across faint parts
-  // that lie between two parts where it was heard clearly.
-  const held = song.clear.length ? [song.clear[0][0], song.clear.at(-1)[1]] : null;
+  // that lie between clear ones. Where less than half of that span was clear
+  // (strings, a loose live feel), only the clear parts are trusted.
+  const span = song.clear.length ? [song.clear[0][0], song.clear.at(-1)[1]] : null;
+  const heardFor = song.clear.reduce((sum, [a, b]) => sum + b - a, 0);
+  const held = !span ? [] : heardFor >= (span[1] - span[0]) / 2 ? [span] : song.clear;
 
   for (const item of order) {
     const { cue, n } = item;
     if (item.quiet) { cue.drift = true; drifted.push({ cue: n }); }
-    if (!item.loud || !held || cue.end - cue.start < MIN_PUNCH_CUE_SEC) continue;
+    if (!item.loud || !held.length || cue.end - cue.start < MIN_PUNCH_CUE_SEC) continue;
     const middleSec = (cue.start + cue.end) / 2 + audioStart;
-    const beat = song.phase + Math.round((middleSec - song.phase) / song.period) * song.period;
+    const beat = song.beatNear(middleSec);
     const at = round2(beat - audioStart);
-    if (beat < held[0] || beat > held[1] || at - cue.start < MIN_HALF_SEC || cue.end - at < MIN_HALF_SEC) continue;
+    if (!held.some(([a, b]) => beat >= a && beat <= b) || at - cue.start < MIN_HALF_SEC || cue.end - at < MIN_HALF_SEC) continue;
     cue.punch = at;
     punched.push({ cue: n, at });
   }
@@ -62,7 +66,7 @@ export function pace(sheet, song, { punches = true, secondRig = true } = {}) {
     const used = new Set(cues.map((c) => c.action));
     const spare = [...new Set(SPARE_FROM.flatMap((kind) => DEFAULT_SETS[kind]))].filter((id) => !used.has(id));
     let k = 0;
-    for (const { cue, n } of chorus.last) {
+    for (const { cue, n } of chorus.last.slice(-SECOND_RIG_LINES)) {
       if (cue.punch === undefined || !isMusic(cue.action) || k >= spare.length) continue;
       cue.punchRig = spare[k++];
       swapped.push({ cue: n, rig: cue.punchRig });
@@ -72,18 +76,24 @@ export function pace(sheet, song, { punches = true, secondRig = true } = {}) {
 }
 
 // Cues marked as chorus; without any marks, runs of three or more lines that
-// each come back elsewhere (two, if no longer run exists). A line chanted twice
-// in a row is a hook over an intro or outro, not part of a chorus.
+// each come back elsewhere (two, if no longer run exists).
 function choruses(order) {
   const marked = order.some((o) => o.cue.section);
   const line = (o) => String(o.cue.caption ?? "").toUpperCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   const times = new Map();
   for (const o of order) times.set(line(o), (times.get(line(o)) ?? 0) + 1);
-  const chanted = new Set();
-  order.forEach((o, i) => {
-    if (i > 0 && line(o) === line(order[i - 1])) chanted.add(o).add(order[i - 1]);
-  });
-  const is = (o) => (marked ? o.cue.section === "chorus" : line(o) !== "" && times.get(line(o)) > 1 && !chanted.has(o));
+  // a line said twice running is a hook if it opens the song, or if nothing
+  // that comes back follows it
+  const repeats = (o) => o !== undefined && line(o) !== "" && times.get(line(o)) > 1;
+  const hook = new Set();
+  for (let i = 0; i + 1 < order.length; i++) {
+    if (line(order[i]) !== line(order[i + 1])) continue;
+    let after = i + 1;
+    while (order[after + 1] && line(order[after + 1]) === line(order[i])) after++;
+    if (i === 0 || !repeats(order[after + 1])) for (let k = i; k <= after; k++) hook.add(order[k]);
+    i = after - 1;
+  }
+  const is = (o) => (marked ? o.cue.section === "chorus" : line(o) !== "" && times.get(line(o)) > 1 && !hook.has(o));
 
   const runs = [];
   order.forEach((o, i) => {

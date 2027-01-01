@@ -5,7 +5,7 @@ import { validateCueSheet } from "../src/studio/validate.js";
 
 // a song at `bpm` whose level over each four seconds is given by `levels`
 const song = (levels, bpm = 120) => ({
-  period: 60 / bpm, phase: 0, clear: [[0, levels.length * 4]],
+  beatNear: (t) => Math.round(t / (60 / bpm)) * (60 / bpm), periodAt: () => 60 / bpm, clear: [[0, levels.length * 4]],
   loudness: (from, to) => levels[Math.floor((from + to) / 2 / 4)] ?? 0,
 });
 const sheet = (n, extra = () => ({})) => ({

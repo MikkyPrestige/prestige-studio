@@ -36,10 +36,10 @@ export function tighten(sheet, song, { cuts = true, transitions = true } = {}) {
     const prev = order[i - 1].cue;
     const at = cue.start + audioStart;
     if (!song.clear.some(([a, b]) => at >= a && at <= b)) { unclear++; continue; }
-    let to = song.phase + Math.round((at - song.phase) / song.period) * song.period - audioStart;
+    let to = song.beatNear(at) - audioStart;
     // never land after the line has started
     const limit = wordTimes(cue)[0] ?? cue.start + LATE_SEC;
-    if (to > limit) to -= song.period;
+    if (to > limit) to -= song.periodAt(at);
     to = round2(Math.min(to, limit));
     if (Math.abs(to - cue.start) < SAME_SEC || Math.abs(to - cue.start) > MAX_MOVE_SEC) continue;
     const joined = Math.abs(prev.end - cue.start) < 0.011;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyseSong } from "../src/studio/beatGrid.js";
+import { analyseSong, halfBeatLater } from "../src/studio/beatGrid.js";
 import { tighten } from "../src/studio/tighten.js";
 
 const RATE = 22050;
@@ -21,6 +21,38 @@ describe("finding the beat", () => {
     expect(song.clear).toEqual([[0, 40]]);
   });
 
+  it("follows a song that creeps faster as it goes", () => {
+    const out = new Float32Array(RATE * 80);
+    const beats = [];
+    for (let t = 0.2; t < 80; t += 60 / (100 + t / 40)) beats.push(t);
+    for (const t of beats) {
+      const at = Math.round(t * RATE);
+      for (let i = 0; i < 2000 && at + i < out.length; i++) out[at + i] = Math.sin((2 * Math.PI * 80 * i) / RATE) * Math.exp(-i / 500);
+    }
+    const song = analyseSong(out, RATE);
+    for (const t of [beats[5], beats[60], beats.at(-6)]) expect(Math.abs(song.beatNear(t) - t)).toBeLessThan(0.08);
+  });
+
+  it("does not read a fast song as two thirds of its speed", () => {
+    expect(analyseSong(clicks(122, 0.1, 60), RATE).bpm).toBeCloseTo(122, 0);
+  });
+
+  it("trusts no beat in scattered hits", () => {
+    let x = 7;
+    const rnd = () => (x = (x * 48271) % 2147483647) / 2147483647;
+    const out = new Float32Array(RATE * 60);
+    for (let t = 0; t < 59; t += 0.1 + rnd() * 0.9) {
+      const at = Math.round(t * RATE);
+      for (let i = 0; i < 2000; i++) out[at + i] = Math.sin(i * 0.02) * Math.exp(-i / 500) * (0.3 + rnd() * 0.7);
+    }
+    expect(analyseSong(out, RATE).clear).toEqual([]);
+  });
+
+  it("can move the beat by half", () => {
+    const song = analyseSong(clicks(100, 0.3, 30), RATE);
+    expect(Math.abs(halfBeatLater(song).beatNear(3) - song.beatNear(3))).toBeCloseTo(0.3, 2);
+  });
+
   it("trusts nothing in silence", () => {
     expect(analyseSong(new Float32Array(RATE * 10), RATE).clear).toEqual([]);
   });
@@ -31,7 +63,7 @@ describe("finding the beat", () => {
   });
 });
 
-const grid = { period: 0.5, phase: 0, clear: [[0, 20]], loudness: () => 1 };
+const grid = { clear: [[0, 20]], loudness: () => 1, beatNear: (t) => Math.round(t / 0.5) * 0.5, periodAt: () => 0.5 };
 const sheet = (...cues) => ({ cues: cues.map(([start, end, extra]) => ({ start, end, action: "VAULT_LOCK", ...extra })) });
 
 describe("moving cuts onto the beat", () => {
