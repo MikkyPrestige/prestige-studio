@@ -97,18 +97,24 @@ export function createSongDraft(storage, random = Math.random) {
     },
     hasHeard: () => heard.length > 0,
     setHeard(words) { heard = words; taps = {}; save(); },
+    /** Sets a line's start by hand; no number clears it. */
     tap(i, seconds) {
       const line = parseSong(lyrics).lines[i];
       if (!line) return;
-      taps[tapKey(i, line)] = Math.round(Math.max(0, seconds) * 100) / 100;
+      if (Number.isFinite(seconds)) taps[tapKey(i, line)] = Math.round(Math.max(0, seconds) * 100) / 100;
+      else delete taps[tapKey(i, line)];
       save();
+    },
+    tapAt(i) {
+      const line = parseSong(lyrics).lines[i];
+      return line ? taps[tapKey(i, line)] : undefined;
     },
     setRig(kind, i, id) { picks[kind][i] = id; save(); },
     /** The parsed song and a time for each line. */
-    timed(audioSec) {
+    timed(audioSec, options) {
       const song = parseSong(lyrics);
       const set = song.lines.map((l, i) => taps[tapKey(i, l)]);
-      return { song, times: timeLines(song.lines, heard, audioSec, set) };
+      return { song, times: timeLines(song.lines, heard, audioSec, set, options) };
     },
   };
 }

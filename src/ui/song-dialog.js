@@ -13,6 +13,8 @@ import { PALETTES } from "../studio/palettes.js";
 import { fontOf } from "../studio/fonts.js";
 import { TRANSITION_STYLES } from "../studio/transitions.js";
 import { durationFor } from "../studio/voTiming.js";
+import { analyseSong, monoSamples } from "../studio/beatGrid.js";
+import { snapTap } from "../studio/tapTiming.js";
 
 const TAP_LAG_SEC = 0.15; // people tap a little after they hear the line start
 const LEAD_IN_SEC = 3; // playback starts this far before the first line to tap
@@ -88,7 +90,9 @@ export function createSongDialog({ getAudio, getText, replaceText, pausePlayback
 
   const nextLine = h("p", { class: "sb-next-text", role: "status" });
   const nextBtn = btn("This line starts now", () => tap(), "primary sb-next");
-  const tapPanel = h("div", { class: "sb-tap" }, nextLine, nextBtn, btn("Stop", () => stopTapping(), "secondary small"));
+  const backBtn = btn("Back one line", () => backOne(), "secondary small");
+  const tapPanel = h("div", { class: "sb-tap" }, nextLine, nextBtn,
+    h("div", { class: "dialog-actions" }, backBtn, btn("Stop", () => stopTapping(), "secondary small")));
 
   const summary = h("p", { class: "dialog-note", role: "status" });
   const listEl = h("ol", { class: "tr-list sb-lines" });
@@ -109,6 +113,9 @@ export function createSongDialog({ getAudio, getText, replaceText, pausePlayback
   upperBox.checked = true;
   const upperLabel = h("label", { class: "vo-check", for: "sb-upper" }, upperBox, h("span", { text: "UPPERCASE lyrics" }));
   const buildBtn = btn("Build the sheet", () => apply(), "primary small");
+  const wordsBox = h("input", { type: "checkbox", id: "sb-words" });
+  wordsBox.checked = true;
+  const wordsLabel = h("label", { class: "vo-check", for: "sb-words" }, wordsBox, h("span", { text: "Light up each word on tapped lines (estimated)" }));
   const errorEl = h("p", { class: "dialog-error", role: "alert" });
   const chorusSelect = h("select", { class: "name-input", "aria-label": "Which chorus" });
   const shortBtn = btn("Make a chorus Short", () => makeShort(), "secondary small");
@@ -119,7 +126,7 @@ export function createSongDialog({ getAudio, getText, replaceText, pausePlayback
   const main = h("div", { class: "sb-main" },
     intro, fileInfo, lyricsBox, listenRow, listenNote,
     h("div", { class: "dialog-actions" }, listenBtn, tapAllBtn),
-    summary, listEl, lookRow, rigsEl, upperLabel,
+    summary, listEl, lookRow, rigsEl, upperLabel, wordsLabel,
     h("div", { class: "dialog-actions" }, buildBtn),
     shortRow);
   const dlg = makeDialog("Song builder", main, working, tapPanel, errorEl);
@@ -140,7 +147,7 @@ export function createSongDialog({ getAudio, getText, replaceText, pausePlayback
 
   // ---- the line times and the rigs ----
   function render() {
-    const { song, times } = draft.timed(audio.buffer.duration);
+    const { song, times } = draft.timed(audio.buffer.duration, timing());
     const timed = draft.hasHeard() || times.some((t) => t.source === "tap");
     const guesses = times.filter((t) => t.source === "guess").length;
     summary.textContent = [
@@ -235,16 +242,22 @@ export function createSongDialog({ getAudio, getText, replaceText, pausePlayback
   }
 
   // ---- tapping ----
+  let history = [];
+  let song = null; // the loaded song's beat
+  let beatFor = null;
   function showNext() {
     const { lines } = parseSong(draft.lyrics);
     nextLine.textContent = `${tapping + 1} of ${lines.length}: ${lines[tapping].text}`;
+    backBtn.disabled = history.length === 0;
   }
   function startTapping(from) {
     setError("");
-    const { times } = draft.timed(audio.buffer.duration);
+    const { times } = draft.timed(audio.buffer.duration, timing());
     if (!times.length) return;
     const lead = from === 0 && !draft.hasHeard() ? 0 : Math.max(0, times[from].start - LEAD_IN_SEC);
     tapping = from;
+    history = [];
+    beat(); // worked out before the song starts, so no tap waits for it
     panel("tap");
     showNext();
     play(Math.min(lead, audio.buffer.duration - 0.1));
@@ -252,10 +265,29 @@ export function createSongDialog({ getAudio, getText, replaceText, pausePlayback
   }
   function tap() {
     if (tapping === null) return;
-    draft.tap(tapping, playTime() - TAP_LAG_SEC);
+    const at = playTime() - TAP_LAG_SEC;
+    history.push({ before: draft.tapAt(tapping), at });
+    draft.tap(tapping, snapTap(beat(), at));
     tapping += 1;
     if (tapping >= parseSong(draft.lyrics).lines.length) stopTapping();
     else showNext();
+  }
+  // the last tap is taken back and the song replays from just before it
+  function backOne() {
+    const last = history.pop();
+    if (tapping === null || !last) return;
+    tapping -= 1;
+    draft.tap(tapping, last.before);
+    showNext();
+    play(Math.max(0, last.at - LEAD_IN_SEC));
+    nextBtn.focus();
+  }
+  function beat() {
+    if (beatFor !== audio.buffer) {
+      beatFor = audio.buffer;
+      try { song = analyseSong(monoSamples(audio.buffer), audio.buffer.sampleRate); } catch { song = null; }
+    }
+    return song;
   }
   function stopTapping() {
     stopPlayback();
@@ -266,6 +298,7 @@ export function createSongDialog({ getAudio, getText, replaceText, pausePlayback
   }
 
   // ---- build ----
+  const timing = () => ({ estimateWords: wordsBox.checked });
   function current() {
     try {
       const sheet = JSON.parse(getText());
@@ -273,7 +306,7 @@ export function createSongDialog({ getAudio, getText, replaceText, pausePlayback
     } catch { return null; }
   }
   function fresh(base) {
-    const { song, times } = draft.timed(audio.buffer.duration);
+    const { song, times } = draft.timed(audio.buffer.duration, timing());
     return buildSong(applyLook(base, draft.look), song, times, audio.buffer.duration, { sets: draft.sets, upper: upperBox.checked && isCased(languageSelect.value), chorusBackground: draft.look?.chorus });
   }
   function makeShort() {

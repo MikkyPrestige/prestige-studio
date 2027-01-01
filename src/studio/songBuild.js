@@ -13,6 +13,7 @@ const HOLD_SEC = 0.6; // a line stays up this long after it is sung, before a br
 const SHORT_CUE_SEC = 2.5; // shorter than this, two lines share a cue
 const MERGE_CHARS = 40; // two lines of large lyric text
 const WORD_SEC = 0.4; // rough time per sung word, only for estimates
+const SUNG_SEC = 0.6; // the longest a word is taken to last in an estimated highlight
 export const LONG_LINE_CHARS = 56; // about three lines of lyric text; longer rows are split
 
 export const SECTION_NAMES = {
@@ -180,9 +181,10 @@ const median = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
  * @param {{w:string,start:number,end:number}[]} heard  heardWords(), may be empty
  * @param {number} audioSec
  * @param {(number|null|undefined)[]} taps  start times set by hand; they win
+ * @param {{estimateWords?:boolean}} options  also give tapped lines word times, worked out from their length
  * @returns {{start:number, end:number, words:number[]|null, source:"tap"|"heard"|"guess"}[]}
  */
-export function timeLines(lines, heard, audioSec, taps = []) {
+export function timeLines(lines, heard, audioSec, taps = [], { estimateWords = false } = {}) {
   if (lines.length === 0) return [];
   const words = lines.map((l) => captionWords(l.text));
   const typed = [];
@@ -247,6 +249,9 @@ export function timeLines(lines, heard, audioSec, taps = []) {
         times.push(...spreadWordStarts(words[i].slice(k, j), from, Math.max(from, to)));
         k = j;
       }
+    } else if (tapped && estimateWords) {
+      // the line is sung from its tap until the next one, or less before a pause
+      times = spreadWordStarts(words[i], start, Math.min(next, start + words[i].length * SUNG_SEC));
     }
     return { start: round2(start), end: round2(end), words: times, source: tapped ? "tap" : usable ? "heard" : "guess" };
   });
