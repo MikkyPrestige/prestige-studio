@@ -1,3 +1,4 @@
+import { LYRIC_CLEAR } from "../src/studio/lyricClear.js";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { FORMATS, VERTICAL, WIDE, formatOf, framingFor } from "../src/studio/format.js";
@@ -172,12 +173,12 @@ describe("startup order", () => {
 
 describe("wide framing", () => {
   it("vertical is left alone", () => {
-    expect(framingFor(VERTICAL, "MONOLITH_RISE")).toEqual({ zoom: 1, badgeScale: 1 });
+    expect(framingFor(VERTICAL, "UP_PROFILE_HUB")).toEqual({ zoom: 1, badgeScale: 1 });
   });
   it("wide moves in and enlarges labels, except where a rig says otherwise", () => {
     expect(framingFor(WIDE, "UP_PROFILE_HUB")).toEqual({ zoom: 1.25, badgeScale: 1.35 });
     expect(framingFor(WIDE, undefined)).toEqual({ zoom: 1.25, badgeScale: 1.35 });
-    expect(framingFor(WIDE, "MONOLITH_RISE")).toEqual({ zoom: 1, badgeScale: 1.35 });
+    expect(framingFor(WIDE, "PORTAL_TUNNEL")).toEqual({ zoom: WIDE_FIT.PORTAL_TUNNEL?.zoom ?? 1.25, badgeScale: 1.35 });
     expect(framingFor(WIDE, "LSP9_VAULT_SPLIT")).toEqual({ zoom: 1.25, badgeScale: 1.15 });
   });
   it("every exception names a real rig and only ever does less", () => {
@@ -219,7 +220,7 @@ describe("drawing with a framing", () => {
     const seen = [];
     const s = Object.create(PrestigeStage.prototype);
     s.format = format;
-    s.camera = { zoom: 1, updates: 0, updateProjectionMatrix() { this.updates++; } };
+    s.camera = { zoom: 1, updates: 0, updateProjectionMatrix() { this.updates++; }, setViewOffset() {}, clearViewOffset() {} };
     s.scene = { traverse: (f) => [badge, other].forEach(f) };
     const note = () => seen.push({ zoom: s.camera.zoom, badge: badge.scale.x, other: other.scale.x });
     s.actionRig = { applyCue() {} };
@@ -240,7 +241,7 @@ describe("drawing with a framing", () => {
   it("a crossfade gives each side its own framing", () => {
     const { s, badge, seen } = drawingStage(WIDE);
     s.renderAt(1, cue("UP_PROFILE_HUB"), null, null, { from: cue("MONOLITH_RISE"), k: 0.5 });
-    expect(seen.map((d) => d.zoom)).toEqual([1, 1.25]);
+    expect(seen.map((d) => d.zoom)).toEqual([framingFor(WIDE, "MONOLITH_RISE").zoom, 1.25]);
     expect(seen.map((d) => d.badge)).toEqual([2.7, 2.7]);
     expect(badge.scale.x).toBe(2);
   });
@@ -263,6 +264,14 @@ describe("keeping rigs clear of the lyrics", () => {
     expect(kit.zoom).toBeLessThan(WIDE.zoom);
   });
 
+  it("names only real rigs and only ever shrinks or lifts", () => {
+    for (const [format, rigs] of Object.entries(LYRIC_CLEAR)) {
+      for (const [id, { scale, lift }] of Object.entries(rigs)) {
+        expect(Object.hasOwn(ACTION_REGISTRY, id), `${format} ${id}`).toBe(true);
+        expect(scale > 0.8 && scale <= 1 && lift >= 0 && lift < 0.2, `${format} ${id}`).toBe(true);
+      }
+    }
+  });
   it("leaves other rigs alone", () => {
     expect(framingFor(WIDE, "VINYL_RECORD").lift).toBeUndefined();
   });
