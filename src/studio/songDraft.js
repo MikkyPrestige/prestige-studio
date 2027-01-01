@@ -5,6 +5,7 @@
 
 import { DEFAULT_SETS, parseSong, timeLines } from "./songBuild.js";
 import { LOOK_GROUPS, lookById, orderSets, pickLook } from "./songLooks.js";
+import { MOODS, moodById, moodRigs } from "./moods.js";
 
 const KEY = "prestige-studio/song-builder";
 const KEEP = "keep"; // leave the sheet's own look alone
@@ -27,6 +28,8 @@ export function createSongDraft(storage, random = Math.random) {
   let lookSet = [...LOOK_GROUPS, KEEP].includes(saved.lookSet) ? saved.lookSet : LOOK_GROUPS[0];
   let looks = { ...object(saved.looks) }; // this song's look in each group
   let seed = Number.isInteger(saved.seed) && saved.seed > 0 ? saved.seed : 0;
+  let mood = moodById(saved.mood) ? saved.mood : "";
+  const moodPicks = { ...object(saved.moodPicks) }; // rigs chosen by hand, per mood
   const used = Array.isArray(saved.used) ? saved.used.filter((id) => lookById(id)) : [];
 
   // rigs chosen by hand; a draft saved with whole lists keeps what differs
@@ -40,16 +43,18 @@ export function createSongDraft(storage, random = Math.random) {
   }
 
   const save = () => {
-    try { storage?.setItem(KEY, JSON.stringify({ lyrics, heard, taps, songKey, picks, lookSet, looks, seed, used })); } catch { /* storage full or blocked */ }
+    try { storage?.setItem(KEY, JSON.stringify({ lyrics, heard, taps, songKey, picks, lookSet, looks, seed, used, mood, moodPicks })); } catch { /* storage full or blocked */ }
   };
   const newSeed = () => 1 + Math.floor(random() * 0x7fffffff);
   /** The look this song wears, choosing one the first time; null keeps the sheet's. */
   const currentLook = () => {
     if (lookSet === KEEP) return null;
-    let chosen = lookById(looks[lookSet]);
-    if (chosen?.group !== lookSet) {
-      chosen = pickLook(lookSet, used, null, random);
-      looks[lookSet] = chosen.id;
+    const only = lookSet === "Music" ? moodById(mood)?.looks ?? null : null;
+    const slot = only ? `${lookSet}:${mood}` : lookSet;
+    let chosen = lookById(looks[slot]);
+    if (chosen?.group !== lookSet || (only && !only.includes(chosen.id))) {
+      chosen = pickLook(lookSet, used, null, random, only);
+      looks[slot] = chosen.id;
       save();
     }
     return chosen;
@@ -58,7 +63,18 @@ export function createSongDraft(storage, random = Math.random) {
   const tapKey = (i, line) => `${i}|${line.text}`;
 
   return {
-    get sets() { return orderSets(DEFAULT_SETS, picks, seed); },
+    get sets() {
+      const m = moodById(mood);
+      return m ? orderSets(m.sets, moodPicks[mood], seed) : orderSets(DEFAULT_SETS, picks, seed);
+    },
+    /** "" is no mood: the usual rigs and looks. */
+    get mood() { return mood; },
+    setMood(id) { mood = moodById(id) ? id : ""; save(); },
+    /** With a mood: rigs to move on to once a section's own have all been shown. */
+    get spares() {
+      const m = moodById(mood);
+      return m ? [...new Set([...moodRigs(m), ...MOODS.flatMap(moodRigs)])] : null;
+    },
     get lookSet() { return lookSet; },
     get look() { return currentLook(); },
     setLookSet(set) {
@@ -67,7 +83,11 @@ export function createSongDraft(storage, random = Math.random) {
     },
     /** Another look and another rig order. Rigs picked by hand stay. */
     shuffle() {
-      if (lookSet !== KEEP) looks[lookSet] = pickLook(lookSet, used, looks[lookSet], random).id;
+      if (lookSet !== KEEP) {
+        const only = lookSet === "Music" ? moodById(mood)?.looks ?? null : null;
+        const slot = only ? `${lookSet}:${mood}` : lookSet;
+        looks[slot] = pickLook(lookSet, used, looks[slot], random, only).id;
+      }
       seed = newSeed();
       save();
     },
@@ -92,6 +112,8 @@ export function createSongDraft(storage, random = Math.random) {
       taps = {};
       lookSet = LOOK_GROUPS[0];
       looks = {};
+      mood = "";
+      for (const k of Object.keys(moodPicks)) delete moodPicks[k];
       seed = newSeed();
       save();
     },
@@ -109,7 +131,11 @@ export function createSongDraft(storage, random = Math.random) {
       const line = parseSong(lyrics).lines[i];
       return line ? taps[tapKey(i, line)] : undefined;
     },
-    setRig(kind, i, id) { picks[kind][i] = id; save(); },
+    setRig(kind, i, id) {
+      if (mood) moodPicks[mood] = { ...moodPicks[mood], [kind]: { ...moodPicks[mood]?.[kind], [i]: id } };
+      else picks[kind][i] = id;
+      save();
+    },
     /** The parsed song and a time for each line. */
     timed(audioSec, options) {
       const song = parseSong(lyrics);

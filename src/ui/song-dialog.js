@@ -13,6 +13,7 @@ import { PALETTES } from "../studio/palettes.js";
 import { fontOf } from "../studio/fonts.js";
 import { TRANSITION_STYLES } from "../studio/transitions.js";
 import { durationFor } from "../studio/voTiming.js";
+import { MOODS, moodRigs } from "../studio/moods.js";
 import { analyseSong, monoSamples } from "../studio/beatGrid.js";
 import { snapTap } from "../studio/tapTiming.js";
 
@@ -101,12 +102,23 @@ export function createSongDialog({ getAudio, getText, replaceText, pausePlayback
     h("option", { value: "Music", text: "Music looks" }),
     h("option", { value: "LUKSO", text: "LUKSO looks" }),
     h("option", { value: "keep", text: "Keep the sheet's look" }));
+  const moodSelect = h("select", { class: "name-input", "aria-label": "Mood" },
+    h("option", { value: "", text: "No mood" }),
+    ...MOODS.map((m) => h("option", { value: m.id, text: `${m.name} mood` })));
+  moodSelect.addEventListener("change", () => { draft.setMood(moodSelect.value); render(); });
+  // the rig lists are grouped by mood; a rig in two moods is listed under the first
+  const rigGroups = () => {
+    const left = new Map(rigs.map((r) => [r.id, r]));
+    const groups = MOODS.map((m) => [m.name, moodRigs(m).map((id) => left.get(id)).filter((r) => r && left.delete(r.id))]);
+    if (left.size) groups.push(["Other", [...left.values()]]);
+    return groups.filter(([, list]) => list.length).map(([label, list]) => h("optgroup", { label }, ...list.map((r) => h("option", { value: r.id, text: r.id }))));
+  };
   const chip = h("span", { class: "sb-chip", "aria-hidden": "true" });
   const lookName = h("strong", {});
   const lookDetail = h("span", {});
   const lookText = h("p", { class: "sb-look-text", role: "status" }, lookName, lookDetail);
   const shuffleBtn = btn("Shuffle", () => { draft.shuffle(); render(); }, "secondary small");
-  const lookRow = h("div", { class: "sb-look" }, lookSelect,
+  const lookRow = h("div", { class: "sb-look" }, moodSelect, lookSelect,
     h("div", { class: "sb-look-now" }, chip, lookText, shuffleBtn));
   lookSelect.addEventListener("change", () => { draft.setLookSet(lookSelect.value); render(); });
   const upperBox = h("input", { type: "checkbox", id: "sb-upper" });
@@ -170,7 +182,7 @@ export function createSongDialog({ getAudio, getText, replaceText, pausePlayback
       h("summary", { text: `${SECTION_NAMES[kind]} rigs` }),
       ...sets[kind].map((id, i) => {
         const select = h("select", { class: "name-input", "aria-label": `${SECTION_NAMES[kind]} rig ${i + 1}` },
-          ...rigs.map((r) => h("option", { value: r.id, text: r.id })));
+          ...rigGroups());
         select.value = id;
         select.addEventListener("change", () => draft.setRig(kind, i, select.value));
         return select;
@@ -188,6 +200,7 @@ export function createSongDialog({ getAudio, getText, replaceText, pausePlayback
   function showLook() {
     const look = draft.look;
     lookSelect.value = draft.lookSet;
+    moodSelect.value = draft.mood;
     chip.hidden = !look;
     if (look) {
       chip.style.background = `linear-gradient(${PALETTES[look.background].stops.map(([at, hex]) => `${hex} ${at * 100}%`).join(", ")})`;
@@ -307,7 +320,7 @@ export function createSongDialog({ getAudio, getText, replaceText, pausePlayback
   }
   function fresh(base) {
     const { song, times } = draft.timed(audio.buffer.duration, timing());
-    return buildSong(applyLook(base, draft.look), song, times, audio.buffer.duration, { sets: draft.sets, upper: upperBox.checked && isCased(languageSelect.value), chorusBackground: draft.look?.chorus });
+    return buildSong(applyLook(base, draft.look), song, times, audio.buffer.duration, { sets: draft.sets, spares: draft.spares, upper: upperBox.checked && isCased(languageSelect.value), chorusBackground: draft.look?.chorus });
   }
   function makeShort() {
     const base = current();

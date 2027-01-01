@@ -263,7 +263,7 @@ export function timeLines(lines, heard, audioSec, taps = [], { estimateWords = f
  * Everything else on `base` (title, accent, background, format, logo) is kept.
  * @returns {{ sheet: object|null, notes: string[] }}
  */
-export function buildSong(base, song, times, audioSec, { sets = DEFAULT_SETS, upper = true, chorusBackground } = {}) {
+export function buildSong(base, song, times, audioSec, { sets = DEFAULT_SETS, upper = true, chorusBackground, spares = null } = {}) {
   const { sections, lines } = song;
   if (lines.length === 0 || times.length !== lines.length || !(audioSec > 0)) return { sheet: null, notes: ["Type the lyrics and load the song first."] };
   const duration = durationFor(audioSec);
@@ -313,14 +313,22 @@ export function buildSong(base, song, times, audioSec, { sets = DEFAULT_SETS, up
   const at = {}; // next rig per kind
   let section = null;
   let previous = null;
+  const shown = new Set();
+  // chorus rigs are kept for the chorus, so a spare never gives one away
+  const kept = new Set([...(sets.chorus ?? []), ...(sets.prechorus ?? [])]);
   const cues = slots.map((slot) => {
     const set = sets[slot.kind]?.length ? sets[slot.kind] : DEFAULT_SETS[slot.kind];
     if (slot.section !== section && REPEATS_LOOK.has(slot.kind)) at[slot.kind] = 0;
     section = slot.section;
     let n = at[slot.kind] ?? 0;
     if (set[n % set.length] === previous && set.length > 1) n += 1;
-    const action = set[n % set.length];
+    let action = set[n % set.length];
     at[slot.kind] = n + 1;
+    // outside the chorus, move on to a rig not shown yet when there are spares
+    if (spares && !REPEATS_LOOK.has(slot.kind) && shown.has(action)) {
+      action = set.find((id) => !shown.has(id)) ?? spares.find((id) => !shown.has(id) && !kept.has(id)) ?? action;
+    }
+    shown.add(action);
     previous = action;
     const cue = { start: round2(slot.start), end: round2(slot.end), action, section: slot.kind }; // the section guides "auto" transitions
     if (slot.lines.length) {

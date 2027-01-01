@@ -13,6 +13,13 @@ export const SONG_LOOKS = Object.freeze([
   look("lowtide", "Low Tide", "Music", "ocean", "ocean-lift", "#FF8A1F", "playfair", "ripple"),
   look("nightshift", "Night Shift", "Music", "emerald", "emerald-lift", "#55B6FF", "grotesk", "iris"),
   look("coolmoney", "Cool Money", "Music", "cobalt", "azure", "#4DE8B0", "montserrat", "flash"),
+  look("acidrain", "Acid Rain", "Music", "acid", "acid-lift", "#3DD6F5", "bebas", "tilt", 120),
+  look("frontline", "Front Line", "Music", "storm", "storm-lift", "#FF8A1F", "anton", "tilt"),
+  look("jadenight", "Jade Night", "Music", "jade", "jade-lift", "#D4AF37", "playfair", "ink"),
+  look("goldenhour", "Golden Hour", "Music", "golden", "golden-lift", "#4DE8B0", "montserrat", "leak"),
+  look("firstlight", "First Light", "Music", "firstlight", "firstlight-lift", "#D4AF37", "playfair", "bloom"),
+  look("stormlight", "Storm Light", "Music", "storm", "storm-lift", "#55B6FF", "grotesk", "bloom"),
+  look("daybreak", "Daybreak", "Music", "firstlight", "firstlight-lift", "#A6E22E", "anton", "leak"),
   look("dusk", "Dusk", "LUKSO", "dusk", "nightfall", "#FF2975", "anton", "zoom"),
   look("afterglow", "Afterglow", "LUKSO", "nightfall", "nightfall-lift", "#FF6B5E", "montserrat", "doors"),
   look("aurora", "Aurora", "LUKSO", "aurora", "aurora-lift", "#FF2975", "grotesk", "spin"),
@@ -25,10 +32,13 @@ export const lookById = (id) => SONG_LOOKS.find((l) => l.id === id) ?? null;
 
 /**
  * A look from `group` that is not `current` and was not among the last few
- * built (half the group, rounded down). `used` is oldest first.
+ * built (half the group, rounded down). `used` is oldest first. `only` narrows
+ * the group to a mood's looks, when it has any there.
  */
-export function pickLook(group, used = [], current = null, random = Math.random) {
-  const all = SONG_LOOKS.filter((l) => l.group === group);
+export function pickLook(group, used = [], current = null, random = Math.random, only = null) {
+  const inGroup = SONG_LOOKS.filter((l) => l.group === group);
+  const narrowed = only ? inGroup.filter((l) => only.includes(l.id)) : [];
+  const all = narrowed.length ? narrowed : inGroup;
   const recent = used.filter((id) => all.some((l) => l.id === id)).slice(-Math.floor(all.length / 2));
   let open = all.filter((l) => l.id !== current && !recent.includes(l.id));
   if (open.length === 0) open = all.filter((l) => l.id !== current);
