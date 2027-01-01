@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pace } from "../src/studio/pace.js";
+import { pace, samePace } from "../src/studio/pace.js";
 import { PUNCH_ZOOM, ZOOM_ANCHOR, shotAt, shotLift } from "../src/studio/shot.js";
 import { validateCueSheet } from "../src/studio/validate.js";
 
@@ -72,5 +72,14 @@ describe("what a cue shows", () => {
     expect(validateCueSheet(base).sheet.cues[0]).toMatchObject({ punch: 4, punchRig: "DRUM_KIT", drift: true });
     base.cues[0].punch = 9;
     expect(validateCueSheet(base).sheet.cues[0].punch).toBeUndefined();
+  });
+});
+
+describe("pacing that is already on a sheet", () => {
+  it("is told apart from a change", () => {
+    const cue = { start: 0, end: 8, action: "VINYL_RECORD" };
+    expect(samePace({ cues: [{ ...cue, punch: 4 }] }, { cues: [{ ...cue, punch: 4 }] })).toBe(true);
+    expect(samePace({ cues: [cue] }, { cues: [{ ...cue, punch: 4 }] })).toBe(false);
+    expect(samePace({ cues: [{ ...cue, drift: true }] }, { cues: [cue] })).toBe(false);
   });
 });

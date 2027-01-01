@@ -2,7 +2,7 @@
 
 import { analyseSong, halfBeatLater, monoSamples } from "../studio/beatGrid.js";
 import { tighten } from "../studio/tighten.js";
-import { pace } from "../studio/pace.js";
+import { pace, samePace } from "../studio/pace.js";
 import { TRANSITION_STYLES } from "../studio/transitions.js";
 import { btn, h, makeDialog } from "./dom.js";
 
@@ -74,14 +74,20 @@ export function createTightenDialog({ getAudio, getText, apply }) {
     summary.textContent = `${Math.round(song.bpm)} BPM. ${clear ? `Beat clear from ${clear}.` : "No clear beat found, so cuts stay where they are."}`
       + (all.unclear && clear ? ` ${plural(all.unclear, "cut")} outside that ${all.unclear === 1 ? "is" : "are"} left alone.` : "");
     const full = pace(all.sheet, heard());
-    paceText.textContent = full.punched.length || full.drifted.length
+    const paced = samePace(all.sheet, full.sheet) && (full.punched.length || full.drifted.length);
+    paceText.textContent = paced
+      ? `Pacing already applied: ${plural(full.punched.length, "punch-in")}, ${plural(full.drifted.length, "slow move")}`
+      : full.punched.length || full.drifted.length
       ? `Pace by loudness: ${plural(full.punched.length, "punch-in")} on chorus and loud lines, ${plural(full.drifted.length, "slow move")} on quiet ones`
       : "No line stands out enough to change the pace";
-    rigText.textContent = full.swapped.length
+    rigText.textContent = paced && full.swapped.length
+      ? "Second rig already applied"
+      : full.swapped.length
       ? `Second rig on the last chorus (${plural(full.swapped.length, "line")})`
       : "No second rig for the last chorus";
     rigBox.disabled = !paceBox.checked || !full.swapped.length;
     const chosen = plan();
+    if (samePace(all.sheet, chosen.sheet)) { chosen.punched = []; chosen.drifted = []; }
     list.replaceChildren(
       ...chosen.moved.map((m) => h("li", { text: `Cue ${m.cue}: starts ${m.from.toFixed(2)} → ${m.to.toFixed(2)} s` })),
       ...chosen.styled.map((s) => h("li", { text: `Cue ${s.cue}: ${styleName(s.style)} (song ${s.kind === "hit" ? "jumps" : "drops"})` })),

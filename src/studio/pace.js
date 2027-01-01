@@ -105,3 +105,9 @@ function choruses(order) {
   const found = long.length ? long : runs.filter((r) => r.length >= 2);
   return { all: new Set(found.flat()), last: found.at(-1) ?? [] };
 }
+
+const PACE_KEYS = ["punch", "punchRig", "drift"];
+
+/** True when pacing would change nothing: the sheet's cues already carry it. */
+export const samePace = (before, after) =>
+  (before.cues ?? []).every((cue, i) => PACE_KEYS.every((k) => cue[k] === after.cues[i][k]));
