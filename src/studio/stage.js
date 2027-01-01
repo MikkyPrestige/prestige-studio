@@ -370,6 +370,12 @@ export class PrestigeStage {
         this.camera.zoom = zoom;
         this.camera.updateProjectionMatrix();
       }
+      // A still being framed brings its own shift; otherwise a rig may be lifted clear of the lyrics.
+      const shift = this.viewShift;
+      const x = shift ? -shift.x : 0;
+      const y = shift ? -shift.y : framing.lift ?? 0;
+      if (x || y) this.camera?.setViewOffset(this.width, this.height, x * this.width, y * this.height, this.width, this.height);
+      else if (this.camera?.view?.enabled) this.camera.clearViewOffset();
       const sheet = this._sheetBackground;
       if (sheet) this._useBackground(c?.background ?? sheet.mode, sheet.accentHex);
       this.actionRig.wide = (this.format ?? VERTICAL) === WIDE; // some rigs have a wider layout
@@ -443,6 +449,7 @@ export class PrestigeStage {
     this.setFormat(WIDE.id);
     // Drawn once to see how big this rig is, then pulled back until it fits.
     this.zoomTrim = 1;
+    this.viewShift = { x: 0, y: 0 };
     this.renderAt(timeSec, cue, audio, pose, null);
     const size = this._shownExtent();
     const zoom = this.camera.zoom ?? 1;
@@ -453,12 +460,13 @@ export class PrestigeStage {
       (halfHeight * viewHeight) / size.y,
     );
     this.zoomTrim = Math.max(0.25, fits || 1);
-    this.camera.setViewOffset(this.width, this.height, -shiftX * this.width, -shiftY * this.height, this.width, this.height);
+    this.viewShift = { x: shiftX, y: shiftY };
     this.renderAt(timeSec, cue, audio, pose, null);
     const copy = document.createElement("canvas");
     copy.width = this.width;
     copy.height = this.height;
     copy.getContext("2d").drawImage(this.getCanvas(), 0, 0);
+    this.viewShift = null;
     this.camera.clearViewOffset();
     this.zoomTrim = 1;
     this.camera.updateProjectionMatrix();

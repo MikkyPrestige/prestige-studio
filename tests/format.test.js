@@ -255,3 +255,15 @@ describe("drawing with a framing", () => {
     expect(src).toMatch(/sprite\.userData\.badge = true/);
   });
 });
+
+describe("keeping rigs clear of the lyrics", () => {
+  it("lifts, and if needed shrinks, a rig that would sit behind three lines", () => {
+    const kit = framingFor(WIDE, "DRUM_KIT");
+    expect(kit.lift).toBeGreaterThan(0);
+    expect(kit.zoom).toBeLessThan(WIDE.zoom);
+  });
+
+  it("leaves other rigs alone", () => {
+    expect(framingFor(WIDE, "VINYL_RECORD").lift).toBeUndefined();
+  });
+});

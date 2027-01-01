@@ -2,6 +2,7 @@
 // what every sheet gets unless a different one is asked for.
 import { OUTPUT_WIDTH, OUTPUT_HEIGHT } from "./stage-constants.js";
 import { WIDE_FIT } from "./wideFit.js";
+import { LYRIC_CLEAR } from "./lyricClear.js";
 
 export const VERTICAL = Object.freeze({
   id: "9:16",
@@ -38,8 +39,13 @@ export const FORMATS = Object.freeze({ [VERTICAL.id]: VERTICAL, [WIDE.id]: WIDE 
 /** The format with this id; anything else is vertical. */
 export const formatOf = (id) => (Object.hasOwn(FORMATS, id) ? FORMATS[id] : VERTICAL);
 
-/** The camera zoom and label scale for one rig in one format. */
+/** The camera zoom, label scale and (when lyrics need the room) lift for one rig in one format. */
 export function framingFor(format, action) {
   const own = action && Object.hasOwn(format.fit, action) ? format.fit[action] : null;
-  return { zoom: own?.zoom ?? format.zoom, badgeScale: own?.badgeScale ?? format.badgeScale };
+  const clear = action && Object.hasOwn(LYRIC_CLEAR[format.id], action) ? LYRIC_CLEAR[format.id][action] : null;
+  return {
+    zoom: (own?.zoom ?? format.zoom) * (clear?.scale ?? 1),
+    badgeScale: own?.badgeScale ?? format.badgeScale,
+    ...(clear?.lift ? { lift: clear.lift } : {}),
+  };
 }

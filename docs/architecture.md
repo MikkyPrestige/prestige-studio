@@ -39,6 +39,7 @@ prestige-studio/
 │   │   ├── paramSpecs.js   # What can be set on each rig (fields, ranges, choices, default badge text), built from the registry (pure)
 │   │   ├── loadNote.js     # Wording of the "Loaded…" and start-up status lines; what counts as untouched starter text (pure)
 │   │   ├── problemGroups.js # One entry per kind of problem; typo renames and finding a cue in the text (pure)
+│   │   ├── lyricClear.js  # Which rigs are shown smaller or higher to stay clear of lyrics
 │   │   ├── beatGrid.js    # The beat and loudness of a song, from its samples (pure)
 │   │   ├── tighten.js     # Cuts onto the beat and transitions to the loudness (pure)
 │   │   ├── plainProblems.js # Problem lines with everyday names for the Simple view (pure)
