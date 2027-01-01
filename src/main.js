@@ -1,4 +1,5 @@
 import "./style.css";
+import { extendToSong, songLeftOver } from "./studio/songEnd.js";
 import pLogoUrl from "./assets/p-logo.jpg";
 import { DEFAULT_CUE_SHEET, loadCueSheet } from "./studio/schema.js";
 import { buildTimeline } from "./studio/timeline.js";
@@ -501,6 +502,7 @@ async function loadVoiceoverFile(file, { remember = true } = {}) {
   audioBuffer = null;
   audioEnv = null;
   voicePlan = null;
+  showSongLeft();
   renderFrameAt(0);
   setStatus(`Analysing ${file.name}...`);
 
@@ -509,6 +511,7 @@ async function loadVoiceoverFile(file, { remember = true } = {}) {
     if (loadId !== audioLoadId) return; // a newer file was chosen meanwhile
     audioBuffer = decoded;
     audioEnv = computeEnergyEnvelope(decoded);
+    showSongLeft();
     try { voicePlan = planVoiceGain(measureBuffer(decoded, 120)); } catch { voicePlan = null; } // only the readout depends on it
     if (remember) voiceoverStore.save(file); // so a reload (or a crashed tab) keeps it
     renderFrameAt(currentTime);
@@ -535,6 +538,7 @@ audioRemoveEl.addEventListener("click", async () => {
     clearSaved: () => voiceoverStore.clear(),
     refresh: () => {
       audioNameEl.textContent = "No audio";
+      showSongLeft();
       audioRemoveEl.hidden = true;
       audioCtrl.seek(currentTime);
       renderFrameAt(currentTime);
@@ -571,6 +575,19 @@ function renderProblems(problems) {
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 // The voiceover is trimmed or padded to the clip length on export; say so.
+const songLeftEl = document.getElementById("song-left");
+function showSongLeft() {
+  const left = songLeftOver(cueSheet, audioBuffer?.duration);
+  songLeftEl.hidden = !left;
+  if (left) document.getElementById("song-left-text").textContent = `The video stops ${left.toFixed(1)}s before the song ends.`;
+}
+document.getElementById("btn-play-out").addEventListener("click", () => {
+  if (!audioBuffer) return;
+  let sheet;
+  try { sheet = JSON.parse(appliedText); } catch { return; }
+  sheetUI.replaceText(JSON.stringify(extendToSong(sheet, audioBuffer.duration), null, 2), "The video now plays to the end of the song.");
+});
+
 function audioFitNote() {
   if (!audioBuffer) return "";
   if (cueSheet.audioStart) return ` This sheet plays it from ${cueSheet.audioStart.toFixed(1)}s.`;
@@ -610,6 +627,7 @@ function applyCueEditor() {
   timeline = makeTimeline(cueSheet);
   cueStrip.update(cueSheet, timeline);
   cuePanel?.refresh();
+  showSongLeft();
   audioCtrl.seek(0);
   renderFrameAt(0);
   const warn = result.warnings.length

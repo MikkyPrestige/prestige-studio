@@ -2291,3 +2291,7 @@ button.problem-cue,
 }
 .label-edit[hidden] { display: none; }
 .label-edit input { width: 100%; box-sizing: border-box; font-size: 16px; }
+
+/* The song is longer than the video. */
+.song-left { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex-basis: 100%; font-size: 13px; color: #ffd54a; }
+.song-left[hidden] { display: none; }
