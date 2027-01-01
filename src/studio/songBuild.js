@@ -9,6 +9,8 @@ import { spreadWordStarts } from "./transcript.js";
 export const MAX_SONG_LINES = 200;
 export const GAP_SEC = 3; // a longer silence in the lyrics gets its own visuals
 export const CUT_SEC = 5; // instrumental cuts aim for this length (4 to 6 s)
+export const LONG_CUT_SEC = 8; // with a mood's rigs, which should not run out
+const TAIL_SEC = 1.5; // after the last line this much music is an outro of its own
 const HOLD_SEC = 0.6; // a line stays up this long after it is sung, before a break
 const SHORT_CUE_SEC = 2.5; // shorter than this, two lines share a cue
 const MERGE_CHARS = 40; // two lines of large lyric text
@@ -275,7 +277,7 @@ export function buildSong(base, song, times, audioSec, { sets = DEFAULT_SETS, up
     let index = sections.findIndex((s, k) => k > before && k < after && s.lines.length === 0 && INSTRUMENTAL.has(s.kind));
     const kind = index >= 0 ? sections[index].kind : before < 0 ? "intro" : after >= sections.length ? "outro" : "break";
     if (index < 0) index = `gap-${from}`;
-    const n = Math.max(1, Math.round((to - from) / CUT_SEC));
+    const n = Math.max(1, Math.round((to - from) / (spares ? LONG_CUT_SEC : CUT_SEC)));
     for (let i = 0; i < n; i++) {
       slots.push({ start: from + ((to - from) * i) / n, end: from + ((to - from) * (i + 1)) / n, section: index, kind, lines: [] });
     }
@@ -290,7 +292,7 @@ export function buildSong(base, song, times, audioSec, { sets = DEFAULT_SETS, up
     }
     const last = i === lines.length - 1;
     const next = last ? duration : Math.max(start + MIN_CUE_SEC, times[i + 1].start - LEAD_SEC);
-    const silent = next - times[i].end > GAP_SEC;
+    const silent = next - times[i].end > (last ? TAIL_SEC : GAP_SEC);
     const end = silent ? Math.max(start + MIN_CUE_SEC, times[i].end + HOLD_SEC) : next;
     slots.push({ start, end, section: line.section, kind: sections[line.section].kind, lines: [i] });
     if (silent) quiet(end, next, line.section, last ? sections.length : lines[i + 1].section);

@@ -41,6 +41,7 @@ prestige-studio/
 │   │   ├── problemGroups.js # One entry per kind of problem; typo renames and finding a cue in the text (pure)
 │   │   ├── lyricClear.js  # Which rigs are shown smaller or higher to stay clear of lyrics
 │   │   ├── shot.js        # Punch-ins, second rigs and slow moves inside a cue (pure)
+│   │   ├── rigExtent.js   # How high and low each rig reaches, for keeping clear of the title (data)
 │   │   ├── pace.js        # Which cues get them, from the song's loudness (pure)
 │   │   ├── beatGrid.js    # The beat and loudness of a song, from its samples (pure)
 │   │   ├── tighten.js     # Cuts onto the beat and transitions to the loudness (pure)
@@ -78,6 +79,7 @@ prestige-studio/
 │   │   ├── songDraft.js    # What the Song builder remembers: lyrics, rigs, looks, heard words and taps
 │   │   ├── songLooks.js    # Song builder looks and the rig order for each song (pure)
 │   │   ├── moods.js        # Song builder moods: rigs per section and suited looks (pure data)
+│   │   ├── songEnd.js      # Playing a longer song to its end (pure)
 │   │   ├── tapTiming.js    # Moves a Tap along tap onto a clearly heard beat (pure)
 │   │   ├── validate.js     # Pure cue-sheet validator: errors, warnings, suggestions
 │   │   ├── timeline.js     # Camera timeline: eases between cues' shots, pure in time

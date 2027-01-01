@@ -5,7 +5,7 @@
 
 import { DEFAULT_SETS, parseSong, timeLines } from "./songBuild.js";
 import { LOOK_GROUPS, lookById, orderSets, pickLook } from "./songLooks.js";
-import { MOODS, moodById, moodRigs } from "./moods.js";
+import { NEUTRAL, moodById, moodRigs } from "./moods.js";
 
 const KEY = "prestige-studio/song-builder";
 const KEEP = "keep"; // leave the sheet's own look alone
@@ -73,7 +73,7 @@ export function createSongDraft(storage, random = Math.random) {
     /** With a mood: rigs to move on to once a section's own have all been shown. */
     get spares() {
       const m = moodById(mood);
-      return m ? [...new Set([...moodRigs(m), ...MOODS.flatMap(moodRigs)])] : null;
+      return m ? [...new Set([...moodRigs(m), ...NEUTRAL])] : null;
     },
     get lookSet() { return lookSet; },
     get look() { return currentLook(); },

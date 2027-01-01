@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ACTION_REGISTRY } from "../src/studio/actions.js";
-import { MOODS, moodById, moodRigs } from "../src/studio/moods.js";
+import { HAND_PICKED, MOODS, NEUTRAL, moodById, moodRigs } from "../src/studio/moods.js";
 import { DEFAULT_SETS, buildSong, parseSong, timeLines } from "../src/studio/songBuild.js";
 import { lookById } from "../src/studio/songLooks.js";
 import { createSongDraft } from "../src/studio/songDraft.js";
@@ -11,7 +11,9 @@ const MUSIC = Object.keys(ACTION_REGISTRY).filter((id) => ACTION_REGISTRY[id].ca
 describe("moods", () => {
   it("every music rig is in a mood, and every rig named is a music rig", () => {
     const named = new Set(MOODS.flatMap(moodRigs));
-    expect(MUSIC.filter((id) => !named.has(id))).toEqual([]);
+    expect(MUSIC.filter((id) => !named.has(id) && !HAND_PICKED.includes(id))).toEqual([]);
+    expect(HAND_PICKED.filter((id) => named.has(id))).toEqual([]);
+    expect(NEUTRAL.filter((id) => !MUSIC.includes(id))).toEqual([]);
     expect([...named].filter((id) => !MUSIC.includes(id))).toEqual([]);
   });
   it("each has rigs for every kind of section and looks that read", () => {
@@ -60,11 +62,27 @@ describe("a long verse", () => {
     const song = parseSong(lyrics);
     const times = timeLines(song.lines, [], 120);
     const m = moodById("smooth");
-    const spares = [...new Set([...moodRigs(m), ...MOODS.flatMap(moodRigs)])];
+    const spares = [...new Set([...moodRigs(m), ...NEUTRAL])];
     const { sheet } = buildSong({ accent: "#D4AF37" }, song, times, 120, { sets: m.sets, spares });
     const other = sheet.cues.filter((c) => c.section !== "chorus").map((c) => c.action);
     expect(other.length).toBeGreaterThan(m.sets.verse.length);
     expect(new Set(other).size).toBe(other.length);
     expect(other.some((id) => m.sets.chorus.includes(id))).toBe(false);
+  });
+});
+
+describe("the end of a song", () => {
+  const song = parseSong("[Verse]\nwe go all night\nand then we stop");
+  const build = (audioSec, taps) => buildSong({ accent: "#D4AF37" }, song, timeLines(song.lines, [], audioSec, taps), audioSec).sheet;
+  it("plays out with visuals of its own, without the last lyric", () => {
+    const sheet = build(30, [1, 5]);
+    const last = sheet.cues.at(-1);
+    expect(sheet.duration).toBe(30);
+    expect(last.section).toBe("outro");
+    expect(last.caption).toBeUndefined();
+    expect(last.end).toBe(30);
+  });
+  it("even when only a couple of seconds are left", () => {
+    expect(build(10.5, [1, 5]).cues.at(-1).section).toBe("outro");
   });
 });

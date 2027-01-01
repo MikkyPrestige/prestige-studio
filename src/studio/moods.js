@@ -25,7 +25,7 @@ export const MOODS = Object.freeze([
   }),
   mood("joy", "Joy", ["goldenhour", "cashout", "voltage"], {
     intro: ["OPEN_ROAD", "WAKE_UP_CALL"],
-    verse: ["HEART_PULSE", "OPENING_DOORS", "WEEK_LOOP", "CHAT_BUBBLES", "VICTORY_LAP", "GM_SUNRISE"],
+    verse: ["HEART_PULSE", "OPENING_DOORS", "WEEK_LOOP", "CHAT_BUBBLES", "VICTORY_LAP"],
     prechorus: ["CHEER_CLAP", "STEP_RING"],
     chorus: ["HANDS_UP", "TOAST_GLASSES", "FIREWORKS", "CORK_POP"],
     bridge: ["LONG_TABLE", "SPARKLER_TRAILS"],
@@ -48,11 +48,23 @@ export const MOODS = Object.freeze([
     chorus: ["MOSAIC_TILES", "PEOPLE_CIRCLE", "CROWD_LIGHTS", "FIREWORKS"],
     bridge: ["LINKED_GLOBE", "LONG_TABLE"],
     break: ["PHONE_CROWD", "DRUM_KIT"],
-    outro: ["GM_SUNRISE", "PEOPLE_CIRCLE"],
+    outro: ["PEOPLE_CIRCLE", "LINKED_GLOBE"],
   }),
 ]);
 
 export const moodById = (id) => MOODS.find((m) => m.id === id) ?? null;
+
+/** Rigs with words or a story of their own: no mood brings them, a person picks them. */
+export const HAND_PICKED = Object.freeze(["GM_SUNRISE"]);
+
+/** Instruments, studio gear and plain light: fit any song, so any mood may borrow them. */
+export const NEUTRAL = Object.freeze([
+  "VINYL_RECORD", "CASSETTE_REELS", "RADIO_DIAL", "HEADPHONES", "KEYBOARD_ROLL", "DAW_TIMELINE", "MICROPHONE",
+  "GUITAR_STRINGS", "LASER_HARP", "CHORD_PRISM", "RADIAL_EQ_HALO", "EQ_LED_BARS", "OSCILLOSCOPE", "STAGE_LIGHTS",
+  "CROWD_LIGHTS", "SYNTH_KNOBS", "STEP_RING", "DRUM_KIT", "SUBWOOFER_CONE", "SOUND_TUNNEL", "DJ_DECKS",
+  "DRUM_PAD_MATRIX", "MIXER_FADERS", "VU_NEEDLE", "METRONOME", "PATCH_BAY", "SILK_CURRENT", "ZITHER_STRINGS",
+  "MOON_WATER", "RISING_LANTERNS", "OPEN_ROAD",
+]);
 
 /** A mood's rigs, each once, in the order its sections list them. */
 export const moodRigs = (m) => [...new Set(Object.values(m.sets).flat())];
