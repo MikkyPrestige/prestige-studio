@@ -36,7 +36,7 @@ const FRAME_SEC = 1 / OUTPUT_FPS;
 const LONG_CLIP_SEC = 180;
 
 const TOP_LEVEL_KEYS = ["title", "accent", "duration", "transition", "transitionStyle", "captionY", "captionHighlight", "captionStyle", "captionFont", "captionSize", "background", "logo", "brand", "format", "audioStart", "cues"];
-const CUE_KEYS = ["start", "end", "action", "caption", "wordStarts", "params", "transitionStyle", "section", "background"];
+const CUE_KEYS = ["start", "end", "action", "caption", "wordStarts", "params", "transitionStyle", "section", "background", "punch", "punchRig", "drift"];
 const SHARED_PARAM_KEYS = Object.keys(PARAM_LIMITS);
 const LABEL_KEYS = ["label", "labels"];
 const OTHER_RIG_KEYS = ["shape", "count", "style", "bpm", "freq"];
@@ -412,6 +412,17 @@ export function validateCueSheet(input) {
       }
     }
 
+    // a closer shot part way through the cue, a second rig there, or a slow move in (pace.js)
+    let punch, punchRig;
+    if (raw.punch !== undefined) {
+      if (Number.isFinite(raw.punch) && raw.punch > raw.start && raw.punch < raw.end) punch = raw.punch;
+      else W("punch", '"punch" must be a time in seconds inside the cue, so it is ignored.');
+    }
+    if (raw.punchRig !== undefined) {
+      if (Object.hasOwn(ACTION_REGISTRY, raw.punchRig)) punchRig = raw.punchRig;
+      else W("punchRig", `Unknown rig ${JSON.stringify(raw.punchRig)} in "punchRig", so it is ignored.`);
+    }
+
     // a misnamed rig still holds its place, so it does not also report an empty stage
     if (timingOk && action !== null) {
       cues.push({
@@ -425,6 +436,9 @@ export function validateCueSheet(input) {
         transitionStyle: STYLE_IDS.includes(raw.transitionStyle) ? raw.transitionStyle : undefined,
         section: typeof raw.section === "string" ? raw.section : undefined,
         background,
+        punch,
+        punchRig,
+        drift: raw.drift === true,
       });
     }
   });
@@ -517,9 +531,10 @@ export function validateCueSheet(input) {
     audioStart,
     brand: sheetBrand,
     format: sheetFormat,
-    cues: cues.map(({ start, end, action, caption, wordStarts, params, transitionStyle, section, background }) => ({
+    cues: cues.map(({ start, end, action, caption, wordStarts, params, transitionStyle, section, background, punch, punchRig, drift }) => ({
       start, end, action, caption, ...(wordStarts ? { wordStarts } : {}), params,
       ...(transitionStyle ? { transitionStyle } : {}), ...(section ? { section } : {}), ...(background ? { background } : {}),
+      ...(punch !== undefined ? { punch, ...(punchRig ? { punchRig } : {}) } : {}), ...(drift ? { drift } : {}),
     })),
   };
   return result();

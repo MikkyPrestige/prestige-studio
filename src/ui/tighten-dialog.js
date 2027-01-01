@@ -2,6 +2,7 @@
 
 import { analyseSong, monoSamples } from "../studio/beatGrid.js";
 import { tighten } from "../studio/tighten.js";
+import { pace } from "../studio/pace.js";
 import { TRANSITION_STYLES } from "../studio/transitions.js";
 import { btn, h, makeDialog } from "./dom.js";
 
@@ -19,9 +20,15 @@ export function createTightenDialog({ getAudio, getText, apply }) {
   const styleBox = h("input", { type: "checkbox", checked: true });
   const cutsText = h("span");
   const styleText = h("span");
+  const paceBox = h("input", { type: "checkbox", checked: true });
+  const paceText = h("span");
+  const rigBox = h("input", { type: "checkbox", checked: true });
+  const rigText = h("span");
   const choices = h("div", { class: "tighten-choices" },
     h("label", {}, cutsBox, cutsText),
-    h("label", {}, styleBox, styleText));
+    h("label", {}, styleBox, styleText),
+    h("label", {}, paceBox, paceText),
+    h("label", {}, rigBox, rigText));
   const list = h("ul", { class: "tighten-list" });
   const details = h("details", {}, h("summary", { text: "Show each change" }), list);
   const go = btn("Apply", () => run());
@@ -42,7 +49,12 @@ export function createTightenDialog({ getAudio, getText, apply }) {
     } catch { return null; }
   };
 
-  const plan = () => tighten(parse(), song, { cuts: cutsBox.checked, transitions: styleBox.checked });
+  // cuts and transitions first, so the punches are placed inside the final cues
+  const plan = () => {
+    const tight = tighten(parse(), song, { cuts: cutsBox.checked, transitions: styleBox.checked });
+    const paced = pace(tight.sheet, song, { punches: paceBox.checked, secondRig: rigBox.checked });
+    return { ...tight, ...paced };
+  };
 
   function show() {
     const sheet = parse();
@@ -58,22 +70,34 @@ export function createTightenDialog({ getAudio, getText, apply }) {
     const clear = song.clear.map(([a, b]) => `${clock(a)} to ${clock(b)}`).join(", ");
     summary.textContent = `${Math.round(song.bpm)} BPM. ${clear ? `Beat clear from ${clear}.` : "No clear beat found, so cuts stay where they are."}`
       + (all.unclear && clear ? ` ${plural(all.unclear, "cut")} outside that ${all.unclear === 1 ? "is" : "are"} left alone.` : "");
+    const full = pace(all.sheet, song);
+    paceText.textContent = full.punched.length || full.drifted.length
+      ? `Pace by loudness: ${plural(full.punched.length, "punch-in")} on chorus and loud lines, ${plural(full.drifted.length, "slow move")} on quiet ones`
+      : "No line stands out enough to change the pace";
+    rigText.textContent = full.swapped.length
+      ? `Second rig on the last chorus (${plural(full.swapped.length, "line")})`
+      : "No second rig for the last chorus";
+    rigBox.disabled = !paceBox.checked || !full.swapped.length;
     const chosen = plan();
     list.replaceChildren(
       ...chosen.moved.map((m) => h("li", { text: `Cue ${m.cue}: starts ${m.from.toFixed(2)} → ${m.to.toFixed(2)} s` })),
-      ...chosen.styled.map((s) => h("li", { text: `Cue ${s.cue}: ${styleName(s.style)} (song ${s.kind === "hit" ? "jumps" : "drops"})` })));
+      ...chosen.styled.map((s) => h("li", { text: `Cue ${s.cue}: ${styleName(s.style)} (song ${s.kind === "hit" ? "jumps" : "drops"})` })),
+      ...chosen.punched.map((p) => h("li", { text: `Cue ${p.cue}: closer at ${p.at.toFixed(2)} s${chosen.swapped.some((w) => w.cue === p.cue) ? `, as ${chosen.swapped.find((w) => w.cue === p.cue).rig}` : ""}` })),
+      ...chosen.drifted.map((d) => h("li", { text: `Cue ${d.cue}: slow move in` })));
     details.hidden = !list.children.length;
     go.disabled = !list.children.length;
     undo.hidden = !(last && last.after === getText());
   }
   cutsBox.addEventListener("change", show);
   styleBox.addEventListener("change", show);
+  paceBox.addEventListener("change", show);
+  rigBox.addEventListener("change", show);
 
   function run() {
     const before = getText();
     const done = plan();
     const after = JSON.stringify(done.sheet, null, 2);
-    const result = apply(after, `Moved ${plural(done.moved.length, "cut")}, changed ${plural(done.styled.length, "transition")}.`);
+    const result = apply(after, `Moved ${plural(done.moved.length, "cut")}, changed ${plural(done.styled.length, "transition")}, added ${plural(done.punched.length, "punch-in")}.`);
     if (result !== true) { summary.textContent = result; return; }
     last = { before, after };
     dlg.close();
