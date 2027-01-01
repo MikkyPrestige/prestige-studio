@@ -155,6 +155,16 @@ import * as corkPop from "./music/cork-pop.js";
 import * as sparklerTrails from "./music/sparkler-trails.js";
 import * as longTable from "./music/long-table.js";
 import * as marqueeSign from "./music/marquee-sign.js";
+import * as tiltingRoom from "./music/tilting-room.js";
+import * as fracturedGrid from "./music/fractured-grid.js";
+import * as strobeBeams from "./music/strobe-beams.js";
+import * as offbeatFigure from "./music/offbeat-figure.js";
+import * as silkCurrent from "./music/silk-current.js";
+import * as zitherStrings from "./music/zither-strings.js";
+import * as risingLanterns from "./music/rising-lanterns.js";
+import * as moonWater from "./music/moon-water.js";
+import * as openRoad from "./music/open-road.js";
+import * as handsUp from "./music/hands-up.js";
 
 export const RIG_MODULES = [
   monolith,
@@ -274,6 +284,7 @@ export const RIG_MODULES = [
   closingBell, chatBubbles, longPost, victoryLap, weekLoop, tasteGem, yearCalendar,
   toastGlasses, fireworks, phoneCrowd, gmSunrise, dipClimb, blockTower, peopleCircle, chainRescue, coinStack,
   cheerClap, firmGrip, headQuestions, hushAndRoar, wakeUpCall, lowPointRide, handShake, rainToast, bagAndPlan, corkPop, sparklerTrails, longTable, marqueeSign,
+  tiltingRoom, fracturedGrid, strobeBeams, offbeatFigure, silkCurrent, zitherStrings, risingLanterns, moonWater, openRoad, handsUp,
 ];
 
 // Construction order for ActionRig: every part of every module.

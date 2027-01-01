@@ -2,7 +2,7 @@
 
 > Generated from `ACTION_REGISTRY` in `src/studio/rigs/registry.js` by `npm run docs:rigs`. Do not edit by hand.
 
-All **153 action rigs** (20 motion, 78 LUKSO / Universal Profile, 55 music) accepted in a cue sheet.
+All **163 action rigs** (20 motion, 78 LUKSO / Universal Profile, 65 music) accepted in a cue sheet.
 
 ---
 
@@ -47,7 +47,7 @@ The editor checks the sheet as you type and lists problems under it. **Errors** 
 
 ## Badge overrides (LUKSO rigs only)
 
-The 78 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 55 music rigs have no text, so `label` and `labels` do nothing there.
+The 78 LUKSO / Universal Profile rigs draw text badges. The 20 motion rigs and 65 music rigs have no text, so `label` and `labels` do nothing there.
 
 | Key | Type | Effect |
 | :--- | :--- | :--- |
@@ -166,7 +166,7 @@ Text is uppercased automatically.
 | `ISSUED_LIST` | A creator profile with a trunk and elbow branches to three issued token blocks of three different shapes. For each asset a branch grows, the block appears, then an entry with the same shape mark joins the creator's list on the right. | label, labels. label: "ISSUED ASSETS"; labels: "LSP12 LIST" |
 | `CROSS_LINK` | A token (octahedron) sends a packet to its creator profile, which pulses; a second packet runs on to the creator's list of three chips. The chip with the same shape mark lights with a frame and a tick. A second, dim token of a different shape sits unlinked and never lights. | label, labels. label: "TOKEN > CREATOR > LIST"; labels: "CHECK THE CROSS-LINK" |
 
-## Music rigs (55)
+## Music rigs (65)
 
 Built to sit under a song. With a track loaded in the voiceover slot they follow its loudness (`react` sets how much; `react: 0` uses the built-in pattern). Without audio they still move.
 
@@ -227,6 +227,16 @@ Built to sit under a song. With a track loaded in the voiceover slot they follow
 | `SPARKLER_TRAILS` | Sparklers trace loops of light across the frame and throw sparks from their tips. For new year, night parties and outros. | none |
 | `LONG_TABLE` | A long table seen from above fills with plates, glasses and people round it. For dinners, gatherings and good people near. | none |
 | `MARQUEE_SIGN` | A theatre sign with bulbs chasing round its edge and a big play button in the middle. For out now, premieres and links. | none |
+| `TILTING_ROOM` | A room of frames that leans one way and snaps back on the beat, further in loud parts. For a hard verse or a drop. | none |
+| `FRACTURED_GRID` | A floor grid running to a low sun, cracked down the middle; the break jumps with the beat. | none |
+| `STROBE_BEAMS` | Lamps overhead throwing beams that sweep and cut in and out on the beat. For a club drop. | none |
+| `OFFBEAT_FIGURE` | A head and shoulders with two echoes slipping out of step behind it, and torn lines beside them. | none |
+| `SILK_CURRENT` | Ribbons of light flowing across the frame and swelling with the song. For a smooth, floating verse. | none |
+| `ZITHER_STRINGS` | Long strings on movable bridges, plucked one after another so each one ripples. | none |
+| `RISING_LANTERNS` | Paper lanterns drifting up and glowing brighter with the song. For a quiet lift or a wish. | none |
+| `MOON_WATER` | A moon over still water, with rings opening below it and its broken reflection. | none |
+| `OPEN_ROAD` | A road running to a sun on the horizon, its centre line rushing towards you. | none |
+| `HANDS_UP` | Raised hands swaying together and jumping higher in loud parts. For a chorus everyone sings. | none |
 
 ---
 

@@ -49,6 +49,8 @@ describe("rig modules", () => {
     for (const rel of moduleFiles) {
       const folder = rel.split("/")[0];
       const ids = [...source(rel).matchAll(/\n {2}([A-Z][A-Z0-9_]+): \{\n {4}category: "(\w+)"/g)];
+      // moodRig() writes the entry itself, always as a music rig.
+      for (const [, id] of source(rel).matchAll(/\bmoodRig\(\s*"([A-Z][A-Z0-9_]+)"/g)) ids.push([id, id, "music"]);
       expect(ids.length, rel).toBeGreaterThan(0);
       for (const [, id, category] of ids) expect(category, `${id} in ${rel}`).toBe(folder);
     }
