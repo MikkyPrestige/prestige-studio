@@ -18,7 +18,7 @@ under the timeline, a *Sheet* box and a *Cue* box. *Sheet*: title, accent colour
 
 **Tap a label**: on rigs with labels, a tap on a label in the preview opens a box for that text alone; Enter or tapping away saves, Escape keeps the old one. On a wide sheet the full-page card opens on that label's box.
 
-**Thumbnail**: the **Thumbnail** button saves a 1280×720 PNG for YouTube from the moment the preview is paused on: the rig on the right, the title stacked on the left with its last word in the accent colour, and a small line under it. Title, small line, font and size are editable before saving, for vertical sheets too.
+**Thumbnail**: the **Thumbnail** button saves a 1280×720 PNG for YouTube from any moment of the video: drag *Moment* (or step frame by frame) without leaving the screen. The title is beside the rig or *Stacked* under it, with its last word in the accent colour, and a small line under it; the rig is sized to the room the title leaves. Title and small line each have a size, and tapping the picture shows it full screen. It works for vertical sheets too.
 
 **Caption fonts and size**: the Sheet panel picks one of six typefaces and a size (60 to 160%) for captions and lyrics, the same in the preview and the MP4.
 

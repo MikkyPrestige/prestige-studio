@@ -42,7 +42,6 @@ import { createLabelEditor } from "./ui/label-edit.js";
 import { labelField, labelValue } from "./studio/labelText.js";
 import { createThumbnailDialog } from "./ui/thumbnail-dialog.js";
 import { createTightenDialog } from "./ui/tighten-dialog.js";
-import { THUMB_FRAMING } from "./studio/thumbnail.js";
 import { defaultLowMemory } from "./studio/transcribe.js";
 import { queueJob, takeResult } from "./studio/captionsHandoff.js";
 import { INTERRUPTED_MESSAGE, takeInterrupted } from "./studio/crashGuard.js";
@@ -729,14 +728,27 @@ sheetBarEl.insertBefore(
 );
 
 const thumbnailDialog = createThumbnailDialog({
-  capture: () => {
+  info: () => {
     pausePlayback();
+    return {
+      title: cueSheet.title || "", accent: cueSheet.accent || "#FF2975", brand: cueSheet.brand !== false,
+      time: currentTime, duration: cueSheet.duration,
+    };
+  },
+  // A still of the moment `time`; the preview moves there too.
+  capture: (time, framing) => {
+    pausePlayback();
+    if (time !== currentTime) {
+      cueTools.clearNote();
+      audioCtrl.seek(time);
+      currentTime = time;
+    }
     const frame = stage.captureStill(
-      THUMB_FRAMING, currentTime, getActiveCue(currentTime),
+      framing, currentTime, getActiveCue(currentTime),
       shiftEnvelope(audioEnv, cueSheet.audioStart), timeline.cameraAt(currentTime),
     );
     renderFrameAt(currentTime); // the preview gets its own shape back
-    return frame && { frame, title: cueSheet.title || "", accent: cueSheet.accent || "#FF2975", brand: cueSheet.brand !== false };
+    return frame;
   },
   setStatus,
   isBusy: () => btnApplyCuesEl.disabled,
