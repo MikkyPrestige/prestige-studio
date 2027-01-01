@@ -11,10 +11,10 @@
 // white all give the same lift. A white accent gives a neutral grey, not a
 // glare that the ivory captions would disappear into.
 
-import { CHORUS_PALETTES, PALETTES } from "./palettes.js";
+import { CHORUS_PALETTES, PALETTES, VERSE_PALETTES } from "./palettes.js";
 
 // the picker's palettes plus the brighter copies a chorus cue can wear
-const ALL_PALETTES = { ...PALETTES, ...CHORUS_PALETTES };
+const ALL_PALETTES = { ...PALETTES, ...CHORUS_PALETTES, ...VERSE_PALETTES };
 
 export const DEFAULT_BACKGROUND = "void";
 

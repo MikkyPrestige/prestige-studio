@@ -1,29 +1,32 @@
 // The looks the Song builder dresses a song in, and the order it takes its rigs
-// in. A look is a background, the background its choruses switch
-// to, an accent, a lyric font and a transition that were chosen together. Pure: no DOM, randomness comes from the caller.
+// in. A look is a background, one for each part of the song (verses, choruses and
+// the stretches nobody sings), an accent, a lyric font and a transition that were
+// chosen together. Pure: no DOM, randomness comes from the caller.
 
-const look = (id, name, group, background, chorus, accent, font, transition, size = 100) =>
-  Object.freeze({ id, name, group, background, chorus, accent, font, transition, size });
+// A look whose chorus is a brighter copy of itself sings its verses on a deeper
+// copy, so the step into the chorus can be seen.
+const look = (id, name, group, background, chorus, rest, accent, font, transition, size = 100) =>
+  Object.freeze({ id, name, group, background, chorus, rest, verse: chorus === `${background}-lift` ? `${background}-deep` : background, accent, font, transition, size });
 
 export const SONG_LOOKS = Object.freeze([
-  look("vault", "Vault", "Music", "forest", "copper", "#D4AF37", "anton", "zoomin"),
-  look("afterburn", "Afterburn", "Music", "cobalt", "cobalt-lift", "#FF8A1F", "bebas", "slide", 120),
-  look("cashout", "Cash Out", "Music", "copper", "copper-lift", "#FFE14D", "grotesk", "wipe"),
-  look("voltage", "Voltage", "Music", "azure", "azure-lift", "#A6E22E", "montserrat", "whip"),
-  look("lowtide", "Low Tide", "Music", "ocean", "ocean-lift", "#FF8A1F", "playfair", "ripple"),
-  look("nightshift", "Night Shift", "Music", "emerald", "emerald-lift", "#55B6FF", "grotesk", "iris"),
-  look("coolmoney", "Cool Money", "Music", "cobalt", "azure", "#4DE8B0", "montserrat", "flash"),
-  look("acidrain", "Acid Rain", "Music", "acid", "acid-lift", "#3DD6F5", "bebas", "tilt", 120),
-  look("frontline", "Front Line", "Music", "storm", "storm-lift", "#FF8A1F", "anton", "tilt"),
-  look("jadenight", "Jade Night", "Music", "jade", "jade-lift", "#D4AF37", "playfair", "ink"),
-  look("goldenhour", "Golden Hour", "Music", "golden", "golden-lift", "#4DE8B0", "montserrat", "leak"),
-  look("firstlight", "First Light", "Music", "firstlight", "firstlight-lift", "#D4AF37", "playfair", "bloom"),
-  look("stormlight", "Storm Light", "Music", "storm", "storm-lift", "#55B6FF", "grotesk", "bloom"),
-  look("daybreak", "Daybreak", "Music", "firstlight", "firstlight-lift", "#A6E22E", "anton", "leak"),
-  look("dusk", "Dusk", "LUKSO", "dusk", "nightfall", "#FF2975", "anton", "zoom"),
-  look("afterglow", "Afterglow", "LUKSO", "nightfall", "nightfall-lift", "#FF6B5E", "montserrat", "doors"),
-  look("aurora", "Aurora", "LUKSO", "aurora", "aurora-lift", "#FF2975", "grotesk", "spin"),
-  look("signal", "Signal", "LUKSO", "royal", "royal-lift", "#E83AC8", "bebas", "glitch", 120),
+  look("vault", "Vault", "Music", "forest", "copper", "midnight", "#D4AF37", "anton", "zoomin"),
+  look("afterburn", "Afterburn", "Music", "cobalt", "cobalt-lift", "midnight", "#FF8A1F", "bebas", "slide", 120),
+  look("cashout", "Cash Out", "Music", "copper", "copper-lift", "forest", "#FFE14D", "grotesk", "wipe"),
+  look("voltage", "Voltage", "Music", "azure", "azure-lift", "storm", "#A6E22E", "montserrat", "whip"),
+  look("lowtide", "Low Tide", "Music", "ocean", "ocean-lift", "forest", "#FF8A1F", "playfair", "ripple"),
+  look("nightshift", "Night Shift", "Music", "forest", "emerald-lift", "midnight", "#55B6FF", "grotesk", "iris"),
+  look("coolmoney", "Cool Money", "Music", "cobalt", "azure", "midnight", "#4DE8B0", "montserrat", "flash"),
+  look("acidrain", "Acid Rain", "Music", "acid", "acid-lift", "storm", "#3DD6F5", "bebas", "tilt", 120),
+  look("frontline", "Front Line", "Music", "storm", "storm-lift", "ocean", "#FF8A1F", "anton", "tilt"),
+  look("jadenight", "Jade Night", "Music", "jade", "jade-lift", "midnight", "#D4AF37", "playfair", "ink"),
+  look("goldenhour", "Golden Hour", "Music", "golden", "golden-lift", "cobalt", "#4DE8B0", "montserrat", "leak"),
+  look("firstlight", "First Light", "Music", "firstlight", "firstlight-lift", "forest", "#D4AF37", "playfair", "bloom"),
+  look("stormlight", "Storm Light", "Music", "storm", "storm-lift", "midnight", "#55B6FF", "grotesk", "bloom"),
+  look("daybreak", "Daybreak", "Music", "firstlight", "firstlight-lift", "ocean", "#A6E22E", "anton", "leak"),
+  look("dusk", "Dusk", "LUKSO", "dusk", "nightfall", "royal", "#FF2975", "anton", "zoom"),
+  look("afterglow", "Afterglow", "LUKSO", "nightfall", "nightfall-lift", "royal", "#FF6B5E", "montserrat", "doors"),
+  look("aurora", "Aurora", "LUKSO", "aurora", "aurora-lift", "royal", "#FF2975", "grotesk", "spin"),
+  look("signal", "Signal", "LUKSO", "royal", "royal-lift", "nightfall", "#E83AC8", "bebas", "glitch", 120),
 ]);
 
 export const LOOK_GROUPS = Object.freeze(["Music", "LUKSO"]);

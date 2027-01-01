@@ -170,18 +170,32 @@ export const PALETTES = {
 // A song's chorus can wear a brighter copy of its background: every colour
 // scaled up and the corners darkened less. They are set on single cues by the
 // Song builder and are not in the picker. The number is how much brighter.
-const brighter = (id, by) => {
+const scaled = (id, by) => {
   const p = PALETTES[id];
   const up = (hex) => `#${[1, 3, 5].map((i) => Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * by)).toString(16).padStart(2, "0")).join("").toUpperCase()}`;
   return {
-    ...p, label: `${p.label}, brighter`, hint: `${p.label} lifted for a chorus`, vig: p.vig / 2,
+    ...p,
     stops: p.stops.map(([at, hex]) => [at, up(hex)]),
     spots: p.spots.map((spot) => ({ ...spot, hex: up(spot.hex) })),
   };
 };
+
+const brighter = (id, by) => {
+  const p = PALETTES[id];
+  return { ...scaled(id, by), label: `${p.label}, brighter`, hint: `${p.label} lifted for a chorus`, vig: p.vig / 2 };
+};
+const deeper = (id) => {
+  const p = PALETTES[id];
+  return { ...scaled(id, DEEP_BY), label: `${p.label}, deeper`, hint: `${p.label} dimmed for a verse` };
+};
+const DEEP_BY = 0.68;
 
 export const CHORUS_PALETTES = Object.fromEntries(Object.entries({
   midnight: 1.3, cobalt: 1.5, azure: 1.25, copper: 1.3, ocean: 1.3, emerald: 1.3,
   nightfall: 1.3, aurora: 1.5, royal: 1.3,
   acid: 1.4, jade: 1.35, golden: 1.2, firstlight: 1.25, storm: 1.3,
 }).map(([id, by]) => [`${id}-lift`, brighter(id, by)]));
+
+// The other step: verses on a dimmed copy of the backgrounds whose chorus is the
+// brighter one. Also set on single cues only.
+export const VERSE_PALETTES = Object.fromEntries(Object.keys(CHORUS_PALETTES).map((lift) => lift.replace("-lift", "")).map((id) => [`${id}-deep`, deeper(id)]));

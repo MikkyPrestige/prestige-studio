@@ -26,6 +26,8 @@ export function extendToSong(sheet, audioSec) {
   const used = new Set(next.cues.map((c) => c.action));
   const fresh = OUTRO_RIGS.filter((id) => !used.has(id));
   const rigs = fresh.length ? fresh : OUTRO_RIGS;
+  // stay on whatever the sheet's own instrumentals stand on
+  const back = next.cues.findLast((c) => !c.caption && c.background)?.background;
   const n = Math.max(1, Math.round((end - from) / CUT_SEC));
   for (let i = 0; i < n; i++) {
     next.cues.push({
@@ -33,6 +35,7 @@ export function extendToSong(sheet, audioSec) {
       end: i === n - 1 ? end : round2(from + ((end - from) * (i + 1)) / n),
       action: rigs[i % rigs.length],
       section: "outro",
+      ...(back ? { background: back } : {}),
     });
   }
   next.duration = end;

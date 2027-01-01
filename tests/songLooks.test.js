@@ -4,7 +4,7 @@ import { createSongDraft } from "../src/studio/songDraft.js";
 import * as THREE from "three";
 import { DEFAULT_SETS, buildSong, parseSong, timeLines } from "../src/studio/songBuild.js";
 import { accentStatus } from "../src/studio/looks.js";
-import { CHORUS_PALETTES, PALETTES } from "../src/studio/palettes.js";
+import { CHORUS_PALETTES, PALETTES, VERSE_PALETTES } from "../src/studio/palettes.js";
 import { BACKGROUNDS, accentBlend, isPalette, luminance, paletteAt, resolveBackground } from "../src/studio/background.js";
 import { PrestigeStage } from "../src/studio/stage.js";
 import { applySheetField } from "../src/studio/sheetEdit.js";
@@ -222,5 +222,41 @@ describe("the stage behind a cue with its own background", () => {
     s.renderAt(1, own, null, null, { from: plain, k: 0.5 });
     expect(s.seen[0]).toBe(forest);
     expect(s.seen[1]).not.toBe(forest);
+  });
+});
+
+describe("a background for each part of the song", () => {
+  const mean = (id) => [0.1, 0.5, 0.9].reduce((sum, v) => sum + luminance(paletteAt(id, 0.5, v)), 0);
+
+  it("every look has three that differ and keep the accent readable", () => {
+    for (const l of SONG_LOOKS) {
+      expect(new Set([l.verse, l.chorus, l.rest]).size, l.id).toBe(3);
+      for (const id of [l.verse, l.chorus, l.rest]) {
+        expect(isPalette(id), `${l.id} ${id}`).toBe(true);
+        expect(accentStatus(id, l.accent).level, `${l.id} ${id}`).toBe("good");
+        expect(accentBlend(id, l.accent).blends, `${l.id} ${id}`).toBe(false);
+      }
+      expect(PALETTES[l.rest].group, l.id).toBe(l.group);
+    }
+  });
+
+  it("makes a deeper verse darker, and keeps it out of the picker", () => {
+    for (const id of Object.keys(VERSE_PALETTES)) {
+      expect(mean(id), id).toBeLessThan(mean(id.replace("-deep", "")));
+      expect(BACKGROUNDS, id).not.toContain(id);
+    }
+  });
+
+  it("is what the builder puts on verses, choruses and instrumentals", () => {
+    const song = parseSong("[Verse]\none\n[Chorus]\ntwo\n[Verse]\nthree");
+    const times = [12, 16, 20].map((start) => ({ start, end: start + 2, source: "tap" }));
+    const { sheet } = buildSong({ background: "cobalt" }, song, times, 40, { verseBackground: "cobalt-deep", chorusBackground: "cobalt-lift", restBackground: "midnight" });
+    for (const c of sheet.cues) {
+      const want = !c.caption ? "midnight" : c.section === "chorus" ? "cobalt-lift" : "cobalt-deep";
+      expect(c.background, `${c.start} ${c.caption}`).toBe(want);
+    }
+    expect(sheet.cues.some((c) => !c.caption)).toBe(true);
+    const checked = validateCueSheet(JSON.stringify(sheet));
+    expect([...checked.errors, ...checked.warnings]).toEqual([]);
   });
 });

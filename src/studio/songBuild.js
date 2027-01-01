@@ -265,7 +265,7 @@ export function timeLines(lines, heard, audioSec, taps = [], { estimateWords = f
  * Everything else on `base` (title, accent, background, format, logo) is kept.
  * @returns {{ sheet: object|null, notes: string[] }}
  */
-export function buildSong(base, song, times, audioSec, { sets = DEFAULT_SETS, upper = true, chorusBackground, spares = null } = {}) {
+export function buildSong(base, song, times, audioSec, { sets = DEFAULT_SETS, upper = true, chorusBackground, verseBackground, restBackground, spares = null } = {}) {
   const { sections, lines } = song;
   if (lines.length === 0 || times.length !== lines.length || !(audioSec > 0)) return { sheet: null, notes: ["Type the lyrics and load the song first."] };
   const duration = durationFor(audioSec);
@@ -345,13 +345,15 @@ export function buildSong(base, song, times, audioSec, { sets = DEFAULT_SETS, up
     return cue;
   });
 
-  if (chorusBackground) {
-    // the chorus lines, and a pause in the middle of the same chorus
+  if (chorusBackground || verseBackground || restBackground) {
+    // each part of the song stands on its own background; a pause in the middle
+    // of a chorus belongs to the chorus
     const sung = (i) => slots[i]?.lines.length > 0;
     slots.forEach((slot, i) => {
       const inside = !sung(i) && sung(i - 1) && sung(i + 1) && slots[i - 1].section === slots[i + 1].section;
       const own = sung(i) ? slot : inside ? slots[i - 1] : null;
-      if (own?.kind === "chorus") cues[i].background = chorusBackground;
+      const back = own?.kind === "chorus" ? chorusBackground : sung(i) ? verseBackground : restBackground;
+      if (back && back !== base.background) cues[i].background = back;
     });
   }
 
