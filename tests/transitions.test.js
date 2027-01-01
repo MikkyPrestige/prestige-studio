@@ -75,7 +75,7 @@ describe("wiring", () => {
     expect(file("main.js")).toMatch(/defaultStyle: sheet\.transitionStyle/);
     expect(file("studio/exporter.js")).toMatch(/defaultStyle: cueSheet\.transitionStyle/);
     const stage = file("studio/stage.js");
-    for (const [id, mode] of [["black", 1], ["slide", 2], ["zoom", 3], ["wipe", 4], ["flash", 5], ["iris", 6], ["glitch", 7], ["pixelate", 8], ["whip", 9], ["blinds", 10], ["doors", 11], ["flip", 12], ["spin", 13], ["ripple", 14], ["clock", 15], ["zoomin", 16]]) {
+    for (const [id, mode] of [["black", 1], ["slide", 2], ["zoom", 3], ["wipe", 4], ["flash", 5], ["iris", 6], ["glitch", 7], ["pixelate", 8], ["whip", 9], ["blinds", 10], ["doors", 11], ["flip", 12], ["spin", 13], ["ripple", 14], ["clock", 15], ["zoomin", 16], ["confetti", 17], ["tilt", 18], ["ink", 19], ["leak", 20], ["bloom", 21]]) {
       expect(stage).toContain(`${id}: ${mode}`);
       expect(stage).toContain(`uMode == ${mode}`);
     }

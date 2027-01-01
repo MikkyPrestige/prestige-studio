@@ -135,6 +135,36 @@ export const PALETTES = {
     ],
     vig: 0.2,
   },
+  acid: {
+    label: "Acid", group: "Music", hint: "Near black into a toxic green floor",
+    stops: [[0, "#07170F"], [0.55, "#08291C"], [1, "#356005"]],
+    spots: [{ x: 0.5, y: 1.04, r: 0.6, k: 0.5, hex: "#78C814" }],
+    vig: 0.2,
+  },
+  jade: {
+    label: "Jade night", group: "Music", hint: "Jade and teal around a dark core",
+    stops: [[0, "#0B6656"], [0.5, "#06313A"], [1, "#0A586C"]],
+    spots: [{ x: 0.5, y: 0.44, r: 0.75, k: 0.7, hex: "#031418" }],
+    vig: 0.2,
+  },
+  golden: {
+    label: "Golden hour", group: "Music", hint: "Teal sky sinking into an amber evening",
+    stops: [[0, "#0A4660"], [0.3, "#0C5C68"], [0.94, "#98601E"], [1, "#AC7428"]],
+    spots: [{ x: 0.5, y: 0.44, r: 0.6, k: 0.35, hex: "#08323C" }],
+    vig: 0.2,
+  },
+  firstlight: {
+    label: "First light", group: "Music", hint: "Night blue with morning gold at the bottom",
+    stops: [[0, "#0A1232"], [0.5, "#1F3660"], [0.84, "#6E6452"], [1, "#B8945C"]],
+    spots: [{ x: 0.5, y: 0.44, r: 0.65, k: 0.3, hex: "#14234A" }],
+    vig: 0.2,
+  },
+  storm: {
+    label: "Storm", group: "Music", hint: "Slate blue clouds around a dark core",
+    stops: [[0, "#36465A"], [0.5, "#1C2634"], [1, "#3E5268"]],
+    spots: [{ x: 0.5, y: 0.44, r: 0.75, k: 0.7, hex: "#0C1118" }],
+    vig: 0.2,
+  },
 };
 
 // A song's chorus can wear a brighter copy of its background: every colour
@@ -153,4 +183,5 @@ const brighter = (id, by) => {
 export const CHORUS_PALETTES = Object.fromEntries(Object.entries({
   midnight: 1.3, cobalt: 1.5, azure: 1.25, copper: 1.3, ocean: 1.3, emerald: 1.3,
   nightfall: 1.3, aurora: 1.5, royal: 1.3,
+  acid: 1.4, jade: 1.35, golden: 1.2, firstlight: 1.25, storm: 1.3,
 }).map(([id, by]) => [`${id}-lift`, brighter(id, by)]));

@@ -38,7 +38,7 @@ const grid = (id, fn) => {
 // Neon club stay for sheets that already use them.
 const LUKSO = ["dusk", "nightfall", "lagoon", "ember", "aurora", "royal", "velvet", "rosewood", "neonclub"];
 const LUKSO_TEMPLATES = ["dusk", "nightfall", "lagoon", "ember", "aurora", "royal"];
-const MUSIC = ["cobalt", "emerald", "azure", "ocean", "forest", "copper", "midnight"];
+const MUSIC = ["cobalt", "emerald", "azure", "ocean", "forest", "copper", "midnight", "acid", "jade", "golden", "firstlight", "storm"];
 
 describe("the palette registry", () => {
   it("has the LUKSO and the Music palettes, in picker order, after the three basic modes", () => {
@@ -184,6 +184,13 @@ describe("every palette, measured", () => {
       neonclub: [[90, 26, 162], [32, 5, 58], [170, 18, 101]],
       rosewood: [[135, 60, 99], [44, 17, 36], [117, 48, 84]],
     };
+    Object.assign(want, {
+      acid: [[8, 38, 26], [6, 22, 14], [89, 151, 12]],
+      jade: [[4, 36, 40], [10, 97, 82], [9, 84, 103]],
+      golden: [[61, 81, 84], [9, 67, 92], [165, 111, 38]],
+      firstlight: [[27, 47, 87], [9, 17, 48], [176, 142, 88]],
+      storm: [[20, 27, 38], [51, 67, 86], [59, 78, 99]],
+    });
     for (const id of PALETTE_IDS) {
       expect([paletteAt(id, 0.5, 0.44), paletteAt(id, 0, 0), paletteAt(id, 0.5, 1)].map(byte), id).toEqual(want[id]);
     }

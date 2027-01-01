@@ -22,6 +22,10 @@ export const TRANSITION_STYLES = Object.freeze([
   { id: "ripple", label: "Ripple", hint: "A ring spreads out and leaves the next rig behind." },
   { id: "clock", label: "Clock sweep", hint: "A lit hand wipes once round." },
   { id: "confetti", label: "Confetti drop", hint: "The next rig falls in under a shower of paper." },
+  { id: "tilt", label: "Tilt snap", hint: "The frame leans over and snaps back on the next rig." },
+  { id: "ink", label: "Ink flow", hint: "The next rig bleeds in along a flowing edge." },
+  { id: "leak", label: "Light leak", hint: "A warm band of light drifts across the change." },
+  { id: "bloom", label: "Slow bloom", hint: "The picture softens into glow and clears again." },
   { id: "cut", label: "Cut", hint: "Instant, on the beat." },
 ]);
 
@@ -48,7 +52,7 @@ const BY_SECTION = Object.freeze({
   outro: ["black", "doors", "confetti"],
 });
 
-const ROTATION = Object.freeze(["fade", "slide", "wipe", "zoom", "black", "iris", "whip", "flash", "glitch", "pixelate", "zoomin", "blinds", "doors", "flip", "spin", "ripple", "clock", "confetti"]);
+const ROTATION = Object.freeze(["fade", "slide", "wipe", "zoom", "black", "iris", "whip", "flash", "glitch", "pixelate", "zoomin", "blinds", "doors", "flip", "spin", "ripple", "clock", "confetti", "tilt", "ink", "leak", "bloom"]);
 
 /**
  * The style used to enter `cue`: its own choice, else the sheet's, else "fade".

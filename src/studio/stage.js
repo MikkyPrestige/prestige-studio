@@ -21,7 +21,7 @@ export { OUTPUT_WIDTH, OUTPUT_HEIGHT, OUTPUT_FPS };
 export const SLEEP_SIZE = 16;
 
 // shader branch for each transition style; a plain crossfade is 0, and a cut never blends
-const MIX_MODES = Object.freeze({ black: 1, slide: 2, zoom: 3, wipe: 4, flash: 5, iris: 6, glitch: 7, pixelate: 8, whip: 9, blinds: 10, doors: 11, flip: 12, spin: 13, ripple: 14, clock: 15, zoomin: 16, confetti: 17 });
+const MIX_MODES = Object.freeze({ black: 1, slide: 2, zoom: 3, wipe: 4, flash: 5, iris: 6, glitch: 7, pixelate: 8, whip: 9, blinds: 10, doors: 11, flip: 12, spin: 13, ripple: 14, clock: 15, zoomin: 16, confetti: 17, tilt: 18, ink: 19, leak: 20, bloom: 21 });
 
 // A palette has its own colours, so the accent is not part of its key.
 const backgroundKey = (m, accentHex) => (m === "void" || isPalette(m) ? m : `${m}|${String(accentHex).toUpperCase()}`);
@@ -212,6 +212,38 @@ export class PrestigeStage {
             float paper = step(abs(f.x), 0.13) * step(abs(f.y), 0.3) * step(0.45, pick) * near * step(0.001, peak);
             vec3 tone = pick > 0.75 ? uEdge * 1.3 : vec3(0.66, 0.64, 0.6);
             gl_FragColor = vec4(mix(c.rgb, tone, paper), c.a);
+          } else if (uMode == 18) { // tilt snap: leans one way, swaps, comes back from the other
+            vec2 q = (vUv - 0.5) * vec2(uAspect, 1.0);
+            float a = (uMix < 0.5 ? 1.0 : -1.0) * 0.3 * peak;
+            vec2 uv = mat2(cos(a), -sin(a), sin(a), cos(a)) * q / (1.0 + 0.3 * peak) / vec2(uAspect, 1.0) + 0.5;
+            vec2 split = vec2(0.012 * peak * peak, 0.0);
+            vec4 g = uMix < 0.5 ? texture2D(tOutgoing, uv) : texture2D(tDiffuse, uv);
+            float red = uMix < 0.5 ? texture2D(tOutgoing, uv + split).r : texture2D(tDiffuse, uv + split).r;
+            float blue = uMix < 0.5 ? texture2D(tOutgoing, uv - split).b : texture2D(tDiffuse, uv - split).b;
+            gl_FragColor = vec4(red, g.g, blue, g.a);
+          } else if (uMode == 19) { // ink flow: a wavering front rises through the picture, with a lit lip
+            float flow = 0.09 * sin(vUv.x * 9.0 + uMix * 5.0) + 0.05 * sin(vUv.x * 23.0 - uMix * 9.0);
+            float line = uMix * 1.4 - 0.2 + flow;
+            vec2 uv = vUv + vec2(0.0, sin(vUv.x * 14.0 + uMix * 8.0) * 0.012 * peak);
+            vec4 c = mix(texture2D(tOutgoing, uv), texture2D(tDiffuse, uv), smoothstep(-0.03, 0.03, line - vUv.y));
+            float lip = 1.0 - smoothstep(0.0, 0.035, abs(vUv.y - line));
+            gl_FragColor = vec4(c.rgb + uEdge * lip * 0.9 * peak, c.a);
+          } else if (uMode == 20) { // light leak: a soft slanted band of warm light drifts across
+            vec4 c = mix(texture2D(tOutgoing, vUv), texture2D(tDiffuse, vUv), smoothstep(0.3, 0.7, uMix));
+            float along = vUv.x * 0.8 + vUv.y * 0.35;
+            float band = exp(-pow((along - (uMix * 1.9 - 0.4)) / 0.28, 2.0));
+            vec3 warm = mix(uEdge, vec3(1.0, 0.78, 0.45), 0.5);
+            gl_FragColor = vec4(c.rgb + warm * band * 0.7 * peak, c.a);
+          } else if (uMode == 21) { // slow bloom: softens into a glow, swaps inside it, clears
+            vec4 sum = vec4(0.0);
+            for (int i = 0; i < 32; i++) {
+              float a = float(i) * 2.39996; // a spiral, so no copy of a line shows
+              float r = sqrt((float(i) + 0.5) / 32.0) * 0.026 * peak;
+              vec2 off = vec2(cos(a) / uAspect, sin(a)) * r;
+              sum += mix(texture2D(tOutgoing, vUv + off), texture2D(tDiffuse, vUv + off), smoothstep(0.25, 0.75, uMix));
+            }
+            vec4 c = sum / 32.0;
+            gl_FragColor = vec4(c.rgb * (1.0 + 0.9 * peak) + uEdge * 0.05 * peak, c.a);
           } else {
             gl_FragColor = mix(texture2D(tOutgoing, vUv), texture2D(tDiffuse, vUv), uMix);
           }

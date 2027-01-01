@@ -51,13 +51,13 @@ export const HARD_ON = {
   magenta: ["dusk", "neonclub", "rosewood"],
   lavender: ["bright", "nightfall", "aurora", "royal", "neonclub"],
   gold: ["bright", "nightfall", "aurora", "royal", "cobalt", "azure", "ocean", "emerald"],
-  yellow: ["bright", "nightfall", "aurora", "lagoon", "royal", "cobalt", "emerald", "azure", "ocean"],
+  yellow: ["bright", "nightfall", "aurora", "lagoon", "royal", "cobalt", "emerald", "azure", "ocean", "golden"],
   orange: ["ember", "copper"],
-  lime: ["bright", "emerald", "forest"],
-  mint: ["bright", "lagoon", "aurora", "emerald", "ocean", "forest"],
+  lime: ["bright", "emerald", "forest", "acid"],
+  mint: ["bright", "lagoon", "aurora", "emerald", "ocean", "forest", "jade"],
   sky: ["bright", "lagoon", "royal", "cobalt", "azure", "ocean"],
   cyan: ["lagoon", "ocean"],
-  ivory: ["bright", "lagoon", "royal", "cobalt", "emerald", "azure", "ocean", "forest", "copper", "midnight"],
+  ivory: ["bright", "lagoon", "royal", "cobalt", "emerald", "azure", "ocean", "forest", "copper", "midnight", "golden"],
 };
 
 /** A short fingerprint of a background's colours, to notice when a palette changes. */
@@ -96,6 +96,11 @@ export const CHECKED_PALETTES = {
   forest: "ipizcm",
   copper: "1xub8js",
   midnight: "hmjojg",
+  acid: "hvxwfr",
+  jade: "156pb3q",
+  golden: "c6nq08",
+  firstlight: "cvs9q6",
+  storm: "16ajuwv",
 };
 
 const sameHex = (a, b) => typeof a === "string" && typeof b === "string" && a.toLowerCase() === b.toLowerCase();
